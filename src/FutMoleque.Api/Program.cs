@@ -18,6 +18,8 @@ builder.Services.AddHealthChecks();
 builder.Services.AddAutenticacaoJwt(builder.Configuration);
 builder.Services.AddContas();
 builder.Services.AddSingleton<IEnviadorDeEmail, EnviadorDeEmailEmLog>();
+builder.Services.AddCorsDoFront(builder.Configuration);
+FrontEmDesenvolvimento.Registrar(builder);
 
 var app = builder.Build();
 
@@ -29,6 +31,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 

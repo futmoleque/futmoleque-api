@@ -1,6 +1,7 @@
 namespace FutMoleque.Api.Infra.Email;
 
-public record Email(string Para, string Assunto, string Texto);
+/// <summary>Um e-mail em texto puro e em HTML; quem não lê HTML recebe o texto.</summary>
+public record Email(string Para, string Assunto, string Texto, string Html);
 
 /// <summary>Envia e-mails. Trocar o provedor é trocar só a implementação registrada no Program.</summary>
 public interface IEnviadorDeEmail

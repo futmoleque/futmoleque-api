@@ -11,10 +11,10 @@ Leia o [CONTRIBUTING.md](CONTRIBUTING.md) antes do primeiro commit.
 
 ## Rodar no PC
 
-Precisa do .NET SDK 11.
+Precisa do .NET SDK 11. No Visual Studio 2026: abra `FutMoleque.slnx` e rode o perfil `FutMoleque.Api` (F5), que abre o Scalar.
 
 ```bash
-dotnet run --project src/FutMoleque.Api   # API em http://localhost:5000
+dotnet run --project src/FutMoleque.Api   # API em http://localhost:5000 (abre o Scalar)
 dotnet test                               # testes
 ```
 

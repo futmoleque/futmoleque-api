@@ -32,7 +32,9 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 2. **Recuperar senha:** `POST /contas/recuperar-senha` envia o link
    `{Front:Url}/redefinir-senha?email=...&token=...`. A tela do front pede a nova senha e chama
    `POST /contas/redefinir-senha`.
-3. Os tokens dos links valem 24 horas e servem uma vez.
+3. Os tokens dos links valem 24 horas; o de senha serve uma vez.
+4. Senha: 8+ caracteres, com letra minúscula e número. Cinco senhas erradas seguidas bloqueiam o login por 5 minutos (429).
+5. Os tokens vão no link em Base64Url; o front devolve o valor como recebeu.
 
 ## JWT
 

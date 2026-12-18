@@ -1,9 +1,9 @@
 # Validar PR e Validar commits
-# - Validar PR: no PR, confere o nome da branch e o título (Conventional Commits + chave do Jira).
+# - Validar PR: confere a branch (tipo/N-descricao), o título (Conventional Commits)
+#   e o "Closes #N" na descrição, com o mesmo número da branch.
 #   É o check obrigatório "Validar PR" da regra main-pr.
-# - Validar commits: em todo push na main, confere a mensagem de cada commit enviado.
-#   Enquanto só 1 dev trabalha, os commits vão direto na main (git salvar) e este job é o aviso no GitHub.
-# Não usa actions de terceiros, então não há versão de action para atualizar.
+# - Validar commits: em todo push na main, confere a mensagem de cada commit.
+# Não usa actions de terceiros.
 
 name: Validar padrões
 
@@ -17,9 +17,7 @@ on:
 permissions: {}
 
 env:
-  CHAVE: SCRUM
-  TIPOS_TITULO: feat|fix|chore|docs|refactor|test|style|perf|build|ci|revert
-  TIPOS_BRANCH: feature|fix|hotfix|chore|docs|refactor|test
+  TIPOS: feat|fix|chore|docs|refactor|test|style|perf|build|ci|revert
 
 jobs:
   validar:
@@ -28,38 +26,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Conferir branch e título
+      - name: Conferir branch, título e Issue
         env:
           BRANCH: ${{ github.head_ref }}
           TITULO: ${{ github.event.pull_request.title }}
+          DESCRICAO: ${{ github.event.pull_request.body }}
         run: |
-          re_branch="^(${TIPOS_BRANCH})/${CHAVE}-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$"
-          re_titulo="^(${TIPOS_TITULO})(\([a-z0-9-]+\))?!?: ${CHAVE}-[0-9]+ .+"
+          re_branch="^(${TIPOS})/([0-9]+)-[a-z0-9]+(-[a-z0-9]+)*$"
+          re_titulo="^(${TIPOS})(\([a-z0-9-]+\))?!?: .+"
           erro=0
 
           echo "Branch: $BRANCH"
           echo "Título: $TITULO"
 
-          if [[ ! "$BRANCH" =~ $re_branch ]]; then
-            echo "::error title=Branch fora do padrão::Use tipo/${CHAVE}-123-descricao-curta (minúsculo, com hífens, sem acento). Tipos: ${TIPOS_BRANCH//|/ }"
+          if [[ "$BRANCH" =~ $re_branch ]]; then
+            issue="${BASH_REMATCH[2]}"
+          else
+            echo "::error title=Branch fora do padrão::Use tipo/N-descricao-curta (N = número da Issue; minúsculo, com hífens, sem acento). Tipos: ${TIPOS//|/ }"
             erro=1
           fi
 
           if [[ ! "$TITULO" =~ $re_titulo ]]; then
-            echo "::error title=Título fora do padrão::Use tipo: ${CHAVE}-123 descrição (ou tipo(escopo): ${CHAVE}-123 descrição). Tipos: ${TIPOS_TITULO//|/ }"
+            echo "::error title=Título fora do padrão::Use tipo: descrição (ou tipo(escopo): descrição). Tipos: ${TIPOS//|/ }"
             erro=1
           fi
 
-          chave_branch=$(grep -oE "${CHAVE}-[0-9]+" <<< "$BRANCH" | head -n 1 || true)
-          chave_titulo=$(grep -oE "${CHAVE}-[0-9]+" <<< "$TITULO" | head -n 1 || true)
-          if [[ $erro -eq 0 && "$chave_branch" != "$chave_titulo" ]]; then
-            echo "::error title=Chaves diferentes::A branch é do ${chave_branch} e o título é do ${chave_titulo}. Use a chave do mesmo card nos dois."
+          if [[ -n "$issue" ]] && ! grep -Eiq "(close[sd]?|fix(es|ed)?|resolve[sd]?) #${issue}([^0-9]|$)" <<< "$DESCRICAO"; then
+            echo "::error title=Falta a Issue::Escreva \"Closes #${issue}\" na descrição do PR (o mesmo número da branch)."
             erro=1
           fi
 
-          if [[ $erro -eq 0 ]]; then
-            echo "Tudo certo: branch e título no padrão, mesma chave (${chave_branch})."
-          fi
+          [[ $erro -eq 0 ]] && echo "Tudo certo: branch, título e Closes #${issue}."
           exit $erro
 
   commits:
@@ -72,7 +69,7 @@ jobs:
         env:
           COMMITS: ${{ toJSON(github.event.commits) }}
         run: |
-          re="^(${TIPOS_TITULO})(\([a-z0-9-]+\))?!?: ${CHAVE}-[0-9]+ .+"
+          re="^(${TIPOS})(\([a-z0-9-]+\))?!?: .+"
           erro=0
           while IFS=$'\t' read -r id titulo; do
             [[ -z "$id" ]] && continue
@@ -82,7 +79,7 @@ jobs:
             if [[ "$titulo" =~ $re ]]; then
               echo "ok   $id  $titulo"
             else
-              echo "::error title=Commit fora do padrão::$id  $titulo  ->  use tipo: ${CHAVE}-123 descrição"
+              echo "::error title=Commit fora do padrão::$id  $titulo  ->  use tipo: descrição"
               erro=1
             fi
           done < <(jq -r '.[] | "\(.id[0:7])\t\(.message | split("\n")[0])"' <<< "$COMMITS")

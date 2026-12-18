@@ -35,3 +35,11 @@ Ajuste rápido direto na main (só o admin): `git salvar "fix: corrige texto do 
 | Job **Validar commits** | A mensagem de cada commit que chega na main |
 | Regra `main-basico` | Ninguém apaga a main nem faz force push; histórico linear |
 | Regra `main-pr` | PR com 1 aprovação e o check **Validar PR**; o admin pode passar direto |
+
+## Nomes no banco
+
+Tudo em português, minúsculo e snake_case, aplicado em `Infra/Banco/NomesDoBanco.cs` e conferido por `NomesDoBancoTestes`:
+
+- Tabela: o nome da entidade no singular, sem prefixo (`usuario`, `usuario_login`), definido no `ToTable`.
+- Coluna: o nome da propriedade (`DataNascimento` vira `data_nascimento`). As do Identity, em inglês, são traduzidas lá (`EmailConfirmed` vira `email_confirmado`).
+- Chaves e índices: `pk_tabela`, `fk_tabela_coluna`, `ix_tabela_coluna`.

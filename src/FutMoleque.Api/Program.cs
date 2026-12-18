@@ -17,7 +17,7 @@ builder.Services.AddValidation();
 builder.Services.AddHealthChecks();
 builder.Services.AddAutenticacaoJwt(builder.Configuration);
 builder.Services.AddContas();
-builder.Services.AddSingleton<IEnviadorDeEmail, EnviadorDeEmailEmLog>();
+builder.Services.AddEnvioDeEmail(builder.Configuration);
 builder.Services.AddCorsDoFront(builder.Configuration);
 FrontEmDesenvolvimento.Registrar(builder);
 

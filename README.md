@@ -11,20 +11,32 @@ Leia o [CONTRIBUTING.md](CONTRIBUTING.md) antes do primeiro commit.
 
 ## Rodar no PC
 
-Precisa do .NET SDK 11 e da chave do JWT (uma vez, 32+ caracteres):
+Precisa do .NET SDK 11, do PostgreSQL e de dois segredos (uma vez; ficam fora do repositório, no user-secrets):
 
 ```bash
-dotnet user-secrets set "Jwt:Chave" "<uma frase longa e aleatória>" --project src/FutMoleque.Api
+dotnet user-secrets set "Jwt:Chave" "<frase longa e aleatória, 32+ caracteres>" --project src/FutMoleque.Api
+dotnet user-secrets set "ConnectionStrings:Banco" "Host=localhost;Username=postgres;Password=<senha>;Database=futmoleque" --project src/FutMoleque.Api
 ```
-No Visual Studio 2026: abra `FutMoleque.slnx` e rode o perfil `FutMoleque.Api` (F5), que abre o Scalar.
+
+Em Development a API aplica as migrations ao iniciar. Os e-mails (confirmação e senha) vão para o log do console.
+
+No Visual Studio 2026: abra `FutMoleque.slnx` e rode o perfil `FutMoleque.Api` (F5), que abre o Scalar. Pelo terminal:
 
 ```bash
-dotnet run --project src/FutMoleque.Api   # API em http://localhost:5000 (abre o Scalar)
-dotnet test                               # testes
+dotnet run --project src/FutMoleque.Api   # API em http://localhost:5000
+dotnet test                               # testes (banco em TESTES_BANCO, veja abaixo)
 ```
 
 - `GET /saude`: health check.
 - `GET /openapi/v1.json`: OpenAPI gerado; o contrato versionado fica em [`contrato/openapi.json`](contrato/openapi.json) e é explicado em [`docs/contrato-contas.md`](docs/contrato-contas.md). `GET /scalar`: documentação interativa.
+
+Os testes recriam o banco `futmoleque_testes`. Sem a variável `TESTES_BANCO`, usam `Host=localhost;Username=postgres;Password=postgres;Database=futmoleque_testes`:
+
+```powershell
+$env:TESTES_BANCO = "Host=localhost;Username=postgres;Password=<senha>;Database=futmoleque_testes"
+```
+
+Nova migration: `dotnet tool restore` e `dotnet ef migrations add Nome -p src/FutMoleque.Api -o Infra/Banco/Migrations`.
 
 ## Estrutura
 

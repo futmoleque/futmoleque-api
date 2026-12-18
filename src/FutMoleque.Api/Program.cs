@@ -1,16 +1,31 @@
 using FutMoleque.Api.Funcionalidades.Contas;
 using FutMoleque.Api.Infra;
+using FutMoleque.Api.Infra.Banco;
+using FutMoleque.Api.Infra.Email;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var banco = builder.Configuration.GetConnectionString("Banco")
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:Banco (user-secrets no PC, ConnectionStrings__Banco no servidor).");
+builder.Services.AddDbContext<FutMolequeDb>(opcoes => opcoes.UseNpgsql(banco));
 
 builder.Services.AddOpenApiDoFutMoleque();
 builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.AddHealthChecks();
 builder.Services.AddAutenticacaoJwt(builder.Configuration);
+builder.Services.AddContas();
+builder.Services.AddSingleton<IEnviadorDeEmail, EnviadorDeEmailEmLog>();
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    using var escopo = app.Services.CreateScope();
+    escopo.ServiceProvider.GetRequiredService<FutMolequeDb>().Database.Migrate();
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

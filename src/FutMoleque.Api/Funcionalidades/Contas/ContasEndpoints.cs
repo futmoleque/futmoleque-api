@@ -7,26 +7,26 @@ public static class ContasEndpoints
     {
         var contas = app.MapGroup("/contas").WithTags("Contas");
 
-        contas.MapPost("/cadastro", (CadastroRequisicao requisicao) => NaoImplementado())
+        contas.MapPost("/cadastro", Cadastro.Cadastrar)
             .WithName("Cadastrar")
             .WithSummary("Cria a conta e envia o e-mail de confirmação do primeiro acesso.")
             .Produces<PerfilResposta>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        contas.MapPost("/confirmar-email", (ConfirmarEmailRequisicao requisicao) => NaoImplementado())
+        contas.MapPost("/confirmar-email", Cadastro.ConfirmarEmail)
             .WithName("ConfirmarEmail")
             .WithSummary("Confirma o e-mail com o token do link enviado no cadastro.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem();
 
-        contas.MapPost("/reenviar-confirmacao", (ReenviarConfirmacaoRequisicao requisicao) => NaoImplementado())
+        contas.MapPost("/reenviar-confirmacao", Cadastro.ReenviarConfirmacao)
             .WithName("ReenviarConfirmacao")
             .WithSummary("Reenvia o e-mail de confirmação. Responde 202 mesmo se o e-mail não existir.")
             .Produces(StatusCodes.Status202Accepted)
             .ProducesValidationProblem();
 
-        contas.MapPost("/login", (LoginRequisicao requisicao) => NaoImplementado())
+        contas.MapPost("/login", Login.Entrar)
             .WithName("Entrar")
             .WithSummary("Entra com e-mail e senha e devolve o JWT. Bloqueado até confirmar o e-mail.")
             .Produces<LoginResposta>()
@@ -35,13 +35,13 @@ public static class ContasEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-        contas.MapPost("/recuperar-senha", (RecuperarSenhaRequisicao requisicao) => NaoImplementado())
+        contas.MapPost("/recuperar-senha", Senha.Recuperar)
             .WithName("RecuperarSenha")
             .WithSummary("Envia o e-mail com o link para trocar a senha. Responde 202 mesmo se o e-mail não existir.")
             .Produces(StatusCodes.Status202Accepted)
             .ProducesValidationProblem();
 
-        contas.MapPost("/redefinir-senha", (RedefinirSenhaRequisicao requisicao) => NaoImplementado())
+        contas.MapPost("/redefinir-senha", Senha.Redefinir)
             .WithName("RedefinirSenha")
             .WithSummary("Troca a senha com o token do link enviado por e-mail.")
             .Produces(StatusCodes.Status204NoContent)
@@ -49,13 +49,13 @@ public static class ContasEndpoints
 
         var perfil = contas.MapGroup("/perfil").RequireAuthorization();
 
-        perfil.MapGet("/", () => NaoImplementado())
+        perfil.MapGet("/", Perfil.Obter)
             .WithName("ObterPerfil")
             .WithSummary("Devolve o perfil de quem está logado.")
             .Produces<PerfilResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        perfil.MapPut("/", (AtualizarPerfilRequisicao requisicao) => NaoImplementado())
+        perfil.MapPut("/", Perfil.Atualizar)
             .WithName("AtualizarPerfil")
             .WithSummary("Atualiza o nome de quem está logado.")
             .Produces<PerfilResposta>()
@@ -64,7 +64,4 @@ public static class ContasEndpoints
 
         return app;
     }
-
-    private static IResult NaoImplementado() =>
-        TypedResults.Problem("Contrato definido; a implementação vem na Issue #6.", statusCode: StatusCodes.Status501NotImplemented);
 }

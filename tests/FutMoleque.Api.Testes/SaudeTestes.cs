@@ -1,9 +1,8 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace FutMoleque.Api.Testes;
 
-public class SaudeTestes(WebApplicationFactory<Program> fabrica) : IClassFixture<WebApplicationFactory<Program>>
+public class SaudeTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
 {
     private readonly HttpClient cliente = fabrica.CreateClient();
 

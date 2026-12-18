@@ -19,6 +19,7 @@ builder.Services.AddAutenticacaoJwt(builder.Configuration);
 builder.Services.AddContas();
 builder.Services.AddSingleton<IEnviadorDeEmail, EnviadorDeEmailEmLog>();
 builder.Services.AddCorsDoFront(builder.Configuration);
+FrontEmDesenvolvimento.Registrar(builder);
 
 var app = builder.Build();
 

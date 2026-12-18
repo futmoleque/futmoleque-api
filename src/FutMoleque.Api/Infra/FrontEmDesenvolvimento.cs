@@ -5,7 +5,8 @@ namespace FutMoleque.Api.Infra;
 
 /// <summary>
 /// Em Development, sobe o front (Vite do clone futmoleque-web ao lado) junto com a API: F5 ou dotnet run sobem os dois.
-/// Se o front parar, a API para também; quando a API para, o front para junto.
+/// Se o front parar, a API para também; quando a API para, o front para junto (no Windows, mesmo se ela morrer de repente).
+/// Com Front:PararJuntoComPid (o npm run dev passa o dele), a API também para quando esse processo morre.
 /// Se o front já estiver rodando na porta de Front:Url, usa esse. Desligue com Front:IniciarJunto=false.
 /// </summary>
 public sealed class FrontEmDesenvolvimento(
@@ -16,6 +17,7 @@ public sealed class FrontEmDesenvolvimento(
 {
     private readonly Uri urlDoFront = new(configuracao["Front:Url"] ?? throw new InvalidOperationException("Configure Front:Url."));
     private Process? vite;
+    private IDisposable? jobDoVite;
     private bool parando;
 
     public static void Registrar(WebApplicationBuilder builder)
@@ -26,6 +28,8 @@ public sealed class FrontEmDesenvolvimento(
 
     public async Task StartAsync(CancellationToken cancelamento)
     {
+        PararJuntoComQuemChamou();
+
         if (await FrontJaEstaRodando(cancelamento))
         {
             log.LogInformation("Front já está rodando em {Url}.", urlDoFront);
@@ -40,9 +44,11 @@ public sealed class FrontEmDesenvolvimento(
             return;
         }
 
-        vite = new Process { StartInfo = new ProcessStartInfo("node", [viteJs]) { WorkingDirectory = pasta }, EnableRaisingEvents = true };
+        var argumentos = new[] { viteJs, "--port", urlDoFront.Port.ToString() };
+        vite = new Process { StartInfo = new ProcessStartInfo("node", argumentos) { WorkingDirectory = pasta }, EnableRaisingEvents = true };
         vite.Exited += (_, _) => Parar($"O front parou (código {vite.ExitCode}).");
         vite.Start();
+        jobDoVite = PararJuntoNoWindows.Prender(vite);
         log.LogInformation("Front subindo em {Url}.", urlDoFront);
     }
 
@@ -50,7 +56,23 @@ public sealed class FrontEmDesenvolvimento(
     {
         parando = true;
         if (vite is { HasExited: false }) vite.Kill(entireProcessTree: true);
+        jobDoVite?.Dispose();
         return Task.CompletedTask;
+    }
+
+    private void PararJuntoComQuemChamou()
+    {
+        if (configuracao.GetValue<int?>("Front:PararJuntoComPid") is not { } pid) return;
+        try
+        {
+            var quemChamou = Process.GetProcessById(pid);
+            quemChamou.EnableRaisingEvents = true;
+            quemChamou.Exited += (_, _) => Parar($"O processo {pid} (npm run dev) parou.");
+        }
+        catch (ArgumentException)
+        {
+            Parar($"O processo {pid} (npm run dev) já tinha parado.");
+        }
     }
 
     private void Parar(string motivo)

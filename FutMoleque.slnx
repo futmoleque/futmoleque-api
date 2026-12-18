@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FutMoleque.Api/FutMoleque.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FutMoleque.Api.Testes/FutMoleque.Api.Testes.csproj" />
+  </Folder>
+</Solution>

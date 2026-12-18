@@ -8,3 +8,21 @@ API do FutMoleque, o app para organizar peladas.
 ## Como contribuir
 
 Leia o [CONTRIBUTING.md](CONTRIBUTING.md) antes do primeiro commit.
+
+## Rodar no PC
+
+Precisa do .NET SDK 11.
+
+```bash
+dotnet run --project src/FutMoleque.Api   # API em http://localhost:5000
+dotnet test                               # testes
+```
+
+- `GET /saude`: health check.
+- `GET /openapi/v1.json`: contrato OpenAPI. `GET /scalar`: documentação interativa.
+
+## Estrutura
+
+- `src/FutMoleque.Api`: minimal APIs, uma pasta por funcionalidade em `Funcionalidades/`.
+- `tests/FutMoleque.Api.Testes`: testes xUnit (v3, Microsoft.Testing.Platform).
+- CI (`.github/workflows/ci.yml`): build e testes em todo PR, com Postgres em container.

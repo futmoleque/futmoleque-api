@@ -20,7 +20,9 @@ dotnet user-secrets set "ConnectionStrings:Banco" "Host=localhost;Username=postg
 
 Em Development a API aplica as migrations ao iniciar. Os e-mails (confirmação e senha) vão para o log do console.
 
-No Visual Studio 2026: abra `FutMoleque.slnx` e rode o perfil `FutMoleque.Api` (F5), que abre o Scalar. Pelo terminal:
+**API e front juntos (o jeito padrão):** com o clone `futmoleque-web` ao lado deste, rode `powershell -ExecutionPolicy Bypass -File scripts\iniciar.ps1` (ou `npm run dev` no web). Sobe a API em http://localhost:5000 e o front em http://localhost:5173; se um cair com erro, os dois param. O CORS libera só a origem `Front:Url` (o Vite, em desenvolvimento).
+
+Só a API, no Visual Studio 2026: abra `FutMoleque.slnx` e rode o perfil `FutMoleque.Api` (F5), que abre o Scalar. Pelo terminal:
 
 ```bash
 dotnet run --project src/FutMoleque.Api   # API em http://localhost:5000

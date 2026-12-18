@@ -1,11 +1,9 @@
 <!--
-Título do PR: tipo: SCRUM-123 descrição   (ex.: feat: SCRUM-45 cria endpoint de login)
-O título vira o commit na main (squash). Confira antes de criar.
+Título: tipo: descrição (ex.: feat: cria endpoint de login). Ele vira o commit na main (squash).
+Branch: tipo/N-descricao, com N = número da Issue.
 -->
 
-## Card do Jira
-
-SCRUM-
+Closes #
 
 ## O que foi feito
 
@@ -17,8 +15,6 @@ SCRUM-
 
 ## Checklist
 
-- [ ] Branch no padrão `tipo/SCRUM-123-descricao-curta`
-- [ ] Título no padrão `tipo: SCRUM-123 descrição`
 - [ ] Sem senhas, chaves ou `.env` no código (o repositório é público)
-- [ ] Exemplo de chamada atualizado, se mudou algum endpoint
-- [ ] Critérios de aceite do card atendidos
+- [ ] Testes e build passando
+- [ ] Critérios da Issue atendidos

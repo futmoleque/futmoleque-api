@@ -29,6 +29,8 @@ dotnet user-secrets set "Email:ChaveBrevo" "<chave xkeysib-...>" --project src/F
 
 No servidor, as variáveis são `Email__Remetente` e `Email__ChaveBrevo`. Se o Brevo recusar um envio, o erro vai para o log e a pessoa pode pedir o reenvio.
 
+Os e-mails vão em HTML (layout com a identidade em `Infra/Email/LayoutDoEmail.cs`) e em texto puro. O escudo no topo é opcional: `Email:UrlDoEscudo` com uma URL pública absoluta da imagem (ex.: o `logo.png` do site); sem ela, vai só o nome FutMoleque.
+
 **API e front juntos (o jeito padrão):** com o clone `futmoleque-web` ao lado deste (e `npm install` nele), F5 no Visual Studio, `dotnet run --project src/FutMoleque.Api` ou `scripts\iniciar.ps1` sobem a API (http://localhost:5000) e o front (http://localhost:5173), que abre no navegador pelo F5. Em Development a API sobe o Vite junto (`Infra/FrontEmDesenvolvimento.cs`); se um cair, os dois param. Se o front já estiver rodando, a API usa esse. Para subir só a API: `Front:IniciarJunto=false`. O `npm run dev` no web também sobe os dois. O CORS libera só a origem `Front:Url`.
 
 No Visual Studio 2026: abra `FutMoleque.slnx` e rode o perfil `FutMoleque.Api` (F5); o Scalar fica em http://localhost:5000/scalar. Pelo terminal:

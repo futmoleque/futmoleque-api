@@ -11,33 +11,36 @@ public class EmailsDeConta(UserManager<Usuario> usuarios, IEnviadorDeEmail envia
     private readonly string urlDoFront = configuracao["Front:Url"]?.TrimEnd('/')
         ?? throw new InvalidOperationException("Configure Front:Url.");
 
+    private readonly string? urlDoEscudo = configuracao[$"{EmailOpcoes.Secao}:{nameof(EmailOpcoes.UrlDoEscudo)}"];
+
     public async Task EnviarConfirmacaoAsync(Usuario usuario, CancellationToken cancelamento)
     {
         var token = await usuarios.GenerateEmailConfirmationTokenAsync(usuario);
-        var texto = $"""
-            Olá, {usuario.Nome}!
-
-            Para ativar sua conta no FutMoleque, abra o link abaixo:
-            {Link("confirmar-email", usuario.Email!, token)}
-
-            O link vale 24 horas. Se você não criou a conta, ignore este e-mail.
-            """;
-        await enviador.EnviarAsync(new Email(usuario.Email!, "Confirme seu e-mail no FutMoleque", texto), cancelamento);
+        var conteudo = new ConteudoDoEmail(
+            Eyebrow: "Confirme seu e-mail",
+            Titulo: "Falta pouco para entrar em campo",
+            Texto: $"Olá, {usuario.Nome}! Para ativar sua conta no FutMoleque, confirme seu e-mail no botão abaixo.",
+            RotuloDoBotao: "Confirmar e-mail",
+            Link: Link("confirmar-email", usuario.Email!, token),
+            Aviso: "O link vale 24 horas. Se você não criou a conta, ignore este e-mail.");
+        await EnviarAsync(usuario, "Confirme seu e-mail no FutMoleque", conteudo, cancelamento);
     }
 
     public async Task EnviarRecuperacaoDeSenhaAsync(Usuario usuario, CancellationToken cancelamento)
     {
         var token = await usuarios.GeneratePasswordResetTokenAsync(usuario);
-        var texto = $"""
-            Olá, {usuario.Nome}!
-
-            Para criar uma nova senha no FutMoleque, abra o link abaixo:
-            {Link("redefinir-senha", usuario.Email!, token)}
-
-            O link vale 24 horas e serve uma vez. Se você não pediu, ignore este e-mail.
-            """;
-        await enviador.EnviarAsync(new Email(usuario.Email!, "Crie uma nova senha no FutMoleque", texto), cancelamento);
+        var conteudo = new ConteudoDoEmail(
+            Eyebrow: "Nova senha",
+            Titulo: "Bora criar uma senha nova",
+            Texto: $"Olá, {usuario.Nome}! Recebemos um pedido para trocar a senha da sua conta no FutMoleque. Crie a nova no botão abaixo.",
+            RotuloDoBotao: "Criar nova senha",
+            Link: Link("redefinir-senha", usuario.Email!, token),
+            Aviso: "O link vale 24 horas e serve uma vez. Se você não pediu, ignore este e-mail: sua senha continua a mesma.");
+        await EnviarAsync(usuario, "Crie uma nova senha no FutMoleque", conteudo, cancelamento);
     }
+
+    private Task EnviarAsync(Usuario usuario, string assunto, ConteudoDoEmail conteudo, CancellationToken cancelamento) =>
+        enviador.EnviarAsync(LayoutDoEmail.Montar(usuario.Email!, assunto, conteudo, urlDoEscudo), cancelamento);
 
     private string Link(string pagina, string email, string token) =>
         $"{urlDoFront}/{pagina}?email={Uri.EscapeDataString(email)}&token={CodificarToken(token)}";

@@ -11,10 +11,9 @@ public static class ContasEndpoints
 
         contas.MapPost("/cadastro", Cadastro.Cadastrar)
             .WithName("Cadastrar")
-            .WithSummary("Pré-cadastro com e-mail e senha; envia o e-mail de confirmação do primeiro acesso.")
-            .Produces<PerfilResposta>(StatusCodes.Status201Created)
+            .WithSummary("Pré-cadastro com e-mail e senha. Responde 202 com e-mail novo ou já cadastrado (quem já tem conta recebe um aviso por e-mail).")
+            .Produces(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .ComLimiteDeTentativas();
 

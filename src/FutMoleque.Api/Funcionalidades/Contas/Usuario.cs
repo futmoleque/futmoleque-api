@@ -44,11 +44,11 @@ public class Usuario : IdentityUser<Guid>
         PosicaoSecundaria = posicoes.Secundaria;
     }
 
-    /// <summary>Perfil para a resposta. Precisa da cidade carregada com o estado.</summary>
+    /// <summary>Perfil para a resposta. Precisa da cidade carregada com o estado. Os dados vêm assim que houver nome.</summary>
     public PerfilResposta ComoPerfil() => new(
         Id,
         Email!,
         CadastroCompleto,
-        TemDados ? new DadosDoJogador(Nome!, Apelido, DataNascimento!.Value, Celular!, Cidade!.Estado.Uf, Cidade.Id, Cidade.Nome, PeDominante!.Value) : null,
+        Nome is null ? null : new DadosDoJogador(Nome, Apelido, DataNascimento, Celular, Cidade?.Estado.Uf, CidadeId, Cidade?.Nome, PeDominante),
         PosicaoPrincipal is null ? null : new Posicoes(PosicaoPrincipal, PosicaoSecundaria));
 }

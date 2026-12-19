@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219004919_CriaEmailEnviado";
+    public override string LastMigrationId => "20261219010917_CompletaPerfilDoJogador";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -38,10 +38,29 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("tentativas_falhas");
 
+                b.Property<string>("Apelido")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("apelido");
+
+                b.Property<string>("Celular")
+                    .HasMaxLength(11)
+                    .HasColumnType("character varying(11)")
+                    .HasColumnName("celular");
+
+                b.Property<string>("Cidade")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("cidade");
+
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
                     .HasColumnType("text")
                     .HasColumnName("carimbo_concorrencia");
+
+                b.Property<DateOnly?>("DataNascimento")
+                    .HasColumnType("date")
+                    .HasColumnName("data_nascimento");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -61,9 +80,8 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnName("bloqueio_fim");
 
                 b.Property<string>("Nome")
-                    .IsRequired()
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
                     .HasColumnName("nome");
 
                 b.Property<string>("NormalizedEmail")
@@ -80,6 +98,11 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("senha_hash");
 
+                b.Property<string>("PeDominante")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("pe_dominante");
+
                 b.Property<string>("PhoneNumber")
                     .HasColumnType("text")
                     .HasColumnName("telefone");
@@ -88,6 +111,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("telefone_confirmado");
 
+                b.Property<string>("PosicaoPrincipal")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("posicao_principal");
+
+                b.Property<string>("PosicaoSecundaria")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("posicao_secundaria");
+
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("text")
                     .HasColumnName("carimbo_seguranca");
@@ -95,6 +128,11 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("boolean")
                     .HasColumnName("dois_fatores_ativo");
+
+                b.Property<string>("Uf")
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("uf");
 
                 b.Property<string>("UserName")
                     .HasMaxLength(256)

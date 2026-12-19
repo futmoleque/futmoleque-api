@@ -9,7 +9,7 @@ public static class ContasEndpoints
 
         contas.MapPost("/cadastro", Cadastro.Cadastrar)
             .WithName("Cadastrar")
-            .WithSummary("Cria a conta e envia o e-mail de confirmação do primeiro acesso.")
+            .WithSummary("Pré-cadastro com e-mail e senha; envia o e-mail de confirmação do primeiro acesso.")
             .Produces<PerfilResposta>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -58,9 +58,16 @@ public static class ContasEndpoints
             .Produces<PerfilResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        perfil.MapPut("/", Perfil.Atualizar)
-            .WithName("AtualizarPerfil")
-            .WithSummary("Atualiza o nome de quem está logado.")
+        perfil.MapPut("/dados", Perfil.SalvarDados)
+            .WithName("SalvarDadosDoPerfil")
+            .WithSummary("Passo 1 do cadastro: nome completo, apelido, nascimento (18+), celular, cidade/UF e pé dominante.")
+            .Produces<PerfilResposta>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        perfil.MapPut("/posicoes", Perfil.SalvarPosicoes)
+            .WithName("SalvarPosicoesDoPerfil")
+            .WithSummary("Passo 2 do cadastro: posição principal (obrigatória) e secundária (opcional).")
             .Produces<PerfilResposta>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);

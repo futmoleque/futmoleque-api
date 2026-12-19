@@ -17,7 +17,14 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes) : IdentityUserC
         modelo.Entity<Usuario>(usuario =>
         {
             usuario.ToTable("usuario");
-            usuario.Property(u => u.Nome).HasMaxLength(80).IsRequired();
+            usuario.Property(u => u.Nome).HasMaxLength(100);
+            usuario.Property(u => u.Apelido).HasMaxLength(20);
+            usuario.Property(u => u.Celular).HasMaxLength(11);
+            usuario.Property(u => u.Cidade).HasMaxLength(60);
+            usuario.Property(u => u.Uf).HasMaxLength(2);
+            usuario.Property(u => u.PeDominante).HasConversion<string>().HasMaxLength(10);
+            usuario.Property(u => u.PosicaoPrincipal).HasConversion<string>().HasMaxLength(3);
+            usuario.Property(u => u.PosicaoSecundaria).HasConversion<string>().HasMaxLength(3);
         });
         modelo.Entity<IdentityUserClaim<Guid>>().ToTable("usuario_claim");
         modelo.Entity<IdentityUserLogin<Guid>>().ToTable("usuario_login");

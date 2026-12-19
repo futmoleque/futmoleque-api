@@ -21,23 +21,33 @@ jobs:
     name: Zerar banco de produção
     if: inputs.confirmacao == 'ZERAR'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      BANCO: ${{ secrets.BANCO_PRODUCAO }}
     steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
       - name: Apagar todas as tabelas
-        env:
-          BANCO: ${{ secrets.BANCO_PRODUCAO }}
         run: psql "$BANCO" -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
-      - name: Publicar a API de novo (ao subir, ela recria as tabelas pelas migrações)
+      - name: Recriar as tabelas vazias (migrações, com estados e cidades)
         env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
-        run: curl -fsS -X POST "$HOOK" > /dev/null
-      - name: Esperar as tabelas voltarem
+          ASPNETCORE_ENVIRONMENT: Production
+          ConnectionStrings__Banco: ${{ secrets.BANCO_PRODUCAO }}
+          Front__IniciarJunto: "false"
+          Jwt__Chave: so-para-rodar-as-migracoes-no-github-0123456789
+        run: |
+          dotnet tool install --global dotnet-ef
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          dotnet ef database update -p src/FutMoleque.Api
+      - name: Conferir a API
         env:
           API: ${{ vars.API_URL }}
         run: |
-          sleep 60
-          for i in $(seq 1 40); do
-            if curl -fsS "$API/estados" > /dev/null; then echo "Produção zerada e no ar."; exit 0; fi
-            sleep 20
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 90 "$API/estados" > /dev/null; then echo "Produção zerada e no ar."; exit 0; fi
+            sleep 10
           done
-          echo "A API não respondeu /estados em 15 min: confira o deploy no Render." && exit 1
+          echo "Banco zerado, mas a API não respondeu /estados: confira o Render." && exit 1

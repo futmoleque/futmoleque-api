@@ -18,12 +18,12 @@ Fixas no `render.yaml`: `ASPNETCORE_ENVIRONMENT=Production`, `PORT=8080`, `Front
 Coladas no painel (nunca no repositório): `ConnectionStrings__Banco` (a URL do Neon, como ele mostra), `Email__ChaveBrevo`, `Email__Remetente`.
 
 ## Segredos no GitHub (futmoleque-api)
-`BANCO_PRODUCAO` e `RENDER_DEPLOY_HOOK` (secrets) e `API_URL` (variable), gravados pelo `scripts\configurar-producao.ps1` da pasta do projeto. Só o botão de zerar usa.
+`BANCO_PRODUCAO` (secret) e `API_URL` (variable), gravados pelo `scripts\configurar-producao.ps1` da pasta do projeto. Só o botão de zerar usa.
 
 ## Zerar os dados de produção
 Apaga tudo (contas, fotos, e-mails enviados) **sem backup** e recria as tabelas vazias, com estados e cidades:
 `gh workflow run zerar-producao.yml -R futmoleque/futmoleque-api -f confirmacao=ZERAR`
-(ou Actions > Zerar produção > Run workflow, digitando ZERAR). O workflow apaga o schema, publica a API de novo e espera `/estados` responder.
+(ou Actions > Zerar produção > Run workflow, digitando ZERAR). O workflow apaga o schema, recria as tabelas rodando as migrações no próprio GitHub (com estados e cidades) e confere `/estados`. Não precisa do Deploy Hook do Render.
 
 ## Desfazer
 Botão Rollback do Render (API) e do Pages (front). O banco não tem backup nesta fase.

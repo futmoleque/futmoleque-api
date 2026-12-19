@@ -23,7 +23,9 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
         var perfil = await resposta.Content.ReadFromJsonAsync<PerfilResposta>(Cancelamento);
         Assert.Equal(email, perfil!.Email);
-        Assert.Contains("http://localhost:5173/confirmar-email?email=", fabrica.Emails.Para(email).Single().Texto);
+        var enviado = fabrica.Emails.Para(email).Single();
+        Assert.Contains("http://localhost:5173/confirmar-email?email=", enviado.Texto);
+        Assert.Contains("href=\"http://localhost:5173/confirmar-email?email=", enviado.Html);
     }
 
     [Fact]

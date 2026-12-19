@@ -8,6 +8,9 @@ public record EmailOpcoes
     public string? ChaveBrevo { get; init; }
     public string Remetente { get; init; } = "";
     public string NomeRemetente { get; init; } = "FutMoleque";
+
+    /// <summary>URL pública (absoluta) do escudo no topo do e-mail. Sem ela, vai só o nome da marca.</summary>
+    public string? UrlDoEscudo { get; init; }
 }
 
 /// <summary>
@@ -25,6 +28,7 @@ public class EnviadorDeEmailBrevo(HttpClient http, EmailOpcoes opcoes, ILogger<E
             to = new[] { new { email = email.Para } },
             subject = email.Assunto,
             textContent = email.Texto,
+            htmlContent = email.Html,
         };
 
         try

@@ -10,11 +10,11 @@ namespace FutMoleque.Api.Testes;
 public class EnvioDeEmailTestes
 {
     private static readonly EmailOpcoes Opcoes = new() { ChaveBrevo = "chave-de-teste", Remetente = "time@exemplo.com" };
-    private static readonly Email Email = new("jogador@exemplo.com", "Confirme seu e-mail", "Abra o link");
+    private static readonly Email Email = new("jogador@exemplo.com", "Confirme seu e-mail", "Abra o link", "<p>Abra o link</p>");
     private static CancellationToken Cancelamento => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Brevo_recebe_remetente_destinatario_assunto_e_texto()
+    public async Task Brevo_recebe_remetente_destinatario_assunto_texto_e_html()
     {
         var brevo = new BrevoFalso(HttpStatusCode.Created);
 
@@ -29,6 +29,7 @@ public class EnvioDeEmailTestes
         Assert.Equal("jogador@exemplo.com", raiz.GetProperty("to")[0].GetProperty("email").GetString());
         Assert.Equal("Confirme seu e-mail", raiz.GetProperty("subject").GetString());
         Assert.Equal("Abra o link", raiz.GetProperty("textContent").GetString());
+        Assert.Equal("<p>Abra o link</p>", raiz.GetProperty("htmlContent").GetString());
     }
 
     [Fact]

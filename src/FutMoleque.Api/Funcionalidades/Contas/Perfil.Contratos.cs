@@ -62,18 +62,19 @@ public record Posicoes(
 }
 
 /// <summary>
-/// Passo 3 do cadastro (RN04): os 6 atributos da carta, de 0 a 10 cada, com soma de no máximo 10
-/// (10 passa, 11 é recusado; 10 num só é permitido). Editáveis a qualquer momento.
+/// Passo 3 do cadastro (RN04): os 6 atributos da carta, de 0 a 5 cada, com soma de no máximo 15
+/// (15 passa, 16 é recusado). Editáveis a qualquer momento.
 /// </summary>
 public record Atributos(
-    [property: Required(ErrorMessage = "Informe a velocidade."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Velocidade,
-    [property: Required(ErrorMessage = "Informe o chute."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Chute,
-    [property: Required(ErrorMessage = "Informe o passe."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Passe,
-    [property: Required(ErrorMessage = "Informe o drible."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Drible,
-    [property: Required(ErrorMessage = "Informe a defesa."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Defesa,
-    [property: Required(ErrorMessage = "Informe o físico."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Fisico) : IValidatableObject
+    [property: Required(ErrorMessage = "Informe a velocidade."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Velocidade,
+    [property: Required(ErrorMessage = "Informe o chute."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Chute,
+    [property: Required(ErrorMessage = "Informe o passe."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Passe,
+    [property: Required(ErrorMessage = "Informe o drible."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Drible,
+    [property: Required(ErrorMessage = "Informe a defesa."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Defesa,
+    [property: Required(ErrorMessage = "Informe o físico."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Fisico) : IValidatableObject
 {
-    public const int SomaMaxima = 10;
+    public const int ValorMaximo = 5;
+    public const int SomaMaxima = 15;
 
     public int Soma => (Velocidade ?? 0) + (Chute ?? 0) + (Passe ?? 0) + (Drible ?? 0) + (Defesa ?? 0) + (Fisico ?? 0);
 

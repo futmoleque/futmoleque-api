@@ -580,7 +580,7 @@
         "type": "object",
         "properties": {
           "velocidade": {
-            "maximum": 10,
+            "maximum": 5,
             "minimum": 0,
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -591,7 +591,7 @@
             "format": "int32"
           },
           "chute": {
-            "maximum": 10,
+            "maximum": 5,
             "minimum": 0,
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -602,7 +602,7 @@
             "format": "int32"
           },
           "passe": {
-            "maximum": 10,
+            "maximum": 5,
             "minimum": 0,
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -613,7 +613,7 @@
             "format": "int32"
           },
           "drible": {
-            "maximum": 10,
+            "maximum": 5,
             "minimum": 0,
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -624,7 +624,7 @@
             "format": "int32"
           },
           "defesa": {
-            "maximum": 10,
+            "maximum": 5,
             "minimum": 0,
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -635,7 +635,7 @@
             "format": "int32"
           },
           "fisico": {
-            "maximum": 10,
+            "maximum": 5,
             "minimum": 0,
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [

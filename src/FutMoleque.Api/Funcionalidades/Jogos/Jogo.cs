@@ -76,6 +76,7 @@ public class Jogo : ICaracteristicasDoJogo
     {
         this.Copiar(dados);
         Programar(IntervaloDe(dados));
+        PreencherVagas();
     }
 
     public void Cancelar() => Situacao = SituacaoDoJogo.Cancelado;
@@ -85,6 +86,7 @@ public class Jogo : ICaracteristicasDoJogo
     {
         this.Copiar(mensal);
         Programar(mensal.IntervaloEm(Ocorrencia!.Value));
+        PreencherVagas();
     }
 
     public void Programar(Intervalo intervalo)
@@ -110,6 +112,43 @@ public class Jogo : ICaracteristicasDoJogo
 
     public int Confirmados => Jogadores.Count(j => j.Confirmado);
 
+    /// <summary>Lista de espera: mensalista (e organizador) na frente do convidado, depois por ordem de resposta.</summary>
+    public IEnumerable<JogadorDoJogo> Espera => Jogadores
+        .Where(j => j.Resposta == RespostaDePresenca.Vou && j.NaEspera)
+        .OrderBy(j => j.Origem == OrigemNoJogo.Convidado)
+        .ThenBy(j => j.RespondidoEm);
+
+    /// <summary>1 = o próximo a entrar; null fora da espera.</summary>
+    public int? PosicaoNaEspera(JogadorDoJogo jogador) =>
+        jogador.NaEspera ? Espera.TakeWhile(j => j != jogador).Count() + 1 : null;
+
+    /// <summary>
+    /// Vou ou Não vou. Lotado, o Vou entra na lista de espera; quem sai libera a vaga para o primeiro da espera.
+    /// Repetir a mesma resposta não muda nada (quem está na espera não perde o lugar).
+    /// </summary>
+    public void Responder(JogadorDoJogo jogador, RespostaDePresenca resposta, DateTimeOffset agora)
+    {
+        if (jogador.Resposta == resposta)
+            return;
+
+        var lotado = Confirmados >= Vagas;
+        jogador.Resposta = resposta;
+        jogador.RespondidoEm = agora;
+        jogador.NaEspera = resposta == RespostaDePresenca.Vou && lotado;
+        PreencherVagas();
+    }
+
+    /// <summary>Sobrou vaga (alguém saiu ou o número de vagas aumentou): entra o primeiro da espera.</summary>
+    public void PreencherVagas()
+    {
+        foreach (var proximo in Espera.ToList())
+        {
+            if (Confirmados >= Vagas)
+                return;
+            proximo.NaEspera = false;
+        }
+    }
+
     public Intervalo Intervalo => new(Inicio, Fim);
     public DateTimeOffset InicioNoFuso => TimeZoneInfo.ConvertTime(Inicio, FusoHorario);
     public DateTimeOffset FimNoFuso => TimeZoneInfo.ConvertTime(Fim, FusoHorario);
@@ -123,7 +162,10 @@ public class JogadorDoJogo
     public Usuario Usuario { get; init; } = null!;
     public OrigemNoJogo Origem { get; init; }
     public RespostaDePresenca Resposta { get; set; } = RespostaDePresenca.Pendente;
+    /// <summary>Disse Vou com o jogo lotado: espera uma vaga.</summary>
+    public bool NaEspera { get; set; }
+    public DateTimeOffset? RespondidoEm { get; set; }
     public DateTimeOffset ConvidadoEm { get; init; }
 
-    public bool Confirmado => Resposta == RespostaDePresenca.Vou;
+    public bool Confirmado => Resposta == RespostaDePresenca.Vou && !NaEspera;
 }

@@ -2,7 +2,7 @@
 
 Fonte da verdade: [`contrato/openapi.json`](../contrato/openapi.json), gerado a partir de
 `src/FutMoleque.Api/Funcionalidades/Jogos` (Issue #41). Regras no plano de jogos (`docs/plano-jogos.md` da pasta do projeto).
-Até as Issues #42 a #44, as rotas exigem login, validam o corpo e respondem 501.
+As rotas estão implementadas nas Issues #42 (mensal), #43 (avulso e conflito) e #44 (convites, presença e próximas peladas).
 
 Todas as rotas pedem o JWT (`Authorization: Bearer`). Quem não é do mensal (ou convidado do avulso) recebe 404,
 para não revelar que ele existe. Erros seguem o Problem Details; validação traz `errors` por campo (ex.: `Jogo.Nome`).
@@ -75,5 +75,11 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
    também trazem a mensagem para a tela em `detail`). A regra vale também ao editar um jogo do mensal. Editar um jogo da
    semana muda só ele, até o mensal ser editado de novo (aí ele segue o mensal).
 3. **Presença:** até o início. Lotado, o Vou entra na lista de espera por ordem de resposta, mensalista na frente
-   do convidado. Quem sai libera a vaga para o primeiro da espera.
-4. **Convite:** código legível (ex.: PDA-7K3Q); o link é `{Front:Url}/convite/{codigo}`.
+   do convidado. Quem sai libera a vaga para o primeiro da espera. Repetir a mesma resposta não muda nada (na espera, não perde
+   o lugar); quem sai da espera e volta vai para o fim. Quem está dentro não sai quando um mensalista chega depois.
+   Mais vagas ao editar tiram gente da espera; menos vagas não tiram ninguém de dentro. O organizador ajusta a presença
+   de qualquer convidado, inclusive depois do início (409 só no jogo cancelado). `confirmados` não conta a espera.
+4. **Convite:** código legível (ex.: PDA-7K3Q); o link é `{Front:Url}/convite/{codigo}`. Maiúsculas ou minúsculas valem.
+   Quem entra no mensal vira mensalista e convidado dos jogos agendados que ainda não começaram (e dos que forem gerados);
+   no avulso solto, convidado. `/jogos/proximos` traz os jogos agendados que ainda não terminaram, de todos os mensais e avulsos
+   de quem está logado, por início.

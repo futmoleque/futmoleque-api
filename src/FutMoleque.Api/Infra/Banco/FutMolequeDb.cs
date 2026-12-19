@@ -112,6 +112,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             jogo.Property(j => j.CodigoConvite).HasMaxLength(8);
             jogo.HasIndex(j => j.CodigoConvite).IsUnique();
             jogo.Ignore(j => j.FusoHorario);
+            jogo.Ignore(j => j.Espera);
         });
         modelo.Entity<JogadorDoJogo>(jogador =>
         {

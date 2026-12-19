@@ -60,7 +60,7 @@ public static class ContasEndpoints
 
         perfil.MapPut("/dados", Perfil.SalvarDados)
             .WithName("SalvarDadosDoPerfil")
-            .WithSummary("Passo 1 do cadastro: nome completo, apelido, nascimento (18+), celular, cidade/UF e pé dominante.")
+            .WithSummary("Passo 1 do cadastro: nome completo, apelido, nascimento (18+), celular, UF, cidade (id do IBGE, da UF) e pé dominante; apelido opcional.")
             .Produces<PerfilResposta>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);

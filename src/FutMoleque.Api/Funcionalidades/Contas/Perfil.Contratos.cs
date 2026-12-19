@@ -4,22 +4,28 @@ using System.Text.Json.Serialization;
 namespace FutMoleque.Api.Funcionalidades.Contas;
 
 /// <summary>Perfil de quem está logado. Dados e posições ficam nulos até o passo do cadastro ser salvo.</summary>
-public record PerfilResposta(Guid Id, string Email, bool CadastroCompleto, DadosPessoais? Dados, Posicoes? Posicoes);
+public record PerfilResposta(Guid Id, string Email, bool CadastroCompleto, DadosDoJogador? Dados, Posicoes? Posicoes);
 
-/// <summary>Passo 1 do cadastro (RN02 e RN03). Celular e nome completo não aparecem para outros jogadores.</summary>
+/// <summary>Passo 1 salvo, com a cidade por id e nome. O apelido pode faltar: aí o topo mostra o primeiro nome.</summary>
+public record DadosDoJogador(string Nome, string? Apelido, DateOnly DataNascimento, string Celular, string Uf, int CidadeId, string Cidade, PeDominante PeDominante);
+
+/// <summary>
+/// Passo 1 do cadastro (RN02 e RN03). Celular e nome completo não aparecem para outros jogadores.
+/// O apelido é opcional. A cidade vai pelo id do IBGE (GET /estados/{uf}/cidades) e precisa ser da UF.
+/// </summary>
 public record DadosPessoais(
     [property: Required(ErrorMessage = "Informe o nome completo."), StringLength(100, MinimumLength = 3, ErrorMessage = "O nome completo precisa ter de 3 a 100 caracteres.")]
     string Nome,
-    [property: Required(ErrorMessage = "Informe o apelido."), StringLength(20, MinimumLength = 2, ErrorMessage = "O apelido precisa ter de 2 a 20 caracteres.")]
-    string Apelido,
+    [property: StringLength(20, MinimumLength = 2, ErrorMessage = "O apelido precisa ter de 2 a 20 caracteres.")]
+    string? Apelido,
     [property: Required(ErrorMessage = "Informe a data de nascimento.")]
     DateOnly? DataNascimento,
     [property: Required(ErrorMessage = "Informe o celular."), RegularExpression(@"^[1-9]{2}9\d{8}$", ErrorMessage = "Celular inválido: use o DDD e os 9 dígitos, só números.")]
     string Celular,
-    [property: Required(ErrorMessage = "Informe a cidade."), StringLength(60, MinimumLength = 2, ErrorMessage = "A cidade precisa ter de 2 a 60 caracteres.")]
-    string Cidade,
     [property: Required(ErrorMessage = "Informe a UF."), AllowedValues("AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO", ErrorMessage = "UF inválida.")]
     string Uf,
+    [property: Required(ErrorMessage = "Escolha a cidade.")]
+    int? CidadeId,
     [property: Required(ErrorMessage = "Informe o pé dominante.")]
     PeDominante? PeDominante) : IValidatableObject
 {
@@ -60,7 +66,7 @@ public enum PeDominante
 {
     [JsonStringEnumMemberName("direito")] Direito,
     [JsonStringEnumMemberName("esquerdo")] Esquerdo,
-    [JsonStringEnumMemberName("ambos")] Ambos,
+    [JsonStringEnumMemberName("ambidestro")] Ambidestro,
 }
 
 public static class Fuso

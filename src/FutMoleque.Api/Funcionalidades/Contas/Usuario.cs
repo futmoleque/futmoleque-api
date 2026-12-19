@@ -1,3 +1,4 @@
+using FutMoleque.Api.Funcionalidades.Localidades;
 using Microsoft.AspNetCore.Identity;
 
 namespace FutMoleque.Api.Funcionalidades.Contas;
@@ -8,8 +9,8 @@ public class Usuario : IdentityUser<Guid>
     public string? Apelido { get; set; }
     public DateOnly? DataNascimento { get; set; }
     public string? Celular { get; set; }
-    public string? Cidade { get; set; }
-    public string? Uf { get; set; }
+    public int? CidadeId { get; set; }
+    public Cidade? Cidade { get; set; }
     public PeDominante? PeDominante { get; set; }
     public Posicao? PosicaoPrincipal { get; set; }
     public Posicao? PosicaoSecundaria { get; set; }
@@ -17,19 +18,23 @@ public class Usuario : IdentityUser<Guid>
     /// <summary>Os passos do cadastro completo. O passo 3 (atributos) entra no SCRUM-29.</summary>
     public bool CadastroCompleto => TemDados && PosicaoPrincipal is not null;
 
-    /// <summary>Nome mostrado no topo e no JWT: o apelido, ou o e-mail antes do passo 1.</summary>
-    public string NomeDeExibicao => Apelido ?? Email!;
+    /// <summary>Nome no JWT: o apelido, senão o primeiro nome; o e-mail só antes do passo 1.</summary>
+    public string NomeDeExibicao => Apelido ?? PrimeiroNome ?? Email!;
 
-    private bool TemDados => Apelido is not null;
+    private string? PrimeiroNome => Nome?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
 
-    public void Salvar(DadosPessoais dados)
+    /// <summary>A cidade é obrigatória no passo 1: com ela, o passo foi salvo.</summary>
+    private bool TemDados => CidadeId is not null;
+
+    /// <summary>Salva o passo 1. A cidade já foi conferida com a UF.</summary>
+    public void Salvar(DadosPessoais dados, Cidade cidade)
     {
         Nome = dados.Nome.Trim();
-        Apelido = dados.Apelido.Trim();
+        Apelido = string.IsNullOrWhiteSpace(dados.Apelido) ? null : dados.Apelido.Trim();
         DataNascimento = dados.DataNascimento;
         Celular = dados.Celular;
-        Cidade = dados.Cidade.Trim();
-        Uf = dados.Uf;
+        CidadeId = cidade.Id;
+        Cidade = cidade;
         PeDominante = dados.PeDominante;
     }
 
@@ -39,10 +44,11 @@ public class Usuario : IdentityUser<Guid>
         PosicaoSecundaria = posicoes.Secundaria;
     }
 
+    /// <summary>Perfil para a resposta. Precisa da cidade carregada com o estado.</summary>
     public PerfilResposta ComoPerfil() => new(
         Id,
         Email!,
         CadastroCompleto,
-        TemDados ? new DadosPessoais(Nome!, Apelido!, DataNascimento, Celular!, Cidade!, Uf!, PeDominante) : null,
+        TemDados ? new DadosDoJogador(Nome!, Apelido, DataNascimento!.Value, Celular!, Cidade!.Estado.Uf, Cidade.Id, Cidade.Nome, PeDominante!.Value) : null,
         PosicaoPrincipal is null ? null : new Posicoes(PosicaoPrincipal, PosicaoSecundaria));
 }

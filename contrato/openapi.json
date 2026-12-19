@@ -334,7 +334,7 @@
         "tags": [
           "Contas"
         ],
-        "summary": "Passo 1 do cadastro: nome completo, apelido, nascimento (18+), celular, cidade/UF e pé dominante.",
+        "summary": "Passo 1 do cadastro: nome completo, apelido, nascimento (18+), celular, UF, cidade (id do IBGE, da UF) e pé dominante; apelido opcional.",
         "operationId": "SalvarDadosDoPerfil",
         "requestBody": {
           "content": {
@@ -440,6 +440,74 @@
           }
         ]
       }
+    },
+    "/estados": {
+      "get": {
+        "tags": [
+          "Localidades"
+        ],
+        "summary": "Os 27 estados (UF e nome), em ordem alfabética.",
+        "operationId": "ListarEstados",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EstadoResposta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estados/{uf}/cidades": {
+      "get": {
+        "tags": [
+          "Localidades"
+        ],
+        "summary": "As cidades da UF (id do IBGE e nome), em ordem alfabética.",
+        "operationId": "ListarCidades",
+        "parameters": [
+          {
+            "name": "uf",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CidadeResposta"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -463,6 +531,26 @@
           }
         }
       },
+      "CidadeResposta": {
+        "required": [
+          "id",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "ConfirmarEmailRequisicao": {
         "required": [
           "email",
@@ -478,14 +566,62 @@
           }
         }
       },
+      "DadosDoJogador": {
+        "required": [
+          "nome",
+          "apelido",
+          "dataNascimento",
+          "celular",
+          "uf",
+          "cidadeId",
+          "cidade",
+          "peDominante"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "apelido": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dataNascimento": {
+            "type": "string",
+            "format": "date"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "uf": {
+            "type": "string"
+          },
+          "cidadeId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cidade": {
+            "type": "string"
+          },
+          "peDominante": {
+            "$ref": "#/components/schemas/PeDominante"
+          }
+        }
+      },
       "DadosPessoais": {
         "required": [
           "nome",
           "apelido",
           "dataNascimento",
           "celular",
-          "cidade",
           "uf",
+          "cidadeId",
           "peDominante"
         ],
         "type": "object",
@@ -498,7 +634,10 @@
           "apelido": {
             "maxLength": 20,
             "minLength": 2,
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "dataNascimento": {
             "type": [
@@ -511,13 +650,17 @@
             "pattern": "^[1-9]{2}9\\d{8}$",
             "type": "string"
           },
-          "cidade": {
-            "maxLength": 60,
-            "minLength": 2,
-            "type": "string"
-          },
           "uf": {
             "type": "string"
+          },
+          "cidadeId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "peDominante": {
             "oneOf": [
@@ -528,6 +671,21 @@
                 "$ref": "#/components/schemas/PeDominante"
               }
             ]
+          }
+        }
+      },
+      "EstadoResposta": {
+        "required": [
+          "uf",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "uf": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
           }
         }
       },
@@ -613,8 +771,7 @@
         "enum": [
           "direito",
           "esquerdo",
-          "ambos",
-          null
+          "ambidestro"
         ]
       },
       "PerfilResposta": {
@@ -643,7 +800,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/DadosPessoais"
+                "$ref": "#/components/schemas/DadosDoJogador"
               }
             ]
           },
@@ -793,6 +950,9 @@
   "tags": [
     {
       "name": "Contas"
+    },
+    {
+      "name": "Localidades"
     }
   ]
 }

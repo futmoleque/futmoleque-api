@@ -101,7 +101,7 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
             ComToken(HttpMethod.Put, "/contas/perfil/posicoes", token, new Posicoes(Posicao.MEI, Posicao.ATA)), Cancelamento));
 
         Assert.False(comDados.CadastroCompleto);
-        Assert.Equal(DadosValidos(), comDados.Dados);
+        Assert.Equal(new DadosDoJogador("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, "São Paulo", PeDominante.Direito), comDados.Dados);
         Assert.True(completo.CadastroCompleto);
         Assert.Equal(new Posicoes(Posicao.MEI, Posicao.ATA), completo.Posicoes);
         var jwt = new JsonWebToken(await EntrarComSucesso(completo.Email, Senha));
@@ -131,11 +131,35 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     public async Task Dados_invalidos_respondem_400_com_o_campo(string campo, string nome, string apelido, string nascimento, string celular, string uf)
     {
         var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
-        var dados = new DadosPessoais(nome, apelido, DateOnly.Parse(nascimento), celular, "São Paulo", uf, PeDominante.Direito);
+        var dados = new DadosPessoais(nome, apelido, DateOnly.Parse(nascimento), celular, uf, SaoPaulo, PeDominante.Direito);
 
         var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, dados), Cancelamento);
 
         await AssertCampoInvalido(resposta, campo);
+    }
+
+    [Fact]
+    public async Task Cidade_de_outra_uf_responde_400_no_campo_da_cidade()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, DadosValidos() with { Uf = "MG" }), Cancelamento);
+
+        await AssertCampoInvalido(resposta, "cidadeId");
+    }
+
+    [Fact]
+    public async Task Sem_apelido_o_nome_de_exibicao_e_o_primeiro_nome()
+    {
+        var email = await CriarContaConfirmada();
+        var token = await EntrarComSucesso(email, Senha);
+
+        var perfil = await LerPerfil(await cliente.SendAsync(
+            ComToken(HttpMethod.Put, "/contas/perfil/dados", token, DadosValidos() with { Apelido = null, PeDominante = PeDominante.Ambidestro }), Cancelamento));
+
+        Assert.Null(perfil.Dados!.Apelido);
+        Assert.Equal(PeDominante.Ambidestro, perfil.Dados.PeDominante);
+        Assert.Equal("José", new JsonWebToken(await EntrarComSucesso(email, Senha)).GetClaim("name").Value);
     }
 
     [Fact]
@@ -244,7 +268,10 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         Post("/contas/cadastro", new CadastroRequisicao(email, senha));
 
     private static DadosPessoais DadosValidos() =>
-        new("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "São Paulo", "SP", PeDominante.Direito);
+        new("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, PeDominante.Direito);
+
+    /// <summary>Código do IBGE de São Paulo (SP).</summary>
+    private const int SaoPaulo = 3550308;
 
     private static async Task<PerfilResposta> LerPerfil(HttpResponseMessage resposta)
     {

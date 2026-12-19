@@ -1,0 +1,105 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
+using FutMoleque.Api.Funcionalidades.Contas;
+
+namespace FutMoleque.Api.Funcionalidades.Jogos;
+
+// Contrato da partida (Issue #55): administradores, súmula, avaliação e ranking. Regras em docs/contrato-partida.md.
+
+/// <summary>Jogador achado pela busca (só contas com cadastro completo). Nome: apelido, senão o primeiro nome. Nunca o e-mail.</summary>
+public record JogadorEncontrado(Guid UsuarioId, string Nome, string NomeCompleto, Posicao? Posicao);
+
+/// <summary>Os administradores escolhidos (substitui a lista). O organizador é sempre admin, mandado ou não.</summary>
+public record AdministradoresRequisicao(
+    [property: Required(ErrorMessage = "Informe os administradores.")]
+    Guid[] UsuarioIds);
+
+/// <summary>Jogador a adicionar (mensal ou jogo).</summary>
+public record JogadorRequisicao(
+    [property: Required(ErrorMessage = "Escolha o jogador.")]
+    Guid? UsuarioId);
+
+/// <summary>As quatro estatísticas de um jogador na partida, cada uma de 0 a 30.</summary>
+public record EstatisticasRequisicao(
+    [property: Required(ErrorMessage = "Informe os gols."), Range(0, 30, ErrorMessage = "Os gols vão de 0 a 30.")]
+    int? Gols,
+    [property: Required(ErrorMessage = "Informe as assistências."), Range(0, 30, ErrorMessage = "As assistências vão de 0 a 30.")]
+    int? Assistencias,
+    [property: Required(ErrorMessage = "Informe as defesas."), Range(0, 30, ErrorMessage = "As defesas vão de 0 a 30.")]
+    int? Defesas,
+    [property: Required(ErrorMessage = "Informe os desarmes."), Range(0, 30, ErrorMessage = "Os desarmes vão de 0 a 30.")]
+    int? Desarmes);
+
+/// <summary>Estatísticas como estão salvas (sem lançamento, tudo 0).</summary>
+public record Estatisticas(int Gols, int Assistencias, int Defesas, int Desarmes);
+
+/// <summary>Linha da súmula: um participante (confirmado) e as estatísticas dele. avaliou: mandou as notas de todos os outros.</summary>
+public record EstatisticaDoJogador(
+    Guid UsuarioId, string Nome, Posicao? Posicao, int Gols, int Assistencias, int Defesas, int Desarmes, bool Avaliou);
+
+/// <summary>Nota de 1 a 5 estrelas para outro participante.</summary>
+public record NotaRequisicao(
+    [property: Required(ErrorMessage = "Escolha o jogador.")]
+    Guid? UsuarioId,
+    [property: Required(ErrorMessage = "Dê de 1 a 5 estrelas."), Range(1, 5, ErrorMessage = "Dê de 1 a 5 estrelas.")]
+    int? Estrelas);
+
+/// <summary>A avaliação de um participante: as próprias estatísticas e as notas que ele dá aos outros.</summary>
+public record AvaliacaoRequisicao(
+    [property: Required(ErrorMessage = "Informe as suas estatísticas.")]
+    EstatisticasRequisicao Estatisticas,
+    [property: Required(ErrorMessage = "Informe as notas.")]
+    NotaRequisicao[] Notas);
+
+/// <summary>Uma nota que eu dei (nunca vem nota dada por outro).</summary>
+public record MinhaNota(Guid UsuarioId, int Estrelas);
+
+/// <summary>Fase da avaliação e prazos. terminaEm: fim do jogo + 24 h (nulo antes do fim). publicadaEm: quando o ranking saiu.</summary>
+public record AvaliacaoDoJogo(FaseDaAvaliacao Fase, DateTimeOffset? TerminaEm, DateTimeOffset? PublicadaEm);
+
+/// <summary>Participante da avaliação (confirmado no fim do jogo). souEu marca quem está logado.</summary>
+public record ParticipanteDaAvaliacao(Guid UsuarioId, string Nome, Posicao? Posicao, bool Avaliou, bool SouEu);
+
+/// <summary>
+/// Avaliação vista por quem está logado. minhasEstatisticas e minhasNotas só para participante.
+/// Sigilo: nenhuma nota dada por outro vem aqui, nem para admin.
+/// </summary>
+public record AvaliacaoResposta(
+    FaseDaAvaliacao Fase, DateTimeOffset? TerminaEm, DateTimeOffset? PublicadaEm, bool SouParticipante, bool JaAvaliei,
+    Estatisticas? MinhasEstatisticas, MinhaNota[] MinhasNotas, ParticipanteDaAvaliacao[] Participantes,
+    int Avaliacoes, string[] QuemNaoAvaliou);
+
+/// <summary>Uma linha de um ranking. valor: a nota (uma casa) ou a estatística. posicaoEmCampo: a posição principal.</summary>
+public record LinhaDoRanking(int Posicao, Guid UsuarioId, string Nome, Posicao? PosicaoEmCampo, decimal Valor);
+
+/// <summary>Os cinco rankings. Nota só com quem recebeu nota; os outros com todos os participantes.</summary>
+public record Rankings(
+    LinhaDoRanking[] Nota, LinhaDoRanking[] Gols, LinhaDoRanking[] Assistencias, LinhaDoRanking[] Defesas, LinhaDoRanking[] Desarmes);
+
+/// <summary>Um destaque da partida.</summary>
+public record Destaque(Guid UsuarioId, string Nome, decimal Valor);
+
+/// <summary>Destaques; nulo quando ninguém tem (estatística zerada, sem notas, Bola Bucha com menos de 3 notas).</summary>
+public record Destaques(
+    Destaque? MelhorDaPartida, Destaque? Artilheiro, Destaque? Garcom, Destaque? Paredao, Destaque? Xerife, Destaque? BolaBucha);
+
+/// <summary>A nota (média das recebidas, uma casa; nula sem notas) e as estatísticas de quem está logado.</summary>
+public record MeuResultado(decimal? Nota, Estatisticas Estatisticas);
+
+/// <summary>Resultado publicado. meuResultado só para participante.</summary>
+public record ResultadoResposta(
+    DateTimeOffset PublicadaEm, Rankings Rankings, Destaques Destaques, MeuResultado? MeuResultado,
+    int Avaliacoes, int Participantes, int NaoForam, string[] QuemNaoAvaliou);
+
+/// <summary>
+/// aguardando: antes do fim do jogo; aberta: do fim até 24 h depois; encerrada: um admin fechou antes (o ranking ainda não saiu);
+/// publicada: o ranking saiu (por um admin ou sozinho 24 h depois do fim). Calculada pelo relógio, sem tarefa agendada.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<FaseDaAvaliacao>))]
+public enum FaseDaAvaliacao
+{
+    [JsonStringEnumMemberName("aguardando")] Aguardando,
+    [JsonStringEnumMemberName("aberta")] Aberta,
+    [JsonStringEnumMemberName("encerrada")] Encerrada,
+    [JsonStringEnumMemberName("publicada")] Publicada,
+}

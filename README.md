@@ -43,7 +43,7 @@ dotnet test                               # testes (banco em TESTES_BANCO, veja 
 ```
 
 - `GET /saude`: health check.
-- `GET /openapi/v1.json`: OpenAPI gerado; o contrato versionado fica em [`contrato/openapi.json`](contrato/openapi.json) e é explicado em [`docs/contrato-contas.md`](docs/contrato-contas.md) e [`docs/contrato-jogos.md`](docs/contrato-jogos.md). `GET /scalar`: documentação interativa.
+- `GET /openapi/v1.json`: OpenAPI gerado; o contrato versionado fica em [`contrato/openapi.json`](contrato/openapi.json) e é explicado em [`docs/contrato-contas.md`](docs/contrato-contas.md), [`docs/contrato-jogos.md`](docs/contrato-jogos.md) e [`docs/contrato-partida.md`](docs/contrato-partida.md). `GET /scalar`: documentação interativa.
 
 Os testes recriam o banco `futmoleque_testes`. Sem a variável `TESTES_BANCO`, usam `Host=localhost;Username=postgres;Password=postgres;Database=futmoleque_testes`:
 

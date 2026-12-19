@@ -125,30 +125,40 @@ public record MensalResumo(
 
 /// <summary>
 /// Página do mensal, com os campos do corpo (preenchem o formulário de edição); dataInicio nunca vem antes de hoje.
-/// O código de convite só vem para o organizador. proximoJogo: o próximo que não terminou (agendado ou rolando);
+/// O código de convite vem para todo admin (organizador ou administrador). proximoJogo: o próximo que não terminou (agendado ou rolando);
 /// ultimosJogos: as 5 últimas partidas que já terminaram, da mais recente para a mais antiga (cancelados ficam de fora).
 /// </summary>
 public record MensalResposta(
     Guid Id, string Nome, string Local, DateOnly DataInicio, int DuracaoMinutos, int JogadoresPorLado, Piso Piso, int Vagas,
     decimal? PrecoAvulso, decimal? PrecoMensal, Intensidade? Intensidade, HorarioDoMensal[] Horarios, string Fuso,
-    string Organizador, PapelNoMensal MeuPapel, int Mensalistas, string? CodigoConvite, JogoResumo? ProximoJogo, JogoResumo[] UltimosJogos);
+    string Organizador, PapelNoMensal MeuPapel, bool SouAdministrador, int Mensalistas, string? CodigoConvite,
+    JogoResumo? ProximoJogo, JogoResumo[] UltimosJogos);
 
-/// <summary>Jogo em listas (home, mensal). Início e fim em ISO 8601 com o offset do fuso.</summary>
+/// <summary>
+/// Jogo em listas (home, mensal). Início e fim em ISO 8601 com o offset do fuso; fim = encerradoEm quando a partida foi encerrada.
+/// avaliacao e jaAvaliei servem ao cartão "Avalie até ..." (jaAvaliei: mandei as notas de todos os outros participantes).
+/// </summary>
 public record JogoResumo(
     Guid Id, Guid? MensalId, string? NomeDoMensal, TipoDeJogo Tipo, string Nome, string Local,
-    DateTimeOffset Inicio, DateTimeOffset Fim, SituacaoDoJogo Situacao, int Vagas, int Confirmados, MinhaPresenca? MinhaPresenca);
+    DateTimeOffset Inicio, DateTimeOffset Fim, SituacaoDoJogo Situacao, int Vagas, int Confirmados, MinhaPresenca? MinhaPresenca,
+    AvaliacaoDoJogo Avaliacao, bool JaAvaliei);
 
-/// <summary>Página do jogo. O código de convite só vem para o organizador de um avulso solto.</summary>
+/// <summary>
+/// Página do jogo. souAdministrador: organizador ou administrador (no jogo de mensal valem os admins do mensal).
+/// O código de convite só vem para os admins de um avulso solto. fim = encerradoEm quando a partida foi encerrada.
+/// </summary>
 public record JogoResposta(
     Guid Id, Guid? MensalId, string? NomeDoMensal, TipoDeJogo Tipo, DadosDoJogo Dados,
-    DateTimeOffset Inicio, DateTimeOffset Fim, SituacaoDoJogo Situacao, bool SouOrganizador,
+    DateTimeOffset Inicio, DateTimeOffset Fim, SituacaoDoJogo Situacao, bool SouOrganizador, bool SouAdministrador,
+    DateTimeOffset? EncerradoEm, AvaliacaoDoJogo Avaliacao,
     string? CodigoConvite, MinhaPresenca? MinhaPresenca, JogadorNoJogo[] Jogadores);
 
 /// <summary>A presença de quem está logado. posicaoNaEspera só vem na lista de espera (1 = o próximo a entrar).</summary>
 public record MinhaPresenca(RespostaDePresenca Resposta, int? PosicaoNaEspera);
 
-/// <summary>Jogador convidado para o jogo. Nome de exibição: apelido, senão o primeiro nome.</summary>
-public record JogadorNoJogo(Guid Id, string Nome, Posicao? Posicao, OrigemNoJogo Origem, RespostaDePresenca Resposta, int? PosicaoNaEspera);
+/// <summary>Jogador convidado para o jogo. Nome de exibição: apelido, senão o primeiro nome. administrador: admin do jogo (o organizador também).</summary>
+public record JogadorNoJogo(
+    Guid Id, string Nome, Posicao? Posicao, OrigemNoJogo Origem, RespostaDePresenca Resposta, int? PosicaoNaEspera, bool Administrador);
 
 /// <summary>Mensalista. Nome de exibição: apelido, senão o primeiro nome.</summary>
 public record MembroDoMensal(Guid Id, string Nome, Posicao? Posicao, PapelNoMensal Papel);
@@ -223,6 +233,7 @@ public enum PapelNoMensal
 {
     [JsonStringEnumMemberName("organizador")] Organizador,
     [JsonStringEnumMemberName("mensalista")] Mensalista,
+    [JsonStringEnumMemberName("administrador")] Administrador,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<OrigemNoJogo>))]

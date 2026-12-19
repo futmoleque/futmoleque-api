@@ -10,7 +10,7 @@ public static class RespostasDeJogos
         return new MensalResposta(
             mensal.Id, mensal.Nome, mensal.Local, mensal.DataInicio > hoje ? mensal.DataInicio : hoje, mensal.DuracaoMinutos,
             mensal.JogadoresPorLado, mensal.Piso, mensal.Vagas, mensal.PrecoAvulso, mensal.PrecoMensal, mensal.Intensidade,
-            Horarios(mensal), mensal.Fuso, Organizador(mensal), mensal.MembroDe(eu)!.Papel, mensal.Membros.Count,
+            Horarios(mensal), mensal.Fuso, Organizador(mensal), mensal.MembroDe(eu)!.Papel, souOrganizador, mensal.Membros.Count,
             souOrganizador ? mensal.CodigoConvite : null,
             proximo is null ? null : Resumo(proximo, eu, agora), [.. ultimos.Select(j => Resumo(j, eu, agora))]);
     }
@@ -25,7 +25,19 @@ public static class RespostasDeJogos
 
     public static JogoResumo Resumo(Jogo jogo, Guid eu, DateTimeOffset agora) => new(
         jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, jogo.Nome, jogo.Local,
-        jogo.InicioNoFuso, jogo.FimNoFuso, jogo.SituacaoEm(agora), jogo.Vagas, jogo.Confirmados, MinhaPresenca(jogo, eu));
+        jogo.InicioNoFuso, jogo.FimNoFuso, jogo.SituacaoEm(agora), jogo.Vagas, jogo.Confirmados, MinhaPresenca(jogo, eu),
+        Avaliacao(jogo, agora), JaAvaliei: false);
+
+    /// <summary>Fase da avaliação pelo relógio (provisório do contrato, Issue #55: sem encerrar nem publicar à mão até a #58).</summary>
+    public static AvaliacaoDoJogo Avaliacao(Jogo jogo, DateTimeOffset agora)
+    {
+        if (jogo.SituacaoEm(agora) != SituacaoDoJogo.Finalizado)
+            return new AvaliacaoDoJogo(FaseDaAvaliacao.Aguardando, null, null);
+        var terminaEm = jogo.FimNoFuso.AddHours(24);
+        return agora < terminaEm
+            ? new AvaliacaoDoJogo(FaseDaAvaliacao.Aberta, terminaEm, null)
+            : new AvaliacaoDoJogo(FaseDaAvaliacao.Publicada, terminaEm, terminaEm);
+    }
 
     /// <summary>Página do jogo. O código do convite só vai para o organizador de um avulso solto.</summary>
     public static JogoResposta Jogo(Jogo jogo, Guid eu, DateTimeOffset agora)
@@ -33,7 +45,8 @@ public static class RespostasDeJogos
         var souOrganizador = jogo.OrganizadoPor(eu);
         return new JogoResposta(
             jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, Dados(jogo), jogo.InicioNoFuso, jogo.FimNoFuso, jogo.SituacaoEm(agora),
-            souOrganizador, souOrganizador && jogo.MensalId is null ? jogo.CodigoConvite : null, MinhaPresenca(jogo, eu),
+            souOrganizador, souOrganizador, EncerradoEm: null, Avaliacao(jogo, agora),
+            souOrganizador && jogo.MensalId is null ? jogo.CodigoConvite : null, MinhaPresenca(jogo, eu),
             [.. jogo.Jogadores
                 .OrderBy(OrdemNaLista)
                 .ThenBy(j => jogo.PosicaoNaEspera(j) ?? 0)
@@ -52,7 +65,8 @@ public static class RespostasDeJogos
     }
 
     private static JogadorNoJogo Jogador(Jogo jogo, JogadorDoJogo jogador) =>
-        new(jogador.UsuarioId, jogador.Usuario.NomeDeExibicao, jogador.Usuario.PosicaoPrincipal, jogador.Origem, jogador.Resposta, jogo.PosicaoNaEspera(jogador));
+        new(jogador.UsuarioId, jogador.Usuario.NomeDeExibicao, jogador.Usuario.PosicaoPrincipal, jogador.Origem, jogador.Resposta,
+            jogo.PosicaoNaEspera(jogador), jogo.OrganizadoPor(jogador.UsuarioId));
 
     /// <summary>Confirmados (por ordem de resposta), a espera (pela posição), quem ainda não respondeu e por último quem não vai.</summary>
     private static int OrdemNaLista(JogadorDoJogo jogador) => jogador switch

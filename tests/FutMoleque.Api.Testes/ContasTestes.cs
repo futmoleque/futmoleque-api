@@ -95,16 +95,24 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     }
 
     [Fact]
-    public async Task Cadastro_completo_salva_dados_e_posicoes_e_fica_completo()
+    public async Task Cadastro_completo_salva_dados_pe_posicoes_e_atributos_e_fica_completo()
     {
         var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
 
         var comDados = await LerPerfil(await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, DadosValidos()), Cancelamento));
-        var completo = await LerPerfil(await cliente.SendAsync(
+        var comPe = await LerPerfil(await cliente.SendAsync(
+            ComToken(HttpMethod.Put, "/contas/perfil/pe", token, new PeDoJogador(PeDominante.Esquerdo)), Cancelamento));
+        var comPosicoes = await LerPerfil(await cliente.SendAsync(
             ComToken(HttpMethod.Put, "/contas/perfil/posicoes", token, new Posicoes(Posicao.MEI, Posicao.ATA)), Cancelamento));
+        var completo = await LerPerfil(await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/atributos", token, AtributosValidos), Cancelamento));
 
         Assert.False(comDados.CadastroCompleto);
-        Assert.Equal(new DadosDoJogador("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, "São Paulo", PeDominante.Direito), comDados.Dados);
+        Assert.Null(comDados.PeDominante);
+        Assert.False(comPe.CadastroCompleto);
+        Assert.Equal(PeDominante.Esquerdo, comPe.PeDominante);
+        Assert.False(comPosicoes.CadastroCompleto);
+        Assert.Equal(AtributosValidos, completo.Atributos);
+        Assert.Equal(new DadosDoJogador("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, "São Paulo"), comDados.Dados);
         Assert.True(completo.CadastroCompleto);
         Assert.Equal(new Posicoes(Posicao.MEI, Posicao.ATA), completo.Posicoes);
         var jwt = new JsonWebToken(await EntrarComSucesso(completo.Email, Senha));
@@ -112,10 +120,11 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     }
 
     [Fact]
-    public async Task Dados_e_posicoes_vao_em_portugues_no_json()
+    public async Task Dados_pe_e_posicoes_vao_em_portugues_no_json()
     {
         var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
         await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, DadosValidos()), Cancelamento);
+        await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/pe", token, new { peDominante = "direito" }), Cancelamento);
 
         var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/posicoes", token, new { principal = "GOL" }), Cancelamento);
 
@@ -123,6 +132,18 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         Assert.Contains("\"principal\":\"GOL\"", json);
         Assert.Contains("\"peDominante\":\"direito\"", json);
         Assert.Contains("\"dataNascimento\":\"1995-05-20\"", json);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("canhoto")]
+    public async Task Pe_invalido_responde_400(string? pe)
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/pe", token, new { peDominante = pe }), Cancelamento);
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
     }
 
     [Theory]
@@ -134,7 +155,7 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     public async Task Dados_invalidos_respondem_400_com_o_campo(string campo, string nome, string apelido, string nascimento, string celular, string uf)
     {
         var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
-        var dados = new DadosPessoais(nome, apelido, DateOnly.Parse(nascimento), celular, uf, SaoPaulo, PeDominante.Direito);
+        var dados = new DadosPessoais(nome, apelido, DateOnly.Parse(nascimento), celular, uf, SaoPaulo);
 
         var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, dados), Cancelamento);
 
@@ -158,10 +179,9 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         var token = await EntrarComSucesso(email, Senha);
 
         var perfil = await LerPerfil(await cliente.SendAsync(
-            ComToken(HttpMethod.Put, "/contas/perfil/dados", token, DadosValidos() with { Apelido = null, PeDominante = PeDominante.Ambidestro }), Cancelamento));
+            ComToken(HttpMethod.Put, "/contas/perfil/dados", token, DadosValidos() with { Apelido = null }), Cancelamento));
 
         Assert.Null(perfil.Dados!.Apelido);
-        Assert.Equal(PeDominante.Ambidestro, perfil.Dados.PeDominante);
         Assert.Equal("José", new JsonWebToken(await EntrarComSucesso(email, Senha)).GetClaim("name").Value);
     }
 
@@ -178,7 +198,33 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         var perfil = await LerPerfil(await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil", await EntrarComSucesso(email, Senha)), Cancelamento));
 
         Assert.False(perfil.CadastroCompleto);
-        Assert.Equal(new DadosDoJogador("José da Silva", null, null, null, null, null, null, null), perfil.Dados);
+        Assert.Equal(new DadosDoJogador("José da Silva", null, null, null, null, null, null), perfil.Dados);
+    }
+
+    [Fact]
+    public async Task Cinco_pontos_por_atributo_e_soma_15_sao_permitidos()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var perfil = await LerPerfil(await cliente.SendAsync(
+            ComToken(HttpMethod.Put, "/contas/perfil/atributos", token, new Atributos(5, 5, 0, 0, 0, 0, 5)), Cancelamento));
+
+        Assert.Equal(new Atributos(5, 5, 0, 0, 0, 0, 5), perfil.Atributos);
+    }
+
+    [Theory]
+    [InlineData(5, 5, 5, 0, 0, 0, 1, "soma")]
+    [InlineData(6, 0, 0, 0, 0, 0, 0, "velocidade")]
+    [InlineData(0, 0, 0, 0, 0, -1, 0, "fisico")]
+    [InlineData(0, 0, 0, 0, 0, 0, 6, "folego")]
+    public async Task Atributos_invalidos_respondem_400_com_o_campo(int velocidade, int chute, int passe, int drible, int defesa, int fisico, int folego, string campo)
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/atributos", token,
+            new Atributos(velocidade, chute, passe, drible, defesa, fisico, folego)), Cancelamento);
+
+        await AssertCampoInvalido(resposta, campo);
     }
 
     [Fact]
@@ -287,7 +333,9 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         Post("/contas/cadastro", new CadastroRequisicao(email, senha));
 
     private static DadosPessoais DadosValidos() =>
-        new("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, PeDominante.Direito);
+        new("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo);
+
+    private static readonly Atributos AtributosValidos = new(3, 2, 2, 1, 1, 1, 2);
 
     /// <summary>Código do IBGE de São Paulo (SP).</summary>
     private const int SaoPaulo = 3550308;

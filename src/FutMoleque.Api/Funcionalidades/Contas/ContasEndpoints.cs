@@ -60,14 +60,28 @@ public static class ContasEndpoints
 
         perfil.MapPut("/dados", Perfil.SalvarDados)
             .WithName("SalvarDadosDoPerfil")
-            .WithSummary("Passo 1 do cadastro: nome completo, apelido, nascimento (18+), celular, UF, cidade (id do IBGE, da UF) e pé dominante; apelido opcional.")
+            .WithSummary("Passo 1 do cadastro: nome completo, apelido, nascimento (18+), celular, UF e cidade (id do IBGE, da UF); apelido opcional.")
+            .Produces<PerfilResposta>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        perfil.MapPut("/pe", Perfil.SalvarPe)
+            .WithName("SalvarPeDoPerfil")
+            .WithSummary("Passo 2 do cadastro: pé dominante (direito, esquerdo ou ambidestro).")
             .Produces<PerfilResposta>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         perfil.MapPut("/posicoes", Perfil.SalvarPosicoes)
             .WithName("SalvarPosicoesDoPerfil")
-            .WithSummary("Passo 2 do cadastro: posição principal (obrigatória) e secundária (opcional).")
+            .WithSummary("Passo 3 do cadastro: posição principal (obrigatória) e secundária (opcional).")
+            .Produces<PerfilResposta>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        perfil.MapPut("/atributos", Perfil.SalvarAtributos)
+            .WithName("SalvarAtributosDoPerfil")
+            .WithSummary("Passo 4 do cadastro: Velocidade, Chute, Passe, Drible, Defesa, Físico e Fôlego, de 0 a 5 cada e soma de no máximo 15.")
             .Produces<PerfilResposta>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);

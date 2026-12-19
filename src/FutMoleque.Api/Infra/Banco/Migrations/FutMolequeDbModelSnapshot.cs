@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219013905_CriaEstadoECidade";
+    public override string LastMigrationId => "20261219023934_AdicionaFolego";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -48,6 +48,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(11)")
                     .HasColumnName("celular");
 
+                b.Property<int?>("Chute")
+                    .HasColumnType("integer")
+                    .HasColumnName("chute");
+
                 b.Property<int?>("CidadeId")
                     .HasColumnType("integer")
                     .HasColumnName("cidade_id");
@@ -61,6 +65,14 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("data_nascimento");
 
+                b.Property<int?>("Defesa")
+                    .HasColumnType("integer")
+                    .HasColumnName("defesa");
+
+                b.Property<int?>("Drible")
+                    .HasColumnType("integer")
+                    .HasColumnName("drible");
+
                 b.Property<string>("Email")
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)")
@@ -69,6 +81,14 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<bool>("EmailConfirmed")
                     .HasColumnType("boolean")
                     .HasColumnName("email_confirmado");
+
+                b.Property<int?>("Fisico")
+                    .HasColumnType("integer")
+                    .HasColumnName("fisico");
+
+                b.Property<int?>("Folego")
+                    .HasColumnType("integer")
+                    .HasColumnName("folego");
 
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("boolean")
@@ -92,6 +112,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)")
                     .HasColumnName("nome_usuario_normalizado");
+
+                b.Property<int?>("Passe")
+                    .HasColumnType("integer")
+                    .HasColumnName("passe");
 
                 b.Property<string>("PasswordHash")
                     .HasColumnType("text")
@@ -132,6 +156,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)")
                     .HasColumnName("nome_usuario");
+
+                b.Property<int?>("Velocidade")
+                    .HasColumnType("integer")
+                    .HasColumnName("velocidade");
 
                 b.HasKey("Id")
                     .HasName("pk_usuario");

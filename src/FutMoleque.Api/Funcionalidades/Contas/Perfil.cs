@@ -1,28 +1,46 @@
 using System.Security.Claims;
+using FutMoleque.Api.Infra.Banco;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace FutMoleque.Api.Funcionalidades.Contas;
 
+/// <summary>Perfil de quem está logado e os passos do cadastro completo (SCRUM-27).</summary>
 public static class Perfil
 {
-    public static async Task<IResult> Obter(ClaimsPrincipal logado, UserManager<Usuario> usuarios)
+    public static async Task<IResult> Obter(ClaimsPrincipal logado, FutMolequeDb db)
     {
-        var usuario = await BuscarAsync(logado, usuarios);
+        var usuario = await BuscarAsync(logado, db);
         return usuario is null ? TypedResults.Unauthorized() : TypedResults.Ok(usuario.ComoPerfil());
     }
 
-    public static async Task<IResult> Atualizar(AtualizarPerfilRequisicao requisicao, ClaimsPrincipal logado, UserManager<Usuario> usuarios)
+    public static async Task<IResult> SalvarDados(DadosPessoais dados, ClaimsPrincipal logado, UserManager<Usuario> usuarios, FutMolequeDb db)
     {
-        var usuario = await BuscarAsync(logado, usuarios);
+        var cidade = await db.Cidades.Include(c => c.Estado).FirstOrDefaultAsync(c => c.Id == dados.CidadeId);
+        if (cidade is null || cidade.Estado.Uf != dados.Uf)
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["cidadeId"] = ["Escolha uma cidade da UF escolhida."] });
+
+        return await AlterarAsync(logado, usuarios, db, usuario => usuario.Salvar(dados, cidade));
+    }
+
+    public static Task<IResult> SalvarPosicoes(Posicoes posicoes, ClaimsPrincipal logado, UserManager<Usuario> usuarios, FutMolequeDb db) =>
+        AlterarAsync(logado, usuarios, db, usuario => usuario.Salvar(posicoes));
+
+    private static async Task<IResult> AlterarAsync(ClaimsPrincipal logado, UserManager<Usuario> usuarios, FutMolequeDb db, Action<Usuario> alterar)
+    {
+        var usuario = await BuscarAsync(logado, db);
         if (usuario is null)
             return TypedResults.Unauthorized();
 
-        usuario.Nome = requisicao.Nome.Trim();
+        alterar(usuario);
         var resultado = await usuarios.UpdateAsync(usuario);
         return resultado.Succeeded ? TypedResults.Ok(usuario.ComoPerfil()) : ErrosDeConta.ComoValidacao(resultado, "senha");
     }
 
-    private static async Task<Usuario?> BuscarAsync(ClaimsPrincipal logado, UserManager<Usuario> usuarios) =>
-        logado.FindFirstValue(JwtRegisteredClaimNames.Sub) is { } id ? await usuarios.FindByIdAsync(id) : null;
+    /// <summary>Quem está logado, com a cidade e o estado para montar o perfil.</summary>
+    private static async Task<Usuario?> BuscarAsync(ClaimsPrincipal logado, FutMolequeDb db) =>
+        Guid.TryParse(logado.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id)
+            ? await db.Users.Include(u => u.Cidade).ThenInclude(c => c!.Estado).FirstOrDefaultAsync(u => u.Id == id)
+            : null;
 }

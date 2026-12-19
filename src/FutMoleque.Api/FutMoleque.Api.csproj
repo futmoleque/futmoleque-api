@@ -18,4 +18,9 @@
     <PackageReference Include="Scalar.AspNetCore" Version="3.6.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Estados e municípios do IBGE, carregados pela migração CriaEstadoECidade. -->
+    <EmbeddedResource Include="Infra\Banco\Dados\*.csv" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

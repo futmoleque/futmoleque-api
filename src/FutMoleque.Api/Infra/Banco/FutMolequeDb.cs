@@ -1,4 +1,5 @@
 using FutMoleque.Api.Funcionalidades.Contas;
+using FutMoleque.Api.Funcionalidades.Localidades;
 using FutMoleque.Api.Infra.Email;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -9,6 +10,8 @@ namespace FutMoleque.Api.Infra.Banco;
 public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes) : IdentityUserContext<Usuario, Guid>(opcoes)
 {
     public DbSet<EmailEnviado> EmailsEnviados => Set<EmailEnviado>();
+    public DbSet<Estado> Estados => Set<Estado>();
+    public DbSet<Cidade> Cidades => Set<Cidade>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -17,7 +20,13 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes) : IdentityUserC
         modelo.Entity<Usuario>(usuario =>
         {
             usuario.ToTable("usuario");
-            usuario.Property(u => u.Nome).HasMaxLength(80).IsRequired();
+            usuario.Property(u => u.Nome).HasMaxLength(100);
+            usuario.Property(u => u.Apelido).HasMaxLength(20);
+            usuario.Property(u => u.Celular).HasMaxLength(11);
+            usuario.HasOne(u => u.Cidade).WithMany().HasForeignKey(u => u.CidadeId).OnDelete(DeleteBehavior.Restrict);
+            usuario.Property(u => u.PeDominante).HasConversion<string>().HasMaxLength(10);
+            usuario.Property(u => u.PosicaoPrincipal).HasConversion<string>().HasMaxLength(3);
+            usuario.Property(u => u.PosicaoSecundaria).HasConversion<string>().HasMaxLength(3);
         });
         modelo.Entity<IdentityUserClaim<Guid>>().ToTable("usuario_claim");
         modelo.Entity<IdentityUserLogin<Guid>>().ToTable("usuario_login");
@@ -26,6 +35,22 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes) : IdentityUserC
         {
             enviado.ToTable("email_enviado");
             enviado.HasIndex(e => e.EnviadoEm);
+        });
+
+        modelo.Entity<Estado>(estado =>
+        {
+            estado.ToTable("estado");
+            estado.Property(e => e.Id).ValueGeneratedNever();
+            estado.Property(e => e.Uf).HasMaxLength(2);
+            estado.Property(e => e.Nome).HasMaxLength(30);
+            estado.HasIndex(e => e.Uf).IsUnique();
+        });
+        modelo.Entity<Cidade>(cidade =>
+        {
+            cidade.ToTable("cidade");
+            cidade.Property(c => c.Id).ValueGeneratedNever();
+            cidade.Property(c => c.Nome).HasMaxLength(60);
+            cidade.HasOne(c => c.Estado).WithMany().HasForeignKey(c => c.EstadoId).OnDelete(DeleteBehavior.Restrict);
         });
 
         NomesDoBanco.Aplicar(modelo);

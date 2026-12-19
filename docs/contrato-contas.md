@@ -12,14 +12,17 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 
 | Rota | Corpo | Respostas |
 |---|---|---|
-| `POST /contas/cadastro` | `nome`, `email`, `senha` (8+) | 201 perfil · 400 validação · 409 e-mail já cadastrado |
+| `POST /contas/cadastro` | `email`, `senha` (8+): pré-cadastro | 201 perfil · 400 validação · 409 e-mail já cadastrado |
 | `POST /contas/confirmar-email` | `email`, `token` | 204 · 400 token inválido ou vencido |
 | `POST /contas/reenviar-confirmacao` | `email` | 202 (sempre) |
 | `POST /contas/login` | `email`, `senha` | 200 `{ token, expiraEm }` · 401 credenciais inválidas · 403 e-mail não confirmado · 429 muitas tentativas |
 | `POST /contas/recuperar-senha` | `email` | 202 (sempre) |
 | `POST /contas/redefinir-senha` | `email`, `token`, `novaSenha` (8+) | 204 · 400 token inválido ou senha fraca |
-| `GET /contas/perfil` | (Bearer) | 200 `{ id, nome, email }` · 401 |
-| `PUT /contas/perfil` | `nome` (Bearer) | 200 perfil · 400 · 401 |
+| `GET /contas/perfil` | (Bearer) | 200 `{ id, email, cadastroCompleto, dados, posicoes }` · 401. `dados`: `nome`, `apelido`, `dataNascimento`, `celular`, `uf`, `cidadeId`, `cidade` (nome), `peDominante`; vem assim que houver nome, com o resto null até o passo 1 ser salvo (passo 1 salvo = `cidadeId` preenchido) |
+| `PUT /contas/perfil/dados` | passo 1: `nome`, `apelido` (opcional, 2 a 20; `null` sem apelido), `dataNascimento` (18+), `celular` (DDD + 9 dígitos, só números), `uf`, `cidadeId` (id do IBGE, da mesma UF), `peDominante` (direito, esquerdo, ambidestro) (Bearer) | 200 perfil · 400 (cidade de outra UF: erro em `cidadeId`) · 401 |
+| `PUT /contas/perfil/posicoes` | passo 2: `principal` (GOL, ZAG, LAT, VOL, MEI, ATA), `secundaria` (opcional, diferente da principal) (Bearer) | 200 perfil · 400 · 401 |
+| `GET /estados` | | 200 `[{ uf, nome }]`, os 27 estados em ordem alfabética |
+| `GET /estados/{uf}/cidades` | | 200 `[{ id, nome }]`, as cidades da UF (id do IBGE) em ordem alfabética · 404 UF que não existe |
 
 - Erros seguem o Problem Details (`application/problem+json`); erros de validação trazem `errors` por campo.
 - As rotas com "202 (sempre)" não dizem se o e-mail existe, para não expor quem tem conta.
@@ -51,3 +54,16 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 | `name` | nome do usuário |
 | `jti` | id único do token |
 | `iat`, `exp` | emissão e vencimento (segundos Unix) |
+
+## Cadastro completo
+
+- Depois do pré-cadastro e do primeiro login, o front leva o jogador aos passos do cadastro completo
+  e não deixa seguir para as outras telas enquanto `cadastroCompleto` for `false`.
+- `dados` vem `null` sem nome e, com nome (contas antigas), traz o que já existe para pré-preencher; `posicoes` vem `null` até o passo 2 ser salvo. Hoje o cadastro fica completo com os dois;
+  o passo 3 (atributos) entra no SCRUM-29.
+- O claim `name` do JWT é o apelido; sem apelido, o primeiro nome (o e-mail só antes do passo 1).
+  O topo do front mostra o apelido ou o primeiro nome, nunca o e-mail.
+- Estados e cidades vêm do IBGE (27 estados e 5.571 municípios), carregados no banco pela migração
+  `CriaEstadoECidade` a partir de `src/FutMoleque.Api/Infra/Banco/Dados/*.csv` (tabelas `estado` e `cidade`,
+  id = código do IBGE). A API não chama o IBGE em tempo de execução; para atualizar, troque os CSV e crie uma migração.
+- Celular e nome completo só aparecem para o próprio jogador.

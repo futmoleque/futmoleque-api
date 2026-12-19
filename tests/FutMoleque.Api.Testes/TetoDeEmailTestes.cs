@@ -33,7 +33,7 @@ public class TetoDeEmailTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaAp
     public async Task Sem_email_o_cadastro_responde_instabilidade_e_nao_fica_criado()
     {
         var cliente = fabrica.CreateClient();
-        var cadastro = new CadastroRequisicao("Jogador Teto", "teto@exemplo.com", "senha1234");
+        var cadastro = new CadastroRequisicao("teto@exemplo.com", "senha1234");
 
         fabrica.Emails.Indisponivel = true;
         var resposta = await cliente.PostAsJsonAsync("/contas/cadastro", cadastro, Cancelamento);

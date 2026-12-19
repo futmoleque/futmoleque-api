@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219004919_CriaEmailEnviado";
+    public override string LastMigrationId => "20261219013905_CriaEstadoECidade";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -38,10 +38,28 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("tentativas_falhas");
 
+                b.Property<string>("Apelido")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("apelido");
+
+                b.Property<string>("Celular")
+                    .HasMaxLength(11)
+                    .HasColumnType("character varying(11)")
+                    .HasColumnName("celular");
+
+                b.Property<int?>("CidadeId")
+                    .HasColumnType("integer")
+                    .HasColumnName("cidade_id");
+
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
                     .HasColumnType("text")
                     .HasColumnName("carimbo_concorrencia");
+
+                b.Property<DateOnly?>("DataNascimento")
+                    .HasColumnType("date")
+                    .HasColumnName("data_nascimento");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -61,9 +79,8 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnName("bloqueio_fim");
 
                 b.Property<string>("Nome")
-                    .IsRequired()
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
                     .HasColumnName("nome");
 
                 b.Property<string>("NormalizedEmail")
@@ -80,6 +97,11 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("senha_hash");
 
+                b.Property<string>("PeDominante")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("pe_dominante");
+
                 b.Property<string>("PhoneNumber")
                     .HasColumnType("text")
                     .HasColumnName("telefone");
@@ -87,6 +109,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean")
                     .HasColumnName("telefone_confirmado");
+
+                b.Property<string>("PosicaoPrincipal")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("posicao_principal");
+
+                b.Property<string>("PosicaoSecundaria")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("posicao_secundaria");
 
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("text")
@@ -104,6 +136,9 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_usuario");
 
+                b.HasIndex("CidadeId")
+                    .HasDatabaseName("ix_usuario_cidade_id");
+
                 b.HasIndex("NormalizedEmail")
                     .HasDatabaseName("ix_usuario_email_normalizado");
 
@@ -112,6 +147,59 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_usuario_nome_usuario_normalizado");
 
                 b.ToTable("usuario");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Localidades.Cidade", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<int>("EstadoId")
+                    .HasColumnType("integer")
+                    .HasColumnName("estado_id");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("nome");
+
+                b.HasKey("Id")
+                    .HasName("pk_cidade");
+
+                b.HasIndex("EstadoId")
+                    .HasDatabaseName("ix_cidade_estado_id");
+
+                b.ToTable("cidade");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Localidades.Estado", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("nome");
+
+                b.Property<string>("Uf")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("uf");
+
+                b.HasKey("Id")
+                    .HasName("pk_estado");
+
+                b.HasIndex("Uf")
+                    .IsUnique()
+                    .HasDatabaseName("ix_estado_uf");
+
+                b.ToTable("estado");
             });
 
         modelBuilder.Entity("FutMoleque.Api.Infra.Email.EmailEnviado", b =>
@@ -215,6 +303,29 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasName("pk_usuario_token");
 
                 b.ToTable("usuario_token");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Contas.Usuario", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Localidades.Cidade", "Cidade")
+                    .WithMany()
+                    .HasForeignKey("CidadeId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_usuario_cidade_id");
+
+                b.Navigation("Cidade");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Localidades.Cidade", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Localidades.Estado", "Estado")
+                    .WithMany()
+                    .HasForeignKey("EstadoId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_cidade_estado_id");
+
+                b.Navigation("Estado");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

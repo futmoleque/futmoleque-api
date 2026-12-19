@@ -49,4 +49,16 @@ public static class Agenda
                 datas.Add(data);
         return [.. datas];
     }
+
+    /// <summary>
+    /// As datas em que o jogo do mensal, pela regra (gerado ou não), cruzaria esse intervalo.
+    /// Olha do dia anterior (jogo que passa da meia-noite) até o dia em que o intervalo termina.
+    /// </summary>
+    public static IEnumerable<DateOnly> DatasQueCruzam(Mensal mensal, Intervalo intervalo)
+    {
+        var ultima = DataNoFuso(intervalo.Fim, mensal.FusoHorario);
+        for (var data = DataNoFuso(intervalo.Inicio, mensal.FusoHorario).AddDays(-1); data <= ultima; data = data.AddDays(1))
+            if (mensal.TemJogoEm(data) && mensal.IntervaloEm(data).Cruza(intervalo))
+                yield return data;
+    }
 }

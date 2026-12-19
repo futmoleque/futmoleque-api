@@ -51,6 +51,33 @@ public class AgendaTestes
         Assert.Equal(new DateOnly(2027, 2, 7), Agenda.ProximasDatas(mensal, Brasilia(2026, 12, 16, 12))[0]);
     }
 
+    [Theory]
+    [InlineData(20, 8, 30, 120, true)] // mesmo horário
+    [InlineData(20, 10, 29, 30, true)] // começa um minuto antes do fim
+    [InlineData(20, 10, 30, 60, false)] // encostado no fim
+    [InlineData(20, 6, 30, 120, false)] // encostado no começo
+    [InlineData(27, 9, 0, 45, true)] // semana que vem (ainda não gerada)
+    [InlineData(21, 8, 30, 120, false)] // segunda: não é dia do mensal
+    [InlineData(13, 8, 30, 120, false)] // antes da data do 1º jogo
+    public void Datas_que_cruzam_seguem_a_regra_do_mensal(int dia, int hora, int minuto, int duracao, bool cruza)
+    {
+        var mensal = Domingo(inicio: new DateOnly(2026, 12, 20));
+        var inicio = Brasilia(2026, 12, dia, hora, minuto);
+
+        var datas = Agenda.DatasQueCruzam(mensal, new Intervalo(inicio, inicio.AddMinutes(duracao)));
+
+        Assert.Equal(cruza, datas.Any());
+    }
+
+    [Fact]
+    public void Jogo_que_passa_da_meia_noite_cruza_o_comeco_do_dia_seguinte()
+    {
+        var mensal = Domingo("23:00", 120); // domingo 23:00 até segunda 01:00
+
+        Assert.Equal([new DateOnly(2026, 12, 20)], Agenda.DatasQueCruzam(mensal, new Intervalo(Brasilia(2026, 12, 21, 0, 30), Brasilia(2026, 12, 21, 1, 30))));
+        Assert.Empty(Agenda.DatasQueCruzam(mensal, new Intervalo(Brasilia(2026, 12, 21, 1), Brasilia(2026, 12, 21, 2))));
+    }
+
     [Fact]
     public void Intervalo_passa_da_meia_noite_e_guarda_o_offset_do_fuso()
     {

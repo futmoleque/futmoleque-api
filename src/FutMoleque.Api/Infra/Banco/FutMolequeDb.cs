@@ -109,6 +109,8 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             jogo.HasOne(j => j.Mensal).WithMany().HasForeignKey(j => j.MensalId).OnDelete(DeleteBehavior.Cascade);
             jogo.HasIndex(j => new { j.MensalId, j.Ocorrencia }).IsUnique();
             jogo.HasIndex(j => j.Inicio);
+            jogo.Property(j => j.CodigoConvite).HasMaxLength(8);
+            jogo.HasIndex(j => j.CodigoConvite).IsUnique();
             jogo.Ignore(j => j.FusoHorario);
         });
         modelo.Entity<JogadorDoJogo>(jogador =>

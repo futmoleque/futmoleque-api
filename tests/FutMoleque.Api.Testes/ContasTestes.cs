@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FutMoleque.Api.Funcionalidades.Contas;
+using FutMoleque.Api.Infra.Banco;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
 
@@ -160,6 +163,22 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         Assert.Null(perfil.Dados!.Apelido);
         Assert.Equal(PeDominante.Ambidestro, perfil.Dados.PeDominante);
         Assert.Equal("José", new JsonWebToken(await EntrarComSucesso(email, Senha)).GetClaim("name").Value);
+    }
+
+    [Fact]
+    public async Task Nome_ja_salvo_vem_no_perfil_antes_do_passo_1_para_pre_preencher()
+    {
+        var email = await CriarContaConfirmada();
+        using (var escopo = fabrica.Services.CreateScope())
+        {
+            var db = escopo.ServiceProvider.GetRequiredService<FutMolequeDb>();
+            await db.Users.Where(u => u.Email == email).ExecuteUpdateAsync(u => u.SetProperty(x => x.Nome, "José da Silva"), Cancelamento);
+        }
+
+        var perfil = await LerPerfil(await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil", await EntrarComSucesso(email, Senha)), Cancelamento));
+
+        Assert.False(perfil.CadastroCompleto);
+        Assert.Equal(new DadosDoJogador("José da Silva", null, null, null, null, null, null, null), perfil.Dados);
     }
 
     [Fact]

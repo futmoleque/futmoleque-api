@@ -589,28 +589,48 @@
             ]
           },
           "dataNascimento": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date"
           },
           "celular": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "uf": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "cidadeId": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
             "format": "int32"
           },
           "cidade": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "peDominante": {
-            "$ref": "#/components/schemas/PeDominante"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PeDominante"
+              }
+            ]
           }
         }
       },
@@ -771,7 +791,8 @@
         "enum": [
           "direito",
           "esquerdo",
-          "ambidestro"
+          "ambidestro",
+          null
         ]
       },
       "PerfilResposta": {

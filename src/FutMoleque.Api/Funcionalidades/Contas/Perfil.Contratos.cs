@@ -6,8 +6,11 @@ namespace FutMoleque.Api.Funcionalidades.Contas;
 /// <summary>Perfil de quem está logado. Dados e posições ficam nulos até o passo do cadastro ser salvo.</summary>
 public record PerfilResposta(Guid Id, string Email, bool CadastroCompleto, DadosDoJogador? Dados, Posicoes? Posicoes);
 
-/// <summary>Passo 1 salvo, com a cidade por id e nome. O apelido pode faltar: aí o topo mostra o primeiro nome.</summary>
-public record DadosDoJogador(string Nome, string? Apelido, DateOnly DataNascimento, string Celular, string Uf, int CidadeId, string Cidade, PeDominante PeDominante);
+/// <summary>
+/// Dados do jogador para mostrar e pré-preencher o passo 1. Vem assim que houver nome (contas antigas já têm);
+/// os outros campos ficam null até o passo 1 ser salvo, o que se sabe por cidadeId. Sem apelido, o topo mostra o primeiro nome.
+/// </summary>
+public record DadosDoJogador(string Nome, string? Apelido, DateOnly? DataNascimento, string? Celular, string? Uf, int? CidadeId, string? Cidade, PeDominante? PeDominante);
 
 /// <summary>
 /// Passo 1 do cadastro (RN02 e RN03). Celular e nome completo não aparecem para outros jogadores.

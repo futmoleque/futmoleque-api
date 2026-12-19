@@ -74,11 +74,11 @@ public static class LayoutDoEmail
     /// <summary>A marca no topo escuro: o escudo (se houver URL pública) e o nome em branco.</summary>
     private static string Marca(string? urlDoEscudo)
     {
-        var nome = $"""<span style="font-family:{Fonte};font-size:22px;font-weight:900;letter-spacing:-0.5px;color:#ffffff;">FutMoleque</span>""";
+        var nome = $"""<span style="font-family:{Fonte};font-size:26px;font-weight:900;letter-spacing:-0.5px;color:#ffffff;">FutMoleque</span>""";
         if (string.IsNullOrWhiteSpace(urlDoEscudo))
             return nome;
 
-        return $"""<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-right:12px;"><img src="{WebUtility.HtmlEncode(urlDoEscudo)}" width="35" height="48" alt="" style="display:block;border:0;"></td><td>{nome}</td></tr></table>""";
+        return $"""<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-right:14px;"><img src="{WebUtility.HtmlEncode(urlDoEscudo)}" width="52" height="72" alt="" style="display:block;border:0;"></td><td>{nome}</td></tr></table>""";
     }
 
     /// <summary>Faixa de listras azuis, como a camisa do time no hero do site.</summary>

@@ -42,6 +42,16 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 3. Os tokens dos links valem 24 horas; o de senha serve uma vez.
 4. Senha: 8+ caracteres, com letra minúscula e número. Cinco senhas erradas seguidas bloqueiam o login por 5 minutos (429).
 5. Os tokens vão no link em Base64Url; o front devolve o valor como recebeu.
+6. Limite de tentativas: as 6 rotas abertas acima (cadastro, confirmar, reenviar, login, recuperar e redefinir)
+   somam no máximo `Seguranca:TentativasPorMinuto` (10) pedidos por minuto por IP. Acima disso: 429 com
+   `detail` "Muitas tentativas. Aguarde um minuto e tente de novo." e o cabeçalho `Retry-After` (segundos).
+
+## Segurança
+
+- Todas as respostas: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
+- Em produção (`ASPNETCORE_ENVIRONMENT=Production`): lê `X-Forwarded-For` e `X-Forwarded-Proto` do proxy,
+  manda HSTS (365 dias) e `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, leva HTTP para
+  HTTPS (menos `/saude`) e não publica `/openapi` nem `/scalar`.
 
 ## JWT
 

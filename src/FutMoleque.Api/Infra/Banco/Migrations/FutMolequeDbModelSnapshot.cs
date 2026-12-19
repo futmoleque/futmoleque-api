@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219142913_AdicionaChavesDeProtecao";
+    public override string LastMigrationId => "20261219170041_CriaMensaisEJogos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -211,6 +211,284 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_usuario_nome_usuario_normalizado");
 
                 b.ToTable("usuario");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.JogadorDoJogo", b =>
+            {
+                b.Property<Guid>("JogoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("jogo_id");
+
+                b.Property<Guid>("UsuarioId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("usuario_id");
+
+                b.Property<DateTimeOffset>("ConvidadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("convidado_em");
+
+                b.Property<string>("Origem")
+                    .IsRequired()
+                    .HasMaxLength(15)
+                    .HasColumnType("character varying(15)")
+                    .HasColumnName("origem");
+
+                b.Property<string>("Resposta")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("resposta");
+
+                b.HasKey("JogoId", "UsuarioId")
+                    .HasName("pk_jogo_jogador");
+
+                b.HasIndex("UsuarioId")
+                    .HasDatabaseName("ix_jogo_jogador_usuario_id");
+
+                b.ToTable("jogo_jogador");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Jogo", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CriadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criado_em");
+
+                b.Property<DateTimeOffset>("Fim")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fim");
+
+                b.Property<string>("Fuso")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("fuso");
+
+                b.Property<string>("Genero")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("genero");
+
+                b.Property<int?>("IdadeMaxima")
+                    .HasColumnType("integer")
+                    .HasColumnName("idade_maxima");
+
+                b.Property<int?>("IdadeMinima")
+                    .HasColumnType("integer")
+                    .HasColumnName("idade_minima");
+
+                b.Property<DateTimeOffset>("Inicio")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("inicio");
+
+                b.Property<string>("Intensidade")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("intensidade");
+
+                b.Property<int>("JogadoresPorLado")
+                    .HasColumnType("integer")
+                    .HasColumnName("jogadores_por_lado");
+
+                b.Property<string>("Local")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("local");
+
+                b.Property<Guid?>("MensalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mensal_id");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("nome");
+
+                b.Property<DateOnly?>("Ocorrencia")
+                    .HasColumnType("date")
+                    .HasColumnName("ocorrencia");
+
+                b.Property<string>("Piso")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("piso");
+
+                b.Property<decimal?>("PrecoAvulso")
+                    .HasPrecision(6, 2)
+                    .HasColumnType("numeric(6,2)")
+                    .HasColumnName("preco_avulso");
+
+                b.Property<string>("Situacao")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("situacao");
+
+                b.Property<string>("Tipo")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("tipo");
+
+                b.Property<int>("Vagas")
+                    .HasColumnType("integer")
+                    .HasColumnName("vagas");
+
+                b.HasKey("Id")
+                    .HasName("pk_jogo");
+
+                b.HasIndex("Inicio")
+                    .HasDatabaseName("ix_jogo_inicio");
+
+                b.HasIndex("MensalId", "Ocorrencia")
+                    .IsUnique()
+                    .HasDatabaseName("ix_jogo_mensal_id_ocorrencia");
+
+                b.ToTable("jogo");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Membro", b =>
+            {
+                b.Property<Guid>("MensalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mensal_id");
+
+                b.Property<Guid>("UsuarioId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("usuario_id");
+
+                b.Property<DateTimeOffset>("EntrouEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("entrou_em");
+
+                b.Property<string>("Papel")
+                    .IsRequired()
+                    .HasMaxLength(15)
+                    .HasColumnType("character varying(15)")
+                    .HasColumnName("papel");
+
+                b.HasKey("MensalId", "UsuarioId")
+                    .HasName("pk_mensal_membro");
+
+                b.HasIndex("UsuarioId")
+                    .HasDatabaseName("ix_mensal_membro_usuario_id");
+
+                b.ToTable("mensal_membro");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Mensal", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("CodigoConvite")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("codigo_convite");
+
+                b.Property<DateTimeOffset>("CriadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criado_em");
+
+                b.Property<DateOnly>("DataInicio")
+                    .HasColumnType("date")
+                    .HasColumnName("data_inicio");
+
+                b.Property<string>("DiaSemana")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("dia_semana");
+
+                b.Property<int>("DuracaoMinutos")
+                    .HasColumnType("integer")
+                    .HasColumnName("duracao_minutos");
+
+                b.Property<string>("Fuso")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("fuso");
+
+                b.Property<string>("Genero")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("genero");
+
+                b.Property<TimeOnly>("HorarioInicio")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("horario_inicio");
+
+                b.Property<int?>("IdadeMaxima")
+                    .HasColumnType("integer")
+                    .HasColumnName("idade_maxima");
+
+                b.Property<int?>("IdadeMinima")
+                    .HasColumnType("integer")
+                    .HasColumnName("idade_minima");
+
+                b.Property<string>("Intensidade")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("intensidade");
+
+                b.Property<int>("JogadoresPorLado")
+                    .HasColumnType("integer")
+                    .HasColumnName("jogadores_por_lado");
+
+                b.Property<string>("Local")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("local");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("nome");
+
+                b.Property<string>("Piso")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("piso");
+
+                b.Property<decimal?>("PrecoAvulso")
+                    .HasPrecision(6, 2)
+                    .HasColumnType("numeric(6,2)")
+                    .HasColumnName("preco_avulso");
+
+                b.Property<decimal?>("PrecoMensal")
+                    .HasPrecision(6, 2)
+                    .HasColumnType("numeric(6,2)")
+                    .HasColumnName("preco_mensal");
+
+                b.Property<int>("Vagas")
+                    .HasColumnType("integer")
+                    .HasColumnName("vagas");
+
+                b.HasKey("Id")
+                    .HasName("pk_mensal");
+
+                b.HasIndex("CodigoConvite")
+                    .IsUnique()
+                    .HasDatabaseName("ix_mensal_codigo_convite");
+
+                b.ToTable("mensal");
             });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Localidades.Cidade", b =>
@@ -413,6 +691,55 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Navigation("Cidade");
             });
 
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.JogadorDoJogo", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Jogo", null)
+                    .WithMany("Jogadores")
+                    .HasForeignKey("JogoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_jogo_jogador_jogo_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Contas.Usuario", "Usuario")
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_jogo_jogador_usuario_id");
+
+                b.Navigation("Usuario");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Jogo", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Mensal", "Mensal")
+                    .WithMany()
+                    .HasForeignKey("MensalId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_jogo_mensal_id");
+
+                b.Navigation("Mensal");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Membro", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Mensal", null)
+                    .WithMany("Membros")
+                    .HasForeignKey("MensalId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_mensal_membro_mensal_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Contas.Usuario", "Usuario")
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_mensal_membro_usuario_id");
+
+                b.Navigation("Usuario");
+            });
+
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Localidades.Cidade", b =>
             {
                 b.HasOne("FutMoleque.Api.Funcionalidades.Localidades.Estado", "Estado")
@@ -453,6 +780,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_usuario_token_usuario_id");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Jogo", b =>
+            {
+                b.Navigation("Jogadores");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Mensal", b =>
+            {
+                b.Navigation("Membros");
             });
 #pragma warning restore 612, 618
     }

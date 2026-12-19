@@ -2,7 +2,7 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
 /// Contrato das rotas de mensais, jogos e convites (Issue #41). As respostas ficam declaradas aqui;
-/// até as Issues #42 a #44, as rotas validam o corpo e respondem 501.
+/// até as Issues #42 a #44, as rotas ainda não feitas validam o corpo e respondem 501.
 /// Quem não é do mensal (ou convidado do avulso) recebe 404, para não revelar que ele existe.
 /// </summary>
 public static class JogosEndpoints
@@ -17,27 +17,27 @@ public static class JogosEndpoints
 
     private static void MapMensais(RouteGroupBuilder mensais)
     {
-        mensais.MapPost("/", (MensalRequisicao corpo) => NaoImplementado())
+        mensais.MapPost("/", Mensais.Criar)
             .WithName("CriarMensal")
             .WithSummary("Cria o mensal; quem cria vira organizador e mensalista. Gera os jogos das próximas 4 semanas.")
             .Produces<MensalResposta>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        mensais.MapGet("/", () => NaoImplementado())
+        mensais.MapGet("/", Mensais.Listar)
             .WithName("ListarMeusMensais")
             .WithSummary("Os mensais de quem está logado, com o próximo jogo de cada um.")
             .Produces<MensalResumo[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        mensais.MapGet("/{id:guid}", (Guid id) => NaoImplementado())
+        mensais.MapGet("/{id:guid}", Mensais.Obter)
             .WithName("ObterMensal")
             .WithSummary("Página do mensal, com os próximos 4 jogos (gerados na hora, sem duplicar).")
             .Produces<MensalResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        mensais.MapPut("/{id:guid}", (Guid id, MensalRequisicao corpo) => NaoImplementado())
+        mensais.MapPut("/{id:guid}", Mensais.Editar)
             .WithName("EditarMensal")
             .WithSummary("Só o organizador. Muda os jogos futuros ainda agendados.")
             .Produces<MensalResposta>()
@@ -46,7 +46,7 @@ public static class JogosEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        mensais.MapGet("/{id:guid}/membros", (Guid id) => NaoImplementado())
+        mensais.MapGet("/{id:guid}/membros", Mensais.Membros)
             .WithName("ListarMensalistas")
             .WithSummary("Os mensalistas, organizadores primeiro.")
             .Produces<MembroDoMensal[]>()

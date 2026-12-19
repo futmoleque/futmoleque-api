@@ -47,7 +47,7 @@ public static class RespostasDeJogos
             jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, Dados(jogo), jogo.InicioNoFuso, jogo.FimNoFuso, jogo.SituacaoEm(agora),
             jogo.OrganizadoPor(eu), souAdministrador, EncerradoEm: null, Avaliacao(jogo, agora),
             souAdministrador && jogo.MensalId is null ? jogo.CodigoConvite : null, MinhaPresenca(jogo, eu),
-            [.. jogo.Jogadores
+            [.. jogo.Ativos
                 .OrderBy(OrdemNaLista)
                 .ThenBy(j => jogo.PosicaoNaEspera(j) ?? 0)
                 .ThenBy(j => j.Resposta == RespostaDePresenca.Vou ? j.RespondidoEm : null)

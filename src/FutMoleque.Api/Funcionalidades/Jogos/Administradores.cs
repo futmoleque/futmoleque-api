@@ -89,14 +89,14 @@ public static class Administradores
             .Where(j => j.MensalId == mensal.Id && j.Inicio > agora && j.Jogadores.Any(x => x.UsuarioId == usuarioId))
             .ToListAsync(cancelamento);
         foreach (var jogo in futuros)
-            jogo.Remover(jogo.JogadorDe(usuarioId)!);
+            jogo.Excluir(jogo.LinhaDe(usuarioId)!);
         await db.SaveChangesAsync(cancelamento);
         return TypedResults.NoContent();
     }
 
     /// <summary>
     /// Até o fim do jogo. Antes do início entra (ou passa a) Vou com a regra normal (lotado: espera); com o jogo rolando,
-    /// confirmado sem limite de vagas.
+    /// confirmado sem limite de vagas. É o único caminho de volta para quem um admin tirou do jogo.
     /// </summary>
     public static async Task<IResult> AdicionarAoJogo(
         Guid id, JogadorRequisicao corpo, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
@@ -112,14 +112,17 @@ public static class Administradores
         if (await JogadorComCadastroAsync(db, corpo.UsuarioId!.Value, cancelamento) is not { } usuario)
             return Problemas.Campo(nameof(corpo.UsuarioId), JogadorInvalido);
 
-        jogo.Convidar(usuario.Id, jogo.Mensal?.MembroDe(usuario.Id)?.OrigemNoJogo ?? OrigemNoJogo.Convidado, agora);
-        jogo.Ajustar(jogo.JogadorDe(usuario.Id)!, RespostaDePresenca.Vou, agora);
+        var jogador = jogo.AdicionarDeNovo(usuario.Id, jogo.Mensal?.MembroDe(usuario.Id)?.OrigemNoJogo ?? OrigemNoJogo.Convidado, agora);
+        jogo.Ajustar(jogador, RespostaDePresenca.Vou, agora);
         await db.SaveChangesAsync(cancelamento);
-        await db.Entry(jogo.JogadorDe(usuario.Id)!).Reference(j => j.Usuario).LoadAsync(cancelamento);
+        await db.Entry(jogador).Reference(j => j.Usuario).LoadAsync(cancelamento);
         return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));
     }
 
-    /// <summary>Até o fim do jogo; o organizador não sai. Se a vaga liberar, entra o primeiro da espera.</summary>
+    /// <summary>
+    /// Até o fim do jogo; o organizador não sai. Se a vaga liberar, entra o primeiro da espera. O tirado deixa de ver o jogo
+    /// (404) e só volta se um admin adicionar de novo, mesmo sendo do mensal.
+    /// </summary>
     public static async Task<IResult> RemoverDoJogo(
         Guid id, Guid usuarioId, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
     {
@@ -132,10 +135,11 @@ public static class Administradores
             return TypedResults.NotFound();
         if (jogo.OrganizadoPor(usuarioId))
             return Problemas.Conflito("O organizador não sai do jogo.");
-        if (Problemas.ListaFechada(jogo, relogio.GetUtcNow()) is { } fechada)
+        var agora = relogio.GetUtcNow();
+        if (Problemas.ListaFechada(jogo, agora) is { } fechada)
             return fechada;
 
-        jogo.Remover(jogador);
+        jogo.Remover(jogador, agora);
         await db.SaveChangesAsync(cancelamento);
         return TypedResults.NoContent();
     }

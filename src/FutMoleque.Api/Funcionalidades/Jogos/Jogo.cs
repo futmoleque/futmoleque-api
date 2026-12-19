@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using FutMoleque.Api.Funcionalidades.Contas;
 
 namespace FutMoleque.Api.Funcionalidades.Jogos;
@@ -32,7 +33,15 @@ public class Jogo : ICaracteristicasDoJogo
     public string? CodigoConvite { get; set; }
     public DateTimeOffset CriadoEm { get; init; }
 
+    /// <summary>Todas as linhas do jogo, inclusive as de quem um admin tirou; as regras e as respostas usam Ativos.</summary>
     public List<JogadorDoJogo> Jogadores { get; } = [];
+
+    /// <summary>Quem está no jogo: sem os que um admin tirou.</summary>
+    public IEnumerable<JogadorDoJogo> Ativos => Jogadores.Where(j => !j.Removido);
+
+    /// <summary>Para as consultas ao banco: os jogos de onde um admin não tirou o usuário (quem foi tirado nem vê o jogo).</summary>
+    public static Expression<Func<Jogo, bool>> SemRemocaoDe(Guid usuarioId) =>
+        j => !j.Jogadores.Any(x => x.UsuarioId == usuarioId && x.RemovidoEm != null);
 
     public TimeZoneInfo FusoHorario => Agenda.FusoHorario(Fuso);
     public bool Cancelado => Situacao == SituacaoDoJogo.Cancelado;
@@ -120,23 +129,39 @@ public class Jogo : ICaracteristicasDoJogo
     /// <summary>Só no avulso solto: os escolhidos viram administradores e os outros deixam de ser (o organizador segue admin).</summary>
     public void DefinirAdministradores(IReadOnlyCollection<Guid> escolhidos)
     {
-        foreach (var jogador in Jogadores)
+        foreach (var jogador in Ativos)
             jogador.Administrador = jogador.Origem != OrigemNoJogo.Organizador && escolhidos.Contains(jogador.UsuarioId);
     }
 
-    public JogadorDoJogo? JogadorDe(Guid usuarioId) => Jogadores.FirstOrDefault(j => j.UsuarioId == usuarioId);
+    /// <summary>O jogador que está no jogo (quem um admin tirou não conta).</summary>
+    public JogadorDoJogo? JogadorDe(Guid usuarioId) => Ativos.FirstOrDefault(j => j.UsuarioId == usuarioId);
 
-    /// <summary>Convida quem ainda não está no jogo (convidar de novo não duplica).</summary>
+    /// <summary>A linha do jogador, inclusive a de quem um admin tirou.</summary>
+    public JogadorDoJogo? LinhaDe(Guid usuarioId) => Jogadores.FirstOrDefault(j => j.UsuarioId == usuarioId);
+
+    /// <summary>
+    /// Convida quem ainda não tem linha no jogo. Convidar de novo não duplica nem traz de volta quem um admin tirou
+    /// (só AdicionarDeNovo traz).
+    /// </summary>
     public void Convidar(Guid usuarioId, OrigemNoJogo origem, DateTimeOffset agora)
     {
-        if (JogadorDe(usuarioId) is null)
+        if (LinhaDe(usuarioId) is null)
             Jogadores.Add(new JogadorDoJogo { JogoId = Id, UsuarioId = usuarioId, Origem = origem, ConvidadoEm = agora });
     }
 
-    public int Confirmados => Jogadores.Count(j => j.Confirmado);
+    /// <summary>Um admin põe o jogador no jogo: convida quem não tem linha e traz de volta (pendente) quem tinha sido tirado.</summary>
+    public JogadorDoJogo AdicionarDeNovo(Guid usuarioId, OrigemNoJogo origem, DateTimeOffset agora)
+    {
+        Convidar(usuarioId, origem, agora);
+        var jogador = LinhaDe(usuarioId)!;
+        jogador.RemovidoEm = null;
+        return jogador;
+    }
+
+    public int Confirmados => Ativos.Count(j => j.Confirmado);
 
     /// <summary>Lista de espera: mensalista (e organizador) na frente do convidado, depois por ordem de resposta.</summary>
-    public IEnumerable<JogadorDoJogo> Espera => Jogadores
+    public IEnumerable<JogadorDoJogo> Espera => Ativos
         .Where(j => j.Resposta == RespostaDePresenca.Vou && j.NaEspera)
         .OrderBy(j => j.Origem == OrigemNoJogo.Convidado)
         .ThenBy(j => j.RespondidoEm);
@@ -180,8 +205,22 @@ public class Jogo : ICaracteristicasDoJogo
         jogador.NaEspera = false;
     }
 
-    /// <summary>Tira o jogador do jogo; se ele ocupava vaga, entra o primeiro da espera.</summary>
-    public void Remover(JogadorDoJogo jogador)
+    /// <summary>
+    /// Um admin tira o jogador do jogo: a linha fica marcada (some das listas e nada o convida de novo) e volta a pendente,
+    /// sem ser admin. Se ele ocupava vaga, entra o primeiro da espera.
+    /// </summary>
+    public void Remover(JogadorDoJogo jogador, DateTimeOffset agora)
+    {
+        jogador.RemovidoEm = agora;
+        jogador.Resposta = RespostaDePresenca.Pendente;
+        jogador.RespondidoEm = null;
+        jogador.NaEspera = false;
+        jogador.Administrador = false;
+        PreencherVagas();
+    }
+
+    /// <summary>Saiu do mensal: a linha do jogo sai junto (entrar no mensal de novo convida outra vez). A espera anda.</summary>
+    public void Excluir(JogadorDoJogo jogador)
     {
         Jogadores.Remove(jogador);
         PreencherVagas();
@@ -217,6 +256,9 @@ public class JogadorDoJogo
     public DateTimeOffset ConvidadoEm { get; init; }
     /// <summary>Só no avulso solto: escolhido como administrador (o organizador já é, sem precisar disto).</summary>
     public bool Administrador { get; set; }
+    /// <summary>Quando um admin tirou o jogador deste jogo; vazio para quem está no jogo.</summary>
+    public DateTimeOffset? RemovidoEm { get; set; }
 
+    public bool Removido => RemovidoEm is not null;
     public bool Confirmado => Resposta == RespostaDePresenca.Vou && !NaEspera;
 }

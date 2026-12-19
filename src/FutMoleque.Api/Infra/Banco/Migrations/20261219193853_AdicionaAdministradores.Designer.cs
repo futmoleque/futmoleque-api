@@ -307,6 +307,10 @@ partial class _20261219193853_AdicionaAdministradores
                     .HasColumnType("character varying(15)")
                     .HasColumnName("origem");
 
+                b.Property<DateTimeOffset?>("RemovidoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("removido_em");
+
                 b.Property<DateTimeOffset?>("RespondidoEm")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("respondido_em");

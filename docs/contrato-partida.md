@@ -62,8 +62,11 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   confirmado, sem limite de vagas. Já está no jogo: passa a confirmado (na espera, segue na espera antes do início).
   Depois do fim a lista congela (409).
 - **Remover:** do jogo, até o fim (a espera anda); do mensal, sai dos jogos que ainda não começaram e deixa de ver o
-  mensal. O organizador não sai (409). Tirado só de um jogo do mensal, o mensalista segue no mensal e pode voltar a esse
-  jogo respondendo Vou até o início.
+  mensal. O organizador não sai (409). Quem é tirado de um jogo fica marcado como removido nesse jogo
+  (`jogo_jogador.removido_em`): some das listas e contagens, não vê o jogo em `/jogos/proximos` nem no mensal (próximo
+  jogo e últimas partidas) e recebe 404 em todas as rotas do jogo e no convite do avulso, mesmo sendo do mensal (segue
+  vendo os outros jogos). Nada o convida de novo sozinho (Vou, convite, entrar no mensal, editar o mensal, geração); só
+  volta se um admin o adicionar, com a regra de Adicionar.
 - **Ajustar presença** (`PUT /jogos/{id}/jogadores/{usuarioId}/presenca`): admin, até o fim do jogo; com o jogo rolando,
   o Vou confirma sem limite de vagas. 409 no jogo cancelado ou que já terminou.
 - **Estatísticas** (`gols`, `assistencias`, `defesas`, `desarmes`): inteiros de 0 a 30. Admin lança do início do jogo até a

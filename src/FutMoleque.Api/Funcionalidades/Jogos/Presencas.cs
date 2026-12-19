@@ -47,10 +47,13 @@ public static class Presencas
         return await SalvarAsync(db, jogo, jogador, eu, agora, cancelamento);
     }
 
-    /// <summary>O jogador do jogo; quem é do mensal e ainda não está no jogo (entrou depois de ele ser criado) passa a estar.</summary>
+    /// <summary>
+    /// O jogador do jogo; quem é do mensal e ainda não está no jogo (entrou depois de ele ser criado) passa a estar.
+    /// Quem um admin tirou do jogo não volta (null).
+    /// </summary>
     private static JogadorDoJogo? JogadorOuMensalista(Jogo jogo, Guid usuarioId, DateTimeOffset agora)
     {
-        if (jogo.JogadorDe(usuarioId) is null && jogo.Mensal?.MembroDe(usuarioId) is { } membro)
+        if (jogo.LinhaDe(usuarioId) is null && jogo.Mensal?.MembroDe(usuarioId) is { } membro)
             jogo.Convidar(usuarioId, membro.OrigemNoJogo, agora);
         return jogo.JogadorDe(usuarioId);
     }
@@ -75,6 +78,7 @@ public static class ProximasPeladas
         await GeracaoDeJogos.GarantirAsync(db, meusMensais, agora, cancelamento);
 
         var jogos = await db.Jogos.Include(j => j.Jogadores).Include(j => j.Mensal)
+            .Where(Jogo.SemRemocaoDe(eu))
             .Where(j => j.Situacao == SituacaoDoJogo.Agendado && j.Fim > agora
                 && (j.Jogadores.Any(x => x.UsuarioId == eu) || (j.MensalId != null && meusMensais.Contains(j.MensalId.Value))))
             .OrderBy(j => j.Inicio)

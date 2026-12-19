@@ -12,14 +12,15 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 
 | Rota | Corpo | Respostas |
 |---|---|---|
-| `POST /contas/cadastro` | `nome`, `email`, `senha` (8+) | 201 perfil · 400 validação · 409 e-mail já cadastrado |
+| `POST /contas/cadastro` | `email`, `senha` (8+): pré-cadastro | 201 perfil · 400 validação · 409 e-mail já cadastrado |
 | `POST /contas/confirmar-email` | `email`, `token` | 204 · 400 token inválido ou vencido |
 | `POST /contas/reenviar-confirmacao` | `email` | 202 (sempre) |
 | `POST /contas/login` | `email`, `senha` | 200 `{ token, expiraEm }` · 401 credenciais inválidas · 403 e-mail não confirmado · 429 muitas tentativas |
 | `POST /contas/recuperar-senha` | `email` | 202 (sempre) |
 | `POST /contas/redefinir-senha` | `email`, `token`, `novaSenha` (8+) | 204 · 400 token inválido ou senha fraca |
-| `GET /contas/perfil` | (Bearer) | 200 `{ id, nome, email }` · 401 |
-| `PUT /contas/perfil` | `nome` (Bearer) | 200 perfil · 400 · 401 |
+| `GET /contas/perfil` | (Bearer) | 200 `{ id, email, cadastroCompleto, dados, posicoes }` · 401 |
+| `PUT /contas/perfil/dados` | passo 1: `nome`, `apelido` (até 20), `dataNascimento` (18+), `celular` (DDD + 9 dígitos, só números), `cidade`, `uf`, `peDominante` (direito, esquerdo, ambos) (Bearer) | 200 perfil · 400 · 401 |
+| `PUT /contas/perfil/posicoes` | passo 2: `principal` (GOL, ZAG, LAT, VOL, MEI, ATA), `secundaria` (opcional, diferente da principal) (Bearer) | 200 perfil · 400 · 401 |
 
 - Erros seguem o Problem Details (`application/problem+json`); erros de validação trazem `errors` por campo.
 - As rotas com "202 (sempre)" não dizem se o e-mail existe, para não expor quem tem conta.
@@ -51,3 +52,12 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 | `name` | nome do usuário |
 | `jti` | id único do token |
 | `iat`, `exp` | emissão e vencimento (segundos Unix) |
+
+## Cadastro completo
+
+- Depois do pré-cadastro e do primeiro login, o front leva o jogador aos passos do cadastro completo
+  e não deixa seguir para as outras telas enquanto `cadastroCompleto` for `false`.
+- `dados` e `posicoes` vêm `null` até o passo ser salvo. Hoje o cadastro fica completo com os dois;
+  o passo 3 (atributos) entra no SCRUM-29.
+- O claim `name` do JWT é o apelido (ou o e-mail, antes do passo 1).
+- Celular e nome completo só aparecem para o próprio jogador.

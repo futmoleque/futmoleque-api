@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations;
 namespace FutMoleque.Api.Funcionalidades.Contas;
 
 public record CadastroRequisicao(
-    [property: Required, StringLength(80, MinimumLength = 2)] string Nome,
     [property: Required, EmailAddress, StringLength(256)] string Email,
     [property: Required, StringLength(100, MinimumLength = 8)] string Senha);
 
@@ -28,7 +27,3 @@ public record RedefinirSenhaRequisicao(
     [property: Required] string Token,
     [property: Required, StringLength(100, MinimumLength = 8)] string NovaSenha);
 
-public record PerfilResposta(Guid Id, string Nome, string Email);
-
-public record AtualizarPerfilRequisicao(
-    [property: Required, StringLength(80, MinimumLength = 2)] string Nome);

@@ -19,7 +19,7 @@ public class EmailsDeConta(UserManager<Usuario> usuarios, IEnviadorDeEmail envia
         var conteudo = new ConteudoDoEmail(
             Eyebrow: "Confirme seu e-mail",
             Titulo: "Falta pouco para entrar em campo",
-            Texto: $"Olá, {usuario.Nome}! Para ativar sua conta no FutMoleque, confirme seu e-mail no botão abaixo.",
+            Texto: $"{Saudacao(usuario)} Para ativar sua conta no FutMoleque, confirme seu e-mail no botão abaixo.",
             RotuloDoBotao: "Confirmar e-mail",
             Link: Link("confirmar-email", usuario.Email!, token),
             Aviso: "O link vale 24 horas. Se você não criou a conta, ignore este e-mail.");
@@ -32,12 +32,14 @@ public class EmailsDeConta(UserManager<Usuario> usuarios, IEnviadorDeEmail envia
         var conteudo = new ConteudoDoEmail(
             Eyebrow: "Nova senha",
             Titulo: "Bora criar uma senha nova",
-            Texto: $"Olá, {usuario.Nome}! Recebemos um pedido para trocar a senha da sua conta no FutMoleque. Crie a nova no botão abaixo.",
+            Texto: $"{Saudacao(usuario)} Recebemos um pedido para trocar a senha da sua conta no FutMoleque. Crie a nova no botão abaixo.",
             RotuloDoBotao: "Criar nova senha",
             Link: Link("redefinir-senha", usuario.Email!, token),
             Aviso: "O link vale 24 horas e serve uma vez. Se você não pediu, ignore este e-mail: sua senha continua a mesma.");
         await EnviarAsync(usuario, "Crie uma nova senha no FutMoleque", conteudo, cancelamento);
     }
+
+    private static string Saudacao(Usuario usuario) => usuario.Apelido is null ? "Olá!" : $"Olá, {usuario.Apelido}!";
 
     private Task EnviarAsync(Usuario usuario, string assunto, ConteudoDoEmail conteudo, CancellationToken cancelamento) =>
         enviador.EnviarAsync(LayoutDoEmail.Montar(usuario.Email!, assunto, conteudo, urlDoEscudo), cancelamento);

@@ -24,7 +24,7 @@ public class EmissorDeJwt(JwtOpcoes opcoes, TimeProvider relogio)
             {
                 [JwtRegisteredClaimNames.Sub] = usuario.Id.ToString(),
                 [JwtRegisteredClaimNames.Email] = usuario.Email!,
-                [JwtRegisteredClaimNames.Name] = usuario.Nome,
+                [JwtRegisteredClaimNames.Name] = usuario.NomeDeExibicao,
                 [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString(),
             },
             SigningCredentials = new SigningCredentials(opcoes.ChaveDeAssinatura(), SecurityAlgorithms.HmacSha256),

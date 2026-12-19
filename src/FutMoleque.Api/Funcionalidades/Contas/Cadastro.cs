@@ -8,7 +8,7 @@ public static class Cadastro
     public static async Task<IResult> Cadastrar(
         CadastroRequisicao requisicao, UserManager<Usuario> usuarios, EmailsDeConta emails, CancellationToken cancelamento)
     {
-        var usuario = new Usuario { Nome = requisicao.Nome.Trim(), Email = requisicao.Email, UserName = requisicao.Email };
+        var usuario = new Usuario { Email = requisicao.Email, UserName = requisicao.Email };
         var resultado = await usuarios.CreateAsync(usuario, requisicao.Senha);
 
         if (resultado.Errors.Any(erro => erro.Code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)))

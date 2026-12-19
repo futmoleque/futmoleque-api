@@ -10,7 +10,7 @@
         "tags": [
           "Contas"
         ],
-        "summary": "Cria a conta e envia o e-mail de confirmação do primeiro acesso.",
+        "summary": "Pré-cadastro com e-mail e senha; envia o e-mail de confirmação do primeiro acesso.",
         "operationId": "Cadastrar",
         "requestBody": {
           "content": {
@@ -327,18 +327,76 @@
             "Bearer": []
           }
         ]
-      },
+      }
+    },
+    "/contas/perfil/dados": {
       "put": {
         "tags": [
           "Contas"
         ],
-        "summary": "Atualiza o nome de quem está logado.",
-        "operationId": "AtualizarPerfil",
+        "summary": "Passo 1 do cadastro: nome completo, apelido, nascimento (18+), celular, cidade/UF e pé dominante.",
+        "operationId": "SalvarDadosDoPerfil",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AtualizarPerfilRequisicao"
+                "$ref": "#/components/schemas/DadosPessoais"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/contas/perfil/posicoes": {
+      "put": {
+        "tags": [
+          "Contas"
+        ],
+        "summary": "Passo 2 do cadastro: posição principal (obrigatória) e secundária (opcional).",
+        "operationId": "SalvarPosicoesDoPerfil",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Posicoes"
               }
             }
           },
@@ -386,32 +444,13 @@
   },
   "components": {
     "schemas": {
-      "AtualizarPerfilRequisicao": {
-        "required": [
-          "nome"
-        ],
-        "type": "object",
-        "properties": {
-          "nome": {
-            "maxLength": 80,
-            "minLength": 2,
-            "type": "string"
-          }
-        }
-      },
       "CadastroRequisicao": {
         "required": [
-          "nome",
           "email",
           "senha"
         ],
         "type": "object",
         "properties": {
-          "nome": {
-            "maxLength": 80,
-            "minLength": 2,
-            "type": "string"
-          },
           "email": {
             "maxLength": 256,
             "minLength": 0,
@@ -436,6 +475,59 @@
           },
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "DadosPessoais": {
+        "required": [
+          "nome",
+          "apelido",
+          "dataNascimento",
+          "celular",
+          "cidade",
+          "uf",
+          "peDominante"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "maxLength": 100,
+            "minLength": 3,
+            "type": "string"
+          },
+          "apelido": {
+            "maxLength": 20,
+            "minLength": 2,
+            "type": "string"
+          },
+          "dataNascimento": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "celular": {
+            "pattern": "^[1-9]{2}9\\d{8}$",
+            "type": "string"
+          },
+          "cidade": {
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
+          },
+          "uf": {
+            "type": "string"
+          },
+          "peDominante": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PeDominante"
+              }
+            ]
           }
         }
       },
@@ -517,11 +609,21 @@
           }
         }
       },
+      "PeDominante": {
+        "enum": [
+          "direito",
+          "esquerdo",
+          "ambos",
+          null
+        ]
+      },
       "PerfilResposta": {
         "required": [
           "id",
-          "nome",
-          "email"
+          "email",
+          "cadastroCompleto",
+          "dados",
+          "posicoes"
         ],
         "type": "object",
         "properties": {
@@ -529,11 +631,71 @@
             "type": "string",
             "format": "uuid"
           },
-          "nome": {
-            "type": "string"
-          },
           "email": {
             "type": "string"
+          },
+          "cadastroCompleto": {
+            "type": "boolean"
+          },
+          "dados": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DadosPessoais"
+              }
+            ]
+          },
+          "posicoes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicoes"
+              }
+            ]
+          }
+        }
+      },
+      "Posicao": {
+        "enum": [
+          "GOL",
+          "ZAG",
+          "LAT",
+          "VOL",
+          "MEI",
+          "ATA",
+          null
+        ]
+      },
+      "Posicoes": {
+        "required": [
+          "principal",
+          "secundaria"
+        ],
+        "type": "object",
+        "properties": {
+          "principal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
+          },
+          "secundaria": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
           }
         }
       },

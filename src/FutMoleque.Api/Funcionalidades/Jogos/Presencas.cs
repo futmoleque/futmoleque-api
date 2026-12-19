@@ -79,7 +79,7 @@ public static class ProximasPeladas
 
         var jogos = await db.Jogos.Include(j => j.Jogadores).Include(j => j.Mensal)
             .Where(Jogo.SemRemocaoDe(eu))
-            .Where(j => j.Situacao == SituacaoDoJogo.Agendado && j.Fim > agora
+            .Where(j => j.Situacao == SituacaoDoJogo.Agendado && (j.EncerradoEm ?? j.Fim) > agora
                 && (j.Jogadores.Any(x => x.UsuarioId == eu) || (j.MensalId != null && meusMensais.Contains(j.MensalId.Value))))
             .OrderBy(j => j.Inicio)
             .AsSplitQuery()

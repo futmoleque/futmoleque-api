@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219193853_AdicionaAdministradores";
+    public override string LastMigrationId => "20261219194903_AdicionaSumula";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -281,6 +281,45 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.EstatisticaDoJogo", b =>
+            {
+                b.Property<Guid>("JogoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("jogo_id");
+
+                b.Property<Guid>("UsuarioId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("usuario_id");
+
+                b.Property<int>("Assistencias")
+                    .HasColumnType("integer")
+                    .HasColumnName("assistencias");
+
+                b.Property<DateTimeOffset>("AtualizadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("atualizado_em");
+
+                b.Property<int>("Defesas")
+                    .HasColumnType("integer")
+                    .HasColumnName("defesas");
+
+                b.Property<int>("Desarmes")
+                    .HasColumnType("integer")
+                    .HasColumnName("desarmes");
+
+                b.Property<int>("Gols")
+                    .HasColumnType("integer")
+                    .HasColumnName("gols");
+
+                b.HasKey("JogoId", "UsuarioId")
+                    .HasName("pk_jogo_estatistica");
+
+                b.HasIndex("UsuarioId")
+                    .HasDatabaseName("ix_jogo_estatistica_usuario_id");
+
+                b.ToTable("jogo_estatistica");
+            });
+
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.JogadorDoJogo", b =>
             {
                 b.Property<Guid>("JogoId")
@@ -347,6 +386,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CriadoEm")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("criado_em");
+
+                b.Property<DateTimeOffset?>("EncerradoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("encerrado_em");
 
                 b.Property<DateTimeOffset>("Fim")
                     .HasColumnType("timestamp with time zone")
@@ -781,6 +824,23 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_usuario_cidade_id");
 
                 b.Navigation("Cidade");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.EstatisticaDoJogo", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Jogo", null)
+                    .WithMany()
+                    .HasForeignKey("JogoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_jogo_estatistica_jogo_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Contas.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_jogo_estatistica_usuario_id");
             });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.JogadorDoJogo", b =>

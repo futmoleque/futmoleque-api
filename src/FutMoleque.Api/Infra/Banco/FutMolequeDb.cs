@@ -20,6 +20,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
     public DbSet<Mensal> Mensais => Set<Mensal>();
     public DbSet<Jogo> Jogos => Set<Jogo>();
     public DbSet<DiaSemana> DiasDaSemana => Set<DiaSemana>();
+    public DbSet<EstatisticaDoJogo> EstatisticasDosJogos => Set<EstatisticaDoJogo>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -144,6 +145,14 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             jogador.HasOne<Jogo>().WithMany(j => j.Jogadores).HasForeignKey(j => j.JogoId).OnDelete(DeleteBehavior.Cascade);
             jogador.HasOne(j => j.Usuario).WithMany().HasForeignKey(j => j.UsuarioId).OnDelete(DeleteBehavior.Cascade);
             jogador.HasIndex(j => j.UsuarioId);
+        });
+        modelo.Entity<EstatisticaDoJogo>(estatistica =>
+        {
+            estatistica.ToTable("jogo_estatistica");
+            estatistica.HasKey(e => new { e.JogoId, e.UsuarioId });
+            estatistica.HasOne<Jogo>().WithMany().HasForeignKey(e => e.JogoId).OnDelete(DeleteBehavior.Cascade);
+            estatistica.HasOne<Usuario>().WithMany().HasForeignKey(e => e.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            estatistica.HasIndex(e => e.UsuarioId);
         });
     }
 

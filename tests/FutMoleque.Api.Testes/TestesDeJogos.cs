@@ -47,7 +47,7 @@ public abstract class TestesDeJogos(FabricaDaApi fabrica) : IClassFixture<Fabric
     {
         using var escopo = Fabrica.Services.CreateScope();
         var email = $"jogador-{Guid.NewGuid():N}@teste.com";
-        var apelido = $"Craque {Guid.NewGuid():N}"[..14];
+        var apelido = $"Craque_{Guid.NewGuid():N}"[..14];
         var usuario = new Usuario { UserName = email, Email = email, EmailConfirmed = true, Nome = "Jogador de Teste", Apelido = apelido, PosicaoPrincipal = Posicao.MEI };
         var criado = await escopo.ServiceProvider.GetRequiredService<UserManager<Usuario>>().CreateAsync(usuario);
         Assert.True(criado.Succeeded);

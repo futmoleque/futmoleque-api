@@ -113,7 +113,7 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         Assert.Equal(PeDominante.Esquerdo, comPe.PeDominante);
         Assert.False(comPosicoes.CadastroCompleto);
         Assert.Equal(AtributosValidos, completo.Atributos);
-        Assert.Equal(new DadosDoJogador("José da Silva", dados.Apelido, new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, "São Paulo"), comDados.Dados);
+        Assert.Equal(new DadosDoJogador("José da Silva", dados.Apelido, new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, "São Paulo", NomeNaCarta.Apelido), comDados.Dados);
         Assert.True(completo.CadastroCompleto);
         Assert.Equal(new Posicoes(Posicao.MEI, Posicao.ATA), completo.Posicoes);
         var jwt = new JsonWebToken(await EntrarComSucesso(completo.Email, Senha));
@@ -148,11 +148,14 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     }
 
     [Theory]
-    [InlineData("nome", "", "Zé Moleque", "2000-01-01", "11987654321", "SP")]
-    [InlineData("apelido", "José da Silva", "Um apelido longo demais", "2000-01-01", "11987654321", "SP")]
-    [InlineData("dataNascimento", "José da Silva", "Zé", "2015-01-01", "11987654321", "SP")]
-    [InlineData("celular", "José da Silva", "Zé", "2000-01-01", "1187654321", "SP")]
-    [InlineData("uf", "José da Silva", "Zé", "2000-01-01", "11987654321", "XX")]
+    [InlineData("nome", "", "Ze_Moleque", "2000-01-01", "11987654321", "SP")]
+    [InlineData("apelido", "José da Silva", "Um_apelido_longo_demais", "2000-01-01", "11987654321", "SP")]
+    [InlineData("apelido", "José da Silva", "Ze Moleque", "2000-01-01", "11987654321", "SP")]
+    [InlineData("apelido", "José da Silva", "Zé", "2000-01-01", "11987654321", "SP")]
+    [InlineData("apelido", "José da Silva", "Ze-10", "2000-01-01", "11987654321", "SP")]
+    [InlineData("dataNascimento", "José da Silva", "Ze", "2015-01-01", "11987654321", "SP")]
+    [InlineData("celular", "José da Silva", "Ze", "2000-01-01", "1187654321", "SP")]
+    [InlineData("uf", "José da Silva", "Ze", "2000-01-01", "11987654321", "XX")]
     public async Task Dados_invalidos_respondem_400_com_o_campo(string campo, string nome, string apelido, string nascimento, string celular, string uf)
     {
         var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
@@ -182,7 +185,7 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", primeiro, dados), Cancelamento);
 
         var resposta = await cliente.SendAsync(
-            ComToken(HttpMethod.Put, "/contas/perfil/dados", segundo, dados with { Apelido = $" {dados.Apelido!.ToUpperInvariant()} " }), Cancelamento);
+            ComToken(HttpMethod.Put, "/contas/perfil/dados", segundo, dados with { Apelido = dados.Apelido!.ToUpperInvariant() }), Cancelamento);
 
         var problema = await AssertCampoInvalido(resposta, "apelido");
         Assert.Equal("Esse apelido já está em uso.", problema.Errors.First().Value.Single());
@@ -214,6 +217,42 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     }
 
     [Fact]
+    public async Task Nome_na_carta_escolhido_fica_salvo_e_vai_em_portugues_no_json()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, DadosValidos() with { NomeNaCarta = NomeNaCarta.Nome }), Cancelamento);
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil", token), Cancelamento);
+
+        Assert.Contains("\"nomeNaCarta\":\"nome\"", await resposta.Content.ReadAsStringAsync(Cancelamento));
+    }
+
+    [Fact]
+    public async Task Sem_apelido_a_carta_mostra_o_nome_mesmo_pedindo_o_apelido()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var perfil = await LerPerfil(await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token,
+            DadosValidos() with { Apelido = null, NomeNaCarta = NomeNaCarta.Apelido }), Cancelamento));
+
+        Assert.Equal(NomeNaCarta.Nome, perfil.Dados!.NomeNaCarta);
+    }
+
+    [Fact]
+    public async Task Nome_na_carta_invalido_responde_400()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+        var dados = DadosValidos();
+
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, new
+        {
+            dados.Nome, dados.Apelido, dados.DataNascimento, dados.Celular, dados.Uf, dados.CidadeId, nomeNaCarta = "camisa",
+        }), Cancelamento);
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+    }
+
+    [Fact]
     public async Task Nome_ja_salvo_vem_no_perfil_antes_do_passo_1_para_pre_preencher()
     {
         var email = await CriarContaConfirmada();
@@ -226,7 +265,7 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         var perfil = await LerPerfil(await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil", await EntrarComSucesso(email, Senha)), Cancelamento));
 
         Assert.False(perfil.CadastroCompleto);
-        Assert.Equal(new DadosDoJogador("José da Silva", null, null, null, null, null, null), perfil.Dados);
+        Assert.Equal(new DadosDoJogador("José da Silva", null, null, null, null, null, null, NomeNaCarta.Apelido), perfil.Dados);
     }
 
     [Fact]
@@ -434,7 +473,7 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     private static DadosPessoais DadosValidos() =>
         new("José da Silva", ApelidoNovo(), new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo);
 
-    private static string ApelidoNovo() => $"Zé {Guid.NewGuid():N}"[..12];
+    private static string ApelidoNovo() => $"Ze_{Guid.NewGuid():N}"[..12];
 
     private static readonly Atributos AtributosValidos = new(3, 2, 2, 1, 1, 1, 2);
 

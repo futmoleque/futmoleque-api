@@ -334,7 +334,7 @@
         "tags": [
           "Contas"
         ],
-        "summary": "Passo 1 do cadastro: nome completo, apelido, nascimento (18+), celular, UF, cidade (id do IBGE, da UF) e pé dominante; apelido opcional.",
+        "summary": "Passo 1 do cadastro: nome completo, apelido, nascimento (18+), celular, UF e cidade (id do IBGE, da UF); apelido opcional.",
         "operationId": "SalvarDadosDoPerfil",
         "requestBody": {
           "content": {
@@ -385,12 +385,68 @@
         ]
       }
     },
+    "/contas/perfil/pe": {
+      "put": {
+        "tags": [
+          "Contas"
+        ],
+        "summary": "Passo 2 do cadastro: pé dominante (direito, esquerdo ou ambidestro).",
+        "operationId": "SalvarPeDoPerfil",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeDoJogador"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/contas/perfil/posicoes": {
       "put": {
         "tags": [
           "Contas"
         ],
-        "summary": "Passo 2 do cadastro: posição principal (obrigatória) e secundária (opcional).",
+        "summary": "Passo 3 do cadastro: posição principal (obrigatória) e secundária (opcional).",
         "operationId": "SalvarPosicoesDoPerfil",
         "requestBody": {
           "content": {
@@ -446,7 +502,7 @@
         "tags": [
           "Contas"
         ],
-        "summary": "Passo 3 do cadastro: Velocidade, Chute, Passe, Drible, Defesa e Físico, de 0 a 10 cada e soma de no máximo 10.",
+        "summary": "Passo 4 do cadastro: Velocidade, Chute, Passe, Drible, Defesa, Físico e Fôlego, de 0 a 5 cada e soma de no máximo 15.",
         "operationId": "SalvarAtributosDoPerfil",
         "requestBody": {
           "content": {
@@ -729,8 +785,7 @@
           "celular",
           "uf",
           "cidadeId",
-          "cidade",
-          "peDominante"
+          "cidade"
         ],
         "type": "object",
         "properties": {
@@ -776,16 +831,6 @@
               "null",
               "string"
             ]
-          },
-          "peDominante": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/PeDominante"
-              }
-            ]
           }
         }
       },
@@ -796,8 +841,7 @@
           "dataNascimento",
           "celular",
           "uf",
-          "cidadeId",
-          "peDominante"
+          "cidadeId"
         ],
         "type": "object",
         "properties": {
@@ -836,16 +880,6 @@
               "string"
             ],
             "format": "int32"
-          },
-          "peDominante": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/PeDominante"
-              }
-            ]
           }
         }
       },
@@ -942,6 +976,24 @@
           }
         }
       },
+      "PeDoJogador": {
+        "required": [
+          "peDominante"
+        ],
+        "type": "object",
+        "properties": {
+          "peDominante": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PeDominante"
+              }
+            ]
+          }
+        }
+      },
       "PeDominante": {
         "enum": [
           "direito",
@@ -956,6 +1008,7 @@
           "email",
           "cadastroCompleto",
           "dados",
+          "peDominante",
           "posicoes",
           "atributos"
         ],
@@ -978,6 +1031,16 @@
               },
               {
                 "$ref": "#/components/schemas/DadosDoJogador"
+              }
+            ]
+          },
+          "peDominante": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PeDominante"
               }
             ]
           },

@@ -22,10 +22,10 @@ public class Usuario : IdentityUser<Guid>
     public int? Fisico { get; set; }
     public int? Folego { get; set; }
 
-    /// <summary>Os 3 passos do cadastro completo: dados, posições e atributos.</summary>
-    public bool CadastroCompleto => TemDados && PosicaoPrincipal is not null && TemAtributos;
+    /// <summary>Os 4 passos do cadastro completo: dados, pé, posições e atributos.</summary>
+    public bool CadastroCompleto => TemDados && PeDominante is not null && PosicaoPrincipal is not null && TemAtributos;
 
-    /// <summary>Os atributos são salvos juntos: com a velocidade, o passo 3 foi salvo.</summary>
+    /// <summary>Os atributos são salvos juntos: com a velocidade, o passo 4 foi salvo.</summary>
     private bool TemAtributos => Velocidade is not null;
 
     /// <summary>Nome no JWT: o apelido, senão o primeiro nome; o e-mail só antes do passo 1.</summary>
@@ -45,8 +45,9 @@ public class Usuario : IdentityUser<Guid>
         Celular = dados.Celular;
         CidadeId = cidade.Id;
         Cidade = cidade;
-        PeDominante = dados.PeDominante;
     }
+
+    public void Salvar(PeDoJogador pe) => PeDominante = pe.PeDominante;
 
     public void Salvar(Posicoes posicoes)
     {
@@ -70,7 +71,8 @@ public class Usuario : IdentityUser<Guid>
         Id,
         Email!,
         CadastroCompleto,
-        Nome is null ? null : new DadosDoJogador(Nome, Apelido, DataNascimento, Celular, Cidade?.Estado.Uf, CidadeId, Cidade?.Nome, PeDominante),
+        Nome is null ? null : new DadosDoJogador(Nome, Apelido, DataNascimento, Celular, Cidade?.Estado.Uf, CidadeId, Cidade?.Nome),
+        PeDominante,
         PosicaoPrincipal is null ? null : new Posicoes(PosicaoPrincipal, PosicaoSecundaria),
         TemAtributos ? new Atributos(Velocidade, Chute, Passe, Drible, Defesa, Fisico, Folego) : null);
 }

@@ -3,14 +3,14 @@ using System.Text.Json.Serialization;
 
 namespace FutMoleque.Api.Funcionalidades.Contas;
 
-/// <summary>Perfil de quem está logado. Dados e posições ficam nulos até o passo do cadastro ser salvo.</summary>
-public record PerfilResposta(Guid Id, string Email, bool CadastroCompleto, DadosDoJogador? Dados, Posicoes? Posicoes, Atributos? Atributos);
+/// <summary>Perfil de quem está logado. Pé, posições e atributos ficam nulos até o passo do cadastro ser salvo.</summary>
+public record PerfilResposta(Guid Id, string Email, bool CadastroCompleto, DadosDoJogador? Dados, PeDominante? PeDominante, Posicoes? Posicoes, Atributos? Atributos);
 
 /// <summary>
 /// Dados do jogador para mostrar e pré-preencher o passo 1. Vem assim que houver nome (contas antigas já têm);
 /// os outros campos ficam null até o passo 1 ser salvo, o que se sabe por cidadeId. Sem apelido, o topo mostra o primeiro nome.
 /// </summary>
-public record DadosDoJogador(string Nome, string? Apelido, DateOnly? DataNascimento, string? Celular, string? Uf, int? CidadeId, string? Cidade, PeDominante? PeDominante);
+public record DadosDoJogador(string Nome, string? Apelido, DateOnly? DataNascimento, string? Celular, string? Uf, int? CidadeId, string? Cidade);
 
 /// <summary>
 /// Passo 1 do cadastro (RN02 e RN03). Celular e nome completo não aparecem para outros jogadores.
@@ -28,9 +28,7 @@ public record DadosPessoais(
     [property: Required(ErrorMessage = "Informe a UF."), AllowedValues("AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO", ErrorMessage = "UF inválida.")]
     string Uf,
     [property: Required(ErrorMessage = "Escolha a cidade.")]
-    int? CidadeId,
-    [property: Required(ErrorMessage = "Informe o pé dominante.")]
-    PeDominante? PeDominante) : IValidatableObject
+    int? CidadeId) : IValidatableObject
 {
     public const int IdadeMinima = 18;
 
@@ -48,7 +46,12 @@ public record DadosPessoais(
     }
 }
 
-/// <summary>Posições do jogador (RN02): a principal é obrigatória e a secundária, opcional e diferente dela.</summary>
+/// <summary>Passo 2 do cadastro: o pé dominante.</summary>
+public record PeDoJogador(
+    [property: Required(ErrorMessage = "Escolha o pé dominante.")]
+    PeDominante? PeDominante);
+
+/// <summary>Passo 3 do cadastro. Posições do jogador (RN02): a principal é obrigatória e a secundária, opcional e diferente dela.</summary>
 public record Posicoes(
     [property: Required(ErrorMessage = "Escolha a posição principal.")]
     Posicao? Principal,
@@ -62,7 +65,7 @@ public record Posicoes(
 }
 
 /// <summary>
-/// Passo 3 do cadastro (RN04): os 7 atributos da carta, de 0 a 5 cada, com soma de no máximo 15
+/// Passo 4 do cadastro (RN04): os 7 atributos da carta, de 0 a 5 cada, com soma de no máximo 15
 /// (15 passa, 16 é recusado). Editáveis a qualquer momento.
 /// </summary>
 public record Atributos(

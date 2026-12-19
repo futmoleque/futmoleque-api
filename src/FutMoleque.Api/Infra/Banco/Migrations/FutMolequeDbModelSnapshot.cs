@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219170530_AdicionaConviteDoAvulso";
+    public override string LastMigrationId => "20261219170907_AdicionaEsperaDaPresenca";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -227,11 +227,19 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("convidado_em");
 
+                b.Property<bool>("NaEspera")
+                    .HasColumnType("boolean")
+                    .HasColumnName("na_espera");
+
                 b.Property<string>("Origem")
                     .IsRequired()
                     .HasMaxLength(15)
                     .HasColumnType("character varying(15)")
                     .HasColumnName("origem");
+
+                b.Property<DateTimeOffset?>("RespondidoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("respondido_em");
 
                 b.Property<string>("Resposta")
                     .IsRequired()

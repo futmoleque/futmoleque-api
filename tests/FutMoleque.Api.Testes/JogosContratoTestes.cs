@@ -70,15 +70,7 @@ public class JogosContratoTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDa
         return problema!.Errors.Keys;
     }
 
-    [Fact]
-    public async Task Rota_ainda_nao_implementada_responde_501()
-    {
-        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Get, "/jogos/proximos"), Cancelamento);
-
-        Assert.Equal(HttpStatusCode.NotImplemented, resposta.StatusCode);
-    }
-
-    /// <summary>Token de um usuário que não está no banco: basta para as rotas que ainda só validam.</summary>
+    /// <summary>Token de um usuário que não está no banco: basta para conferir a validação do corpo.</summary>
     private HttpRequestMessage ComToken(HttpMethod metodo, string rota, object? corpo = null)
     {
         var emissor = fabrica.Services.GetRequiredService<EmissorDeJwt>();

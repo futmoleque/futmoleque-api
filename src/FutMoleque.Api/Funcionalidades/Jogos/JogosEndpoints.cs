@@ -1,8 +1,8 @@
 namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
-/// Contrato das rotas de mensais, jogos e convites (Issue #41). As respostas ficam declaradas aqui;
-/// até as Issues #42 a #44, as rotas ainda não feitas validam o corpo e respondem 501.
+/// Contrato das rotas de mensais, jogos e convites (Issue #41), implementadas nas Issues #42 a #44.
+/// As respostas ficam declaradas aqui; a regra fica em Mensais, RotasDoJogo, Presencas, ProximasPeladas e Convites.
 /// Quem não é do mensal (ou convidado do avulso) recebe 404, para não revelar que ele existe.
 /// </summary>
 public static class JogosEndpoints
@@ -53,7 +53,7 @@ public static class JogosEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        mensais.MapPost("/{id:guid}/convite", (Guid id) => NaoImplementado())
+        mensais.MapPost("/{id:guid}/convite", Convites.GerarDoMensal)
             .WithName("GerarConviteDoMensal")
             .WithSummary("Só o organizador. Gera um código novo; o anterior deixa de valer.")
             .Produces<CodigoDeConvite>()
@@ -74,7 +74,7 @@ public static class JogosEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapGet("/proximos", () => NaoImplementado())
+        jogos.MapGet("/proximos", ProximasPeladas.Listar)
             .WithName("ListarProximosJogos")
             .WithSummary("Próximas peladas de quem está logado (mensais e avulsos agendados), por data.")
             .Produces<JogoResumo[]>()
@@ -106,7 +106,7 @@ public static class JogosEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPut("/{id:guid}/presenca", (Guid id, PresencaRequisicao corpo) => NaoImplementado())
+        jogos.MapPut("/{id:guid}/presenca", Presencas.Responder)
             .WithName("ResponderPresenca")
             .WithSummary("Vou ou Não vou, até o início. Lotado, o Vou entra na lista de espera (mensalista na frente).")
             .Produces<JogoResposta>()
@@ -115,7 +115,7 @@ public static class JogosEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPut("/{id:guid}/jogadores/{usuarioId:guid}/presenca", (Guid id, Guid usuarioId, PresencaRequisicao corpo) => NaoImplementado())
+        jogos.MapPut("/{id:guid}/jogadores/{usuarioId:guid}/presenca", Presencas.Ajustar)
             .WithName("AjustarPresenca")
             .WithSummary("Só o organizador: ajusta a presença de um convidado.")
             .Produces<JogoResposta>()
@@ -125,7 +125,7 @@ public static class JogosEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPost("/{id:guid}/convite", (Guid id) => NaoImplementado())
+        jogos.MapPost("/{id:guid}/convite", Convites.GerarDoAvulso)
             .WithName("GerarConviteDoAvulso")
             .WithSummary("Só o organizador de um avulso solto (o do mensal usa o convite do mensal). Gera um código novo.")
             .Produces<CodigoDeConvite>()
@@ -137,21 +137,18 @@ public static class JogosEndpoints
 
     private static void MapConvites(RouteGroupBuilder convites)
     {
-        convites.MapGet("/{codigo}", (string codigo) => NaoImplementado())
+        convites.MapGet("/{codigo}", Convites.Obter)
             .WithName("ObterConvite")
             .WithSummary("Prévia do convite (mensal ou avulso solto). 404 para código que não existe ou foi trocado.")
             .Produces<ConviteResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        convites.MapPost("/{codigo}/entrar", (string codigo) => NaoImplementado())
+        convites.MapPost("/{codigo}/entrar", Convites.Entrar)
             .WithName("EntrarPeloConvite")
             .WithSummary("Entra no mensal (vira mensalista) ou no avulso (vira convidado). Entrar de novo não duplica.")
             .Produces<ConviteAceito>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
-
-    private static IResult NaoImplementado() =>
-        TypedResults.Problem(statusCode: StatusCodes.Status501NotImplemented, title: "Rota ainda não implementada (Issues #42 a #44).");
 }

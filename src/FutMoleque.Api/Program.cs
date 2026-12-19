@@ -1,4 +1,5 @@
 using FutMoleque.Api.Funcionalidades.Contas;
+using FutMoleque.Api.Funcionalidades.Jogos;
 using FutMoleque.Api.Funcionalidades.Localidades;
 using FutMoleque.Api.Infra;
 using FutMoleque.Api.Infra.Banco;
@@ -45,5 +46,6 @@ app.MapHealthChecks("/saude");
 app.MapVersao();
 app.MapContas();
 app.MapLocalidades();
+app.MapJogos();
 
 app.Run();

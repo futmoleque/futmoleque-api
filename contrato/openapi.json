@@ -735,6 +735,1097 @@
           }
         }
       }
+    },
+    "/mensais": {
+      "post": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Cria o mensal; quem cria vira organizador e mensalista. Gera os jogos das próximas 4 semanas.",
+        "operationId": "CriarMensal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MensalRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensalResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Os mensais de quem está logado, com o próximo jogo de cada um.",
+        "operationId": "ListarMeusMensais",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MensalResumo"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/mensais/{id}": {
+      "get": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Página do mensal, com os próximos 4 jogos (gerados na hora, sem duplicar).",
+        "operationId": "ObterMensal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensalResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Só o organizador. Muda os jogos futuros ainda agendados.",
+        "operationId": "EditarMensal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MensalRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensalResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/mensais/{id}/membros": {
+      "get": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Os mensalistas, organizadores primeiro.",
+        "operationId": "ListarMensalistas",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MembroDoMensal"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/mensais/{id}/convite": {
+      "post": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Só o organizador. Gera um código novo; o anterior deixa de valer.",
+        "operationId": "GerarConviteDoMensal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodigoDeConvite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos": {
+      "post": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Cria um avulso, solto ou de um mensal (só o organizador). 409 se cruzar o horário de um jogo do mensal.",
+        "operationId": "CriarAvulso",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvulsoRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/proximos": {
+      "get": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Próximas peladas de quem está logado (mensais e avulsos agendados), por data.",
+        "operationId": "ListarProximosJogos",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JogoResumo"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}": {
+      "get": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Página do jogo, com os jogadores convidados e a presença de cada um.",
+        "operationId": "ObterJogo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só o organizador e só jogo agendado. 409 se o avulso cruzar o horário de um jogo do mensal.",
+        "operationId": "EditarJogo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JogoRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/cancelar": {
+      "post": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só o organizador. Cancelado não volta; no mensal, libera o horário para um avulso.",
+        "operationId": "CancelarJogo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/presenca": {
+      "put": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Vou ou Não vou, até o início. Lotado, o Vou entra na lista de espera (mensalista na frente).",
+        "operationId": "ResponderPresenca",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresencaRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/jogadores/{usuarioId}/presenca": {
+      "put": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só o organizador: ajusta a presença de um convidado.",
+        "operationId": "AjustarPresenca",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "usuarioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresencaRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/convite": {
+      "post": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só o organizador de um avulso solto (o do mensal usa o convite do mensal). Gera um código novo.",
+        "operationId": "GerarConviteDoAvulso",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodigoDeConvite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/convites/{codigo}": {
+      "get": {
+        "tags": [
+          "Convites"
+        ],
+        "summary": "Prévia do convite (mensal ou avulso solto). 404 para código que não existe ou foi trocado.",
+        "operationId": "ObterConvite",
+        "parameters": [
+          {
+            "name": "codigo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/convites/{codigo}/entrar": {
+      "post": {
+        "tags": [
+          "Convites"
+        ],
+        "summary": "Entra no mensal (vira mensalista) ou no avulso (vira convidado). Entrar de novo não duplica.",
+        "operationId": "EntrarPeloConvite",
+        "parameters": [
+          {
+            "name": "codigo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteAceito"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -838,6 +1929,25 @@
           }
         }
       },
+      "AvulsoRequisicao": {
+        "required": [
+          "mensalId",
+          "jogo"
+        ],
+        "type": "object",
+        "properties": {
+          "mensalId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "jogo": {
+            "$ref": "#/components/schemas/DadosDoJogo"
+          }
+        }
+      },
       "CadastroRequisicao": {
         "required": [
           "email",
@@ -912,6 +2022,17 @@
           }
         }
       },
+      "CodigoDeConvite": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          }
+        }
+      },
       "ConfirmarEmailRequisicao": {
         "required": [
           "email",
@@ -924,6 +2045,93 @@
           },
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "ConviteAceito": {
+        "required": [
+          "tipo",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeJogo"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ConviteResposta": {
+        "required": [
+          "codigo",
+          "tipo",
+          "id",
+          "nome",
+          "local",
+          "organizador",
+          "diaDaSemana",
+          "horarioInicio",
+          "inicio",
+          "participantes",
+          "jaParticipo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeJogo"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "local": {
+            "type": "string"
+          },
+          "organizador": {
+            "type": "string"
+          },
+          "diaDaSemana": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DiaDaSemana"
+              }
+            ]
+          },
+          "horarioInicio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inicio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "participantes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "jaParticipo": {
+            "type": "boolean"
           }
         }
       },
@@ -984,6 +2192,141 @@
           }
         }
       },
+      "DadosDoJogo": {
+        "required": [
+          "nome",
+          "local",
+          "data",
+          "horarioInicio",
+          "duracaoMinutos",
+          "jogadoresPorLado",
+          "piso",
+          "genero",
+          "vagas",
+          "precoAvulso",
+          "intensidade",
+          "idadeMinima",
+          "idadeMaxima"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "maxLength": 60,
+            "minLength": 3,
+            "type": "string"
+          },
+          "local": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "horarioInicio": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5][05]$",
+            "type": "string"
+          },
+          "duracaoMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "jogadoresPorLado": {
+            "maximum": 11,
+            "minimum": 1,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "piso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Piso"
+              }
+            ]
+          },
+          "genero": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Genero"
+              }
+            ]
+          },
+          "vagas": {
+            "maximum": 60,
+            "minimum": 2,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "precoAvulso": {
+            "maximum": 9999.99,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "intensidade": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Intensidade"
+              }
+            ]
+          },
+          "idadeMinima": {
+            "maximum": 60,
+            "minimum": 10,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "idadeMaxima": {
+            "maximum": 60,
+            "minimum": 10,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "DadosPessoais": {
         "required": [
           "nome",
@@ -1033,6 +2376,17 @@
           }
         }
       },
+      "DiaDaSemana": {
+        "enum": [
+          "domingo",
+          "segunda",
+          "terca",
+          "quarta",
+          "quinta",
+          "sexta",
+          "sabado"
+        ]
+      },
       "EstadoResposta": {
         "required": [
           "uf",
@@ -1047,6 +2401,14 @@
             "type": "string"
           }
         }
+      },
+      "Genero": {
+        "enum": [
+          "masculino",
+          "feminino",
+          "misto",
+          null
+        ]
       },
       "HttpValidationProblemDetails": {
         "type": "object",
@@ -1099,6 +2461,230 @@
         "type": "string",
         "format": "binary"
       },
+      "Intensidade": {
+        "enum": [
+          "disputado",
+          "moderado",
+          "lazer",
+          null
+        ]
+      },
+      "JogadorNoJogo": {
+        "required": [
+          "id",
+          "nome",
+          "posicao",
+          "origem",
+          "resposta",
+          "posicaoNaEspera"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "posicao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemNoJogo"
+          },
+          "resposta": {
+            "$ref": "#/components/schemas/RespostaDePresenca"
+          },
+          "posicaoNaEspera": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "JogoRequisicao": {
+        "required": [
+          "jogo"
+        ],
+        "type": "object",
+        "properties": {
+          "jogo": {
+            "$ref": "#/components/schemas/DadosDoJogo"
+          }
+        }
+      },
+      "JogoResposta": {
+        "required": [
+          "id",
+          "mensalId",
+          "nomeDoMensal",
+          "tipo",
+          "dados",
+          "inicio",
+          "fim",
+          "situacao",
+          "souOrganizador",
+          "codigoConvite",
+          "minhaPresenca",
+          "jogadores"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mensalId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "nomeDoMensal": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeJogo"
+          },
+          "dados": {
+            "$ref": "#/components/schemas/DadosDoJogo"
+          },
+          "inicio": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fim": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoJogo"
+          },
+          "souOrganizador": {
+            "type": "boolean"
+          },
+          "codigoConvite": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "minhaPresenca": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MinhaPresenca"
+              }
+            ]
+          },
+          "jogadores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JogadorNoJogo"
+            }
+          }
+        }
+      },
+      "JogoResumo": {
+        "required": [
+          "id",
+          "mensalId",
+          "nomeDoMensal",
+          "tipo",
+          "nome",
+          "local",
+          "inicio",
+          "fim",
+          "situacao",
+          "vagas",
+          "confirmados",
+          "minhaPresenca"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mensalId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "nomeDoMensal": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeJogo"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "local": {
+            "type": "string"
+          },
+          "inicio": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fim": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoJogo"
+          },
+          "vagas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "confirmados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "minhaPresenca": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MinhaPresenca"
+              }
+            ]
+          }
+        }
+      },
       "LoginRequisicao": {
         "required": [
           "email",
@@ -1129,6 +2715,220 @@
             "format": "date-time"
           }
         }
+      },
+      "MembroDoMensal": {
+        "required": [
+          "id",
+          "nome",
+          "posicao",
+          "papel"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "posicao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
+          },
+          "papel": {
+            "$ref": "#/components/schemas/PapelNoMensal"
+          }
+        }
+      },
+      "MensalRequisicao": {
+        "required": [
+          "jogo",
+          "precoMensal"
+        ],
+        "type": "object",
+        "properties": {
+          "jogo": {
+            "$ref": "#/components/schemas/DadosDoJogo"
+          },
+          "precoMensal": {
+            "maximum": 9999.99,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "MensalResposta": {
+        "required": [
+          "id",
+          "jogo",
+          "precoMensal",
+          "diaDaSemana",
+          "fuso",
+          "organizador",
+          "meuPapel",
+          "mensalistas",
+          "codigoConvite",
+          "proximosJogos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jogo": {
+            "$ref": "#/components/schemas/DadosDoJogo"
+          },
+          "precoMensal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "diaDaSemana": {
+            "$ref": "#/components/schemas/DiaDaSemana"
+          },
+          "fuso": {
+            "type": "string"
+          },
+          "organizador": {
+            "type": "string"
+          },
+          "meuPapel": {
+            "$ref": "#/components/schemas/PapelNoMensal"
+          },
+          "mensalistas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "codigoConvite": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "proximosJogos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JogoResumo"
+            }
+          }
+        }
+      },
+      "MensalResumo": {
+        "required": [
+          "id",
+          "nome",
+          "local",
+          "diaDaSemana",
+          "horarioInicio",
+          "duracaoMinutos",
+          "meuPapel",
+          "mensalistas",
+          "proximoJogo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "local": {
+            "type": "string"
+          },
+          "diaDaSemana": {
+            "$ref": "#/components/schemas/DiaDaSemana"
+          },
+          "horarioInicio": {
+            "type": "string"
+          },
+          "duracaoMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "meuPapel": {
+            "$ref": "#/components/schemas/PapelNoMensal"
+          },
+          "mensalistas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "proximoJogo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JogoResumo"
+              }
+            ]
+          }
+        }
+      },
+      "MinhaPresenca": {
+        "required": [
+          "resposta",
+          "posicaoNaEspera"
+        ],
+        "type": "object",
+        "properties": {
+          "resposta": {
+            "$ref": "#/components/schemas/RespostaDePresenca"
+          },
+          "posicaoNaEspera": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "OrigemNoJogo": {
+        "enum": [
+          "organizador",
+          "mensalista",
+          "convidado"
+        ]
+      },
+      "PapelNoMensal": {
+        "enum": [
+          "organizador",
+          "mensalista"
+        ]
       },
       "PeDoJogador": {
         "required": [
@@ -1224,6 +3024,16 @@
           }
         }
       },
+      "Piso": {
+        "enum": [
+          "society",
+          "salao",
+          "grama",
+          "areia",
+          "terra",
+          null
+        ]
+      },
       "Posicao": {
         "enum": [
           "GOL",
@@ -1259,6 +3069,24 @@
               },
               {
                 "$ref": "#/components/schemas/Posicao"
+              }
+            ]
+          }
+        }
+      },
+      "PresencaRequisicao": {
+        "required": [
+          "resposta"
+        ],
+        "type": "object",
+        "properties": {
+          "resposta": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RespostaDePresenca"
               }
             ]
           }
@@ -1345,9 +3173,28 @@
           }
         }
       },
+      "RespostaDePresenca": {
+        "enum": [
+          "pendente",
+          "vou",
+          "naoVou"
+        ]
+      },
+      "SituacaoDoJogo": {
+        "enum": [
+          "agendado",
+          "cancelado"
+        ]
+      },
       "Stream": {
         "type": "string",
         "format": "binary"
+      },
+      "TipoDeJogo": {
+        "enum": [
+          "mensal",
+          "avulso"
+        ]
       }
     },
     "securitySchemes": {
@@ -1364,7 +3211,16 @@
       "name": "Contas"
     },
     {
+      "name": "Convites"
+    },
+    {
+      "name": "Jogos"
+    },
+    {
       "name": "Localidades"
+    },
+    {
+      "name": "Mensais"
     }
   ]
 }

@@ -12,6 +12,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes) : IdentityUserC
     public DbSet<EmailEnviado> EmailsEnviados => Set<EmailEnviado>();
     public DbSet<Estado> Estados => Set<Estado>();
     public DbSet<Cidade> Cidades => Set<Cidade>();
+    public DbSet<FotoDoUsuario> FotosDosUsuarios => Set<FotoDoUsuario>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -27,6 +28,13 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes) : IdentityUserC
             usuario.Property(u => u.PeDominante).HasConversion<string>().HasMaxLength(10);
             usuario.Property(u => u.PosicaoPrincipal).HasConversion<string>().HasMaxLength(3);
             usuario.Property(u => u.PosicaoSecundaria).HasConversion<string>().HasMaxLength(3);
+        });
+        modelo.Entity<FotoDoUsuario>(foto =>
+        {
+            foto.ToTable("usuario_foto");
+            foto.HasKey(f => f.UsuarioId);
+            foto.Property(f => f.Tipo).HasMaxLength(20);
+            foto.HasOne<Usuario>().WithOne().HasForeignKey<FotoDoUsuario>(f => f.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
         modelo.Entity<IdentityUserClaim<Guid>>().ToTable("usuario_claim");
         modelo.Entity<IdentityUserLogin<Guid>>().ToTable("usuario_login");

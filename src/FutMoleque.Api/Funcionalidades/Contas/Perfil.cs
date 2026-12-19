@@ -45,8 +45,12 @@ public static class Perfil
     }
 
     /// <summary>Quem está logado, com a cidade e o estado para montar o perfil.</summary>
-    private static async Task<Usuario?> BuscarAsync(ClaimsPrincipal logado, FutMolequeDb db) =>
-        Guid.TryParse(logado.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id)
+    internal static async Task<Usuario?> BuscarAsync(ClaimsPrincipal logado, FutMolequeDb db) =>
+        IdDe(logado) is { } id
             ? await db.Users.Include(u => u.Cidade).ThenInclude(c => c!.Estado).FirstOrDefaultAsync(u => u.Id == id)
             : null;
+
+    /// <summary>Id de quem está logado, do claim sub do JWT.</summary>
+    internal static Guid? IdDe(ClaimsPrincipal logado) =>
+        Guid.TryParse(logado.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : null;
 }

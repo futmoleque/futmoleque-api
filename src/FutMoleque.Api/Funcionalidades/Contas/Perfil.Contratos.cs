@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 
 namespace FutMoleque.Api.Funcionalidades.Contas;
 
-/// <summary>Perfil de quem está logado. Pé, posições e atributos ficam nulos até o passo do cadastro ser salvo.</summary>
-public record PerfilResposta(Guid Id, string Email, bool CadastroCompleto, DadosDoJogador? Dados, PeDominante? PeDominante, Posicoes? Posicoes, Atributos? Atributos);
+/// <summary>Perfil de quem está logado. Pé, posições e atributos ficam nulos até o passo do cadastro ser salvo; a cartinha vem sempre.</summary>
+public record PerfilResposta(Guid Id, string Email, bool CadastroCompleto, DadosDoJogador? Dados, PeDominante? PeDominante, Posicoes? Posicoes, Atributos? Atributos, Cartinha Cartinha);
 
 /// <summary>
 /// Dados do jogador para mostrar e pré-preencher o passo 1. Vem assim que houver nome (contas antigas já têm);

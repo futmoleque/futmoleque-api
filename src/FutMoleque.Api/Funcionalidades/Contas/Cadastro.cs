@@ -5,14 +5,22 @@ namespace FutMoleque.Api.Funcionalidades.Contas;
 
 public static class Cadastro
 {
+    /// <summary>
+    /// Responde 202 sem corpo com e-mail novo ou já cadastrado, para ninguém descobrir quem tem conta.
+    /// Quem já tem conta recebe a confirmação de novo (se ainda não confirmou) ou um aviso de que já tem conta.
+    /// </summary>
     public static async Task<IResult> Cadastrar(
         CadastroRequisicao requisicao, UserManager<Usuario> usuarios, EmailsDeConta emails, CancellationToken cancelamento)
     {
         var usuario = new Usuario { Email = requisicao.Email, UserName = requisicao.Email };
+        // O Identity confere a senha antes do e-mail repetido: senha fraca dá 400 com ou sem conta.
         var resultado = await usuarios.CreateAsync(usuario, requisicao.Senha);
 
         if (resultado.Errors.Any(erro => erro.Code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)))
-            return ErrosDeConta.EmailJaCadastrado();
+        {
+            await AvisarQuemJaTemContaAsync(requisicao.Email, usuarios, emails, cancelamento);
+            return TypedResults.Accepted((string?)null);
+        }
         if (!resultado.Succeeded)
             return ErrosDeConta.ComoValidacao(resultado, "senha");
 
@@ -27,7 +35,19 @@ public static class Cadastro
             throw;
         }
 
-        return TypedResults.Created("/contas/perfil", usuario.ComoPerfil());
+        return TypedResults.Accepted((string?)null);
+    }
+
+    private static async Task AvisarQuemJaTemContaAsync(
+        string email, UserManager<Usuario> usuarios, EmailsDeConta emails, CancellationToken cancelamento)
+    {
+        var existente = await usuarios.FindByEmailAsync(email);
+        if (existente is null)
+            return;
+        if (existente.EmailConfirmed)
+            await emails.EnviarAvisoDeContaExistenteAsync(existente, cancelamento);
+        else
+            await emails.EnviarConfirmacaoAsync(existente, cancelamento);
     }
 
     public static async Task<IResult> ConfirmarEmail(ConfirmarEmailRequisicao requisicao, UserManager<Usuario> usuarios)

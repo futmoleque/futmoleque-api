@@ -12,7 +12,7 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 
 | Rota | Corpo | Respostas |
 |---|---|---|
-| `POST /contas/cadastro` | `email`, `senha` (8+): pré-cadastro | 201 perfil · 400 validação · 409 e-mail já cadastrado |
+| `POST /contas/cadastro` | `email`, `senha` (8+): pré-cadastro | 202 sem corpo, com e-mail novo ou já cadastrado (não revela quem tem conta) · 400 validação (senha fraca dá 400 mesmo com conta) |
 | `POST /contas/confirmar-email` | `email`, `token` | 204 · 400 token inválido ou vencido |
 | `POST /contas/reenviar-confirmacao` | `email` | 202 (sempre) |
 | `POST /contas/login` | `email`, `senha` | 200 `{ token, expiraEm }` · 401 credenciais inválidas · 403 e-mail não confirmado · 429 muitas tentativas |
@@ -33,9 +33,10 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 
 ## Fluxos
 
-1. **Cadastro e primeiro acesso:** o cadastro envia um e-mail com o link
+1. **Cadastro e primeiro acesso:** o cadastro responde 202 e envia um e-mail com o link
    `{Front:Url}/confirmar-email?email=...&token=...`. A tela do front manda `email` e `token` para
    `POST /contas/confirmar-email`. Até confirmar, o login responde 403.
+   E-mail já cadastrado: a resposta é a mesma; o dono recebe a confirmação de novo (se faltar) ou um aviso de que já tem conta.
 2. **Recuperar senha:** `POST /contas/recuperar-senha` envia o link
    `{Front:Url}/redefinir-senha?email=...&token=...`. A tela do front pede a nova senha e chama
    `POST /contas/redefinir-senha`.
@@ -57,7 +58,7 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 
 - Enviado em `Authorization: Bearer <token>`.
 - Assinatura HS256 com a chave `Jwt:Chave` (32+ caracteres; user-secrets no PC, variável `Jwt__Chave` no servidor).
-- Validade de 24 horas (`Jwt:HorasDeValidade`); sem refresh token na v1: vencido, o app pede login de novo.
+- Validade de 1 hora (`Jwt:MinutosDeValidade`, 60). Renovação a cada uso: toda resposta 2xx a um pedido com token válido traz um token novo em `X-Token-Renovado` e a nova validade (ISO 8601) em `X-Token-Expira-Em`, cabeçalhos expostos no CORS; o front troca o token salvo. Quem fica 1 hora sem usar entra de novo.
 
 | Claim | Valor |
 |---|---|

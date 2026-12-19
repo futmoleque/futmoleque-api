@@ -10,7 +10,7 @@
         "tags": [
           "Contas"
         ],
-        "summary": "Pré-cadastro com e-mail e senha; envia o e-mail de confirmação do primeiro acesso.",
+        "summary": "Pré-cadastro com e-mail e senha. Responde 202 com e-mail novo ou já cadastrado (quem já tem conta recebe um aviso por e-mail).",
         "operationId": "Cadastrar",
         "requestBody": {
           "content": {
@@ -23,15 +23,8 @@
           "required": true
         },
         "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PerfilResposta"
-                }
-              }
-            }
+          "202": {
+            "description": "Accepted"
           },
           "400": {
             "description": "Bad Request",
@@ -39,16 +32,6 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }

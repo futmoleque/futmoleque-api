@@ -13,7 +13,7 @@ public class JwtOpcoes
     [Required] public string Emissor { get; set; } = "";
     [Required] public string Publico { get; set; } = "";
     [Required, MinLength(32)] public string Chave { get; set; } = "";
-    [Range(1, 720)] public int HorasDeValidade { get; set; } = 24;
+    [Range(5, 1440)] public int MinutosDeValidade { get; set; } = 60;
 
     public SymmetricSecurityKey ChaveDeAssinatura() => new(Encoding.UTF8.GetBytes(Chave));
 }

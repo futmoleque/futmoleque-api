@@ -39,6 +39,19 @@ public class EmailsDeConta(UserManager<Usuario> usuarios, IEnviadorDeEmail envia
         await EnviarAsync(usuario, "Crie uma nova senha no FutMoleque", conteudo, cancelamento);
     }
 
+    /// <summary>Alguém tentou criar conta com um e-mail que já tem conta confirmada.</summary>
+    public async Task EnviarAvisoDeContaExistenteAsync(Usuario usuario, CancellationToken cancelamento)
+    {
+        var conteudo = new ConteudoDoEmail(
+            Eyebrow: "Você já tem conta",
+            Titulo: "Seu lugar no time já está garantido",
+            Texto: $"{Saudacao(usuario)} Alguém pediu para criar uma conta no FutMoleque com este e-mail, mas ele já tem conta. É só entrar; se esqueceu a senha, use \"Esqueci a senha\" na tela de entrar.",
+            RotuloDoBotao: "Entrar no FutMoleque",
+            Link: $"{urlDoFront}/entrar",
+            Aviso: "Se não foi você, ignore este e-mail: nada mudou na sua conta.");
+        await EnviarAsync(usuario, "Você já tem conta no FutMoleque", conteudo, cancelamento);
+    }
+
     private static string Saudacao(Usuario usuario) => usuario.Apelido is null ? "Olá!" : $"Olá, {usuario.Apelido}!";
 
     private Task EnviarAsync(Usuario usuario, string assunto, ConteudoDoEmail conteudo, CancellationToken cancelamento) =>

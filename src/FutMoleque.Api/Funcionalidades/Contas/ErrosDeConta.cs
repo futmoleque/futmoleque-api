@@ -5,9 +5,6 @@ namespace FutMoleque.Api.Funcionalidades.Contas;
 /// <summary>Respostas de erro das rotas de contas, em português.</summary>
 public static class ErrosDeConta
 {
-    public static IResult EmailJaCadastrado() =>
-        TypedResults.Problem("Já existe uma conta com este e-mail.", statusCode: StatusCodes.Status409Conflict);
-
     public static IResult CredenciaisInvalidas() =>
         TypedResults.Problem("E-mail ou senha incorretos.", statusCode: StatusCodes.Status401Unauthorized);
 

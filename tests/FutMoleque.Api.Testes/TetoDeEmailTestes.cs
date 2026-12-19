@@ -44,6 +44,6 @@ public class TetoDeEmailTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaAp
         Assert.Equal(TratadorDeEmailIndisponivel.Mensagem, problema!.Detail);
 
         var depois = await cliente.PostAsJsonAsync("/contas/cadastro", cadastro, Cancelamento);
-        Assert.Equal(HttpStatusCode.Created, depois.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, depois.StatusCode);
     }
 }

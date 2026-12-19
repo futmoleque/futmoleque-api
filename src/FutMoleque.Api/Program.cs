@@ -38,6 +38,7 @@ app.UseStatusCodePages();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRenovacaoDoToken();
 app.UseRateLimiter();
 
 if (app.Environment.PublicaDocumentacao())

@@ -23,23 +23,92 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
 
         var resposta = await Cadastrar(email);
 
-        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
-        var perfil = await resposta.Content.ReadFromJsonAsync<PerfilResposta>(Cancelamento);
-        Assert.Equal(email, perfil!.Email);
+        Assert.Equal(HttpStatusCode.Accepted, resposta.StatusCode);
+        Assert.Empty(await resposta.Content.ReadAsStringAsync(Cancelamento));
         var enviado = fabrica.Emails.Para(email).Single();
         Assert.Contains("http://localhost:5173/confirmar-email?email=", enviado.Texto);
         Assert.Contains("href=\"http://localhost:5173/confirmar-email?email=", enviado.Html);
     }
 
     [Fact]
-    public async Task Cadastro_com_email_repetido_responde_409()
+    public async Task Cadastro_com_email_de_conta_confirmada_responde_igual_e_avisa_o_dono()
+    {
+        var email = await CriarContaConfirmada();
+        var antes = fabrica.Emails.Para(email).Count;
+
+        var resposta = await Cadastrar(email, "outrasenha9");
+
+        Assert.Equal(HttpStatusCode.Accepted, resposta.StatusCode);
+        Assert.Empty(await resposta.Content.ReadAsStringAsync(Cancelamento));
+        var aviso = fabrica.Emails.Para(email)[antes];
+        Assert.Equal("Você já tem conta no FutMoleque", aviso.Assunto);
+        Assert.Contains("http://localhost:5173/entrar", aviso.Texto);
+        Assert.Equal(HttpStatusCode.OK, (await Entrar(email, Senha)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cadastro_com_email_ainda_nao_confirmado_reenvia_a_confirmacao()
     {
         var email = NovoEmail();
         await Cadastrar(email);
 
         var resposta = await Cadastrar(email);
 
-        Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, resposta.StatusCode);
+        Assert.All(fabrica.Emails.Para(email), enviado => Assert.Contains("/confirmar-email?email=", enviado.Texto));
+        Assert.Equal(2, fabrica.Emails.Para(email).Count);
+    }
+
+    [Fact]
+    public async Task Cadastro_com_senha_fraca_responde_400_mesmo_com_email_ja_cadastrado()
+    {
+        var email = await CriarContaConfirmada();
+
+        var resposta = await Cadastrar(email, "curta1");
+
+        await AssertCampoInvalido(resposta, "senha");
+    }
+
+    [Fact]
+    public async Task Resposta_de_sucesso_com_token_traz_um_token_renovado_de_1_hora()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil", token), Cancelamento);
+
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var renovado = resposta.Headers.GetValues(RenovacaoDoToken.CabecalhoDoToken).Single();
+        Assert.NotEqual(token, renovado);
+        var expiraEm = DateTimeOffset.Parse(resposta.Headers.GetValues(RenovacaoDoToken.CabecalhoDaValidade).Single(), System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(expiraEm - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(59), TimeSpan.FromMinutes(61));
+
+        var comORenovado = await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil", renovado), Cancelamento);
+        Assert.Equal(HttpStatusCode.OK, comORenovado.StatusCode);
+    }
+
+    [Fact]
+    public async Task Sem_token_ou_com_erro_nao_renova()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var semToken = await cliente.GetAsync("/estados", Cancelamento);
+        var comErro = await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil/foto", token), Cancelamento);
+        var tokenInvalido = await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil", "token-falso"), Cancelamento);
+
+        Assert.False(semToken.Headers.Contains(RenovacaoDoToken.CabecalhoDoToken));
+        Assert.Equal(HttpStatusCode.NotFound, comErro.StatusCode);
+        Assert.False(comErro.Headers.Contains(RenovacaoDoToken.CabecalhoDoToken));
+        Assert.Equal(HttpStatusCode.Unauthorized, tokenInvalido.StatusCode);
+        Assert.False(tokenInvalido.Headers.Contains(RenovacaoDoToken.CabecalhoDoToken));
+    }
+
+    [Fact]
+    public async Task Login_devolve_token_de_1_hora()
+    {
+        var resposta = await Entrar(await CriarContaConfirmada(), Senha);
+
+        var login = (await resposta.Content.ReadFromJsonAsync<LoginResposta>(Cancelamento))!;
+        Assert.InRange(login.ExpiraEm - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(59), TimeSpan.FromMinutes(61));
     }
 
     [Theory]

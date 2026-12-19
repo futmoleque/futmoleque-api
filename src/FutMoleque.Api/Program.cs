@@ -20,6 +20,8 @@ builder.Services.AddAutenticacaoJwt(builder.Configuration);
 builder.Services.AddContas();
 builder.Services.AddEnvioDeEmail(builder.Configuration);
 builder.Services.AddCorsDoFront(builder.Configuration);
+builder.Services.AddLimiteDeTentativas(builder.Configuration);
+builder.Services.AddSegurancaDaApi();
 FrontEmDesenvolvimento.Registrar(builder);
 
 var app = builder.Build();
@@ -30,14 +32,19 @@ if (app.Environment.IsDevelopment())
     escopo.ServiceProvider.GetRequiredService<FutMolequeDb>().Database.Migrate();
 }
 
+app.UseSegurancaDaApi();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
-app.MapOpenApi();
-app.MapScalarApiReference();
+if (app.Environment.PublicaDocumentacao())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
 app.MapHealthChecks("/saude");
 app.MapContas();
 app.MapLocalidades();

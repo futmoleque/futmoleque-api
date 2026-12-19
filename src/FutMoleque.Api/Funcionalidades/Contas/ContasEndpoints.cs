@@ -1,3 +1,5 @@
+using FutMoleque.Api.Infra;
+
 namespace FutMoleque.Api.Funcionalidades.Contas;
 
 /// <summary>Contrato das rotas de contas. As respostas de cada rota ficam declaradas aqui.</summary>
@@ -13,20 +15,23 @@ public static class ContasEndpoints
             .Produces<PerfilResposta>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .ComLimiteDeTentativas();
 
         contas.MapPost("/confirmar-email", Cadastro.ConfirmarEmail)
             .WithName("ConfirmarEmail")
             .WithSummary("Confirma o e-mail com o token do link enviado no cadastro.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem();
+            .ProducesValidationProblem()
+            .ComLimiteDeTentativas();
 
         contas.MapPost("/reenviar-confirmacao", Cadastro.ReenviarConfirmacao)
             .WithName("ReenviarConfirmacao")
             .WithSummary("Reenvia o e-mail de confirmação. Responde 202 mesmo se o e-mail não existir.")
             .Produces(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .ComLimiteDeTentativas();
 
         contas.MapPost("/login", Login.Entrar)
             .WithName("Entrar")
@@ -35,20 +40,22 @@ public static class ContasEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+            .ComLimiteDeTentativas();
 
         contas.MapPost("/recuperar-senha", Senha.Recuperar)
             .WithName("RecuperarSenha")
             .WithSummary("Envia o e-mail com o link para trocar a senha. Responde 202 mesmo se o e-mail não existir.")
             .Produces(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .ComLimiteDeTentativas();
 
         contas.MapPost("/redefinir-senha", Senha.Redefinir)
             .WithName("RedefinirSenha")
             .WithSummary("Troca a senha com o token do link enviado por e-mail.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem();
+            .ProducesValidationProblem()
+            .ComLimiteDeTentativas();
 
         var perfil = contas.MapGroup("/perfil").RequireAuthorization();
 

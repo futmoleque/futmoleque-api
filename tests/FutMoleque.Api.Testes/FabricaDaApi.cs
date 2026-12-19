@@ -31,6 +31,8 @@ public class FabricaDaApi : WebApplicationFactory<Program>
         builder.UseEnvironment("Testes");
         builder.UseSetting("Jwt:Chave", ChaveJwtDeTeste);
         builder.UseSetting("ConnectionStrings:Banco", banco);
+        // Os testes chamam as rotas de contas muitas vezes do mesmo "IP"; o limite tem testes próprios.
+        builder.UseSetting("Seguranca:TentativasPorMinuto", "100000");
         builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IEnviadorDeEmail>(Emails)));
     }
 

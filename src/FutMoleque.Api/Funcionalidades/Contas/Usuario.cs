@@ -20,6 +20,7 @@ public class Usuario : IdentityUser<Guid>
     public int? Drible { get; set; }
     public int? Defesa { get; set; }
     public int? Fisico { get; set; }
+    public int? Folego { get; set; }
 
     /// <summary>Os 3 passos do cadastro completo: dados, posições e atributos.</summary>
     public bool CadastroCompleto => TemDados && PosicaoPrincipal is not null && TemAtributos;
@@ -61,6 +62,7 @@ public class Usuario : IdentityUser<Guid>
         Drible = atributos.Drible;
         Defesa = atributos.Defesa;
         Fisico = atributos.Fisico;
+        Folego = atributos.Folego;
     }
 
     /// <summary>Perfil para a resposta. Precisa da cidade carregada com o estado. Os dados vêm assim que houver nome.</summary>
@@ -70,5 +72,5 @@ public class Usuario : IdentityUser<Guid>
         CadastroCompleto,
         Nome is null ? null : new DadosDoJogador(Nome, Apelido, DataNascimento, Celular, Cidade?.Estado.Uf, CidadeId, Cidade?.Nome, PeDominante),
         PosicaoPrincipal is null ? null : new Posicoes(PosicaoPrincipal, PosicaoSecundaria),
-        TemAtributos ? new Atributos(Velocidade, Chute, Passe, Drible, Defesa, Fisico) : null);
+        TemAtributos ? new Atributos(Velocidade, Chute, Passe, Drible, Defesa, Fisico, Folego) : null);
 }

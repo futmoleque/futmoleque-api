@@ -62,7 +62,7 @@ public record Posicoes(
 }
 
 /// <summary>
-/// Passo 3 do cadastro (RN04): os 6 atributos da carta, de 0 a 5 cada, com soma de no máximo 15
+/// Passo 3 do cadastro (RN04): os 7 atributos da carta, de 0 a 5 cada, com soma de no máximo 15
 /// (15 passa, 16 é recusado). Editáveis a qualquer momento.
 /// </summary>
 public record Atributos(
@@ -71,12 +71,13 @@ public record Atributos(
     [property: Required(ErrorMessage = "Informe o passe."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Passe,
     [property: Required(ErrorMessage = "Informe o drible."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Drible,
     [property: Required(ErrorMessage = "Informe a defesa."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Defesa,
-    [property: Required(ErrorMessage = "Informe o físico."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Fisico) : IValidatableObject
+    [property: Required(ErrorMessage = "Informe o físico."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Fisico,
+    [property: Required(ErrorMessage = "Informe o fôlego."), Range(0, Atributos.ValorMaximo, ErrorMessage = "Cada atributo vai de 0 a 5.")] int? Folego) : IValidatableObject
 {
     public const int ValorMaximo = 5;
     public const int SomaMaxima = 15;
 
-    public int Soma => (Velocidade ?? 0) + (Chute ?? 0) + (Passe ?? 0) + (Drible ?? 0) + (Defesa ?? 0) + (Fisico ?? 0);
+    public int Soma => (Velocidade ?? 0) + (Chute ?? 0) + (Passe ?? 0) + (Drible ?? 0) + (Defesa ?? 0) + (Fisico ?? 0) + (Folego ?? 0);
 
     public IEnumerable<ValidationResult> Validate(ValidationContext contexto)
     {

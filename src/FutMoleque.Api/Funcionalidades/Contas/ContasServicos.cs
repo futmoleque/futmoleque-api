@@ -1,4 +1,5 @@
 using FutMoleque.Api.Infra.Banco;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 
 namespace FutMoleque.Api.Funcionalidades.Contas;
@@ -23,7 +24,8 @@ public static class ContasServicos
             .AddErrorDescriber<ErrosDoIdentityEmPortugues>()
             .AddDefaultTokenProviders();
         services.Configure<DataProtectionTokenProviderOptions>(opcoes => opcoes.TokenLifespan = TimeSpan.FromHours(24));
-        services.AddDataProtection();
+        // Chaves no banco: os links dos e-mails seguem valendo depois que o servidor dorme ou é publicado de novo.
+        services.AddDataProtection().PersistKeysToDbContext<FutMolequeDb>();
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<EmissorDeJwt>();

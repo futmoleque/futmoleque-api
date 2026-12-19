@@ -31,6 +31,7 @@ public class FabricaDaApi : WebApplicationFactory<Program>
         builder.UseEnvironment("Testes");
         builder.UseSetting("Jwt:Chave", ChaveJwtDeTeste);
         builder.UseSetting("ConnectionStrings:Banco", banco);
+        builder.UseSetting("Banco:MigrarAoSubir", "false");
         builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IEnviadorDeEmail>(Emails)));
     }
 

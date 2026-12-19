@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/TestResults/
+tests/
+.git/
+.github/
+docs/
+contrato/
+assets/
+scripts/

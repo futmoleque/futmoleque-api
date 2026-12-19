@@ -36,6 +36,7 @@ public static partial class NomesDoBanco
         ["ProviderDisplayName"] = "nome_provedor",
         ["Name"] = "nome",
         ["Value"] = "valor",
+        ["FriendlyName"] = "nome_amigavel", // chave_protecao_dados (Data Protection)
     };
 
     public static void Aplicar(ModelBuilder modelo)

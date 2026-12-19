@@ -1,0 +1,43 @@
+# Apaga TODOS os dados de produção (sem backup) e recria as tabelas vazias, com estados e cidades.
+# Roda só à mão (Actions > Zerar produção > Run workflow) e só se a confirmação for ZERAR.
+# No PC: gh workflow run zerar-producao.yml -R futmoleque/futmoleque-api -f confirmacao=ZERAR
+
+name: Zerar produção
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacao:
+        description: Digite ZERAR para apagar todos os dados de produção (não há backup)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: producao
+
+jobs:
+  zerar:
+    name: Zerar banco de produção
+    if: inputs.confirmacao == 'ZERAR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Apagar todas as tabelas
+        env:
+          BANCO: ${{ secrets.BANCO_PRODUCAO }}
+        run: psql "$BANCO" -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+      - name: Publicar a API de novo (ao subir, ela recria as tabelas pelas migrações)
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl -fsS -X POST "$HOOK" > /dev/null
+      - name: Esperar as tabelas voltarem
+        env:
+          API: ${{ vars.API_URL }}
+        run: |
+          sleep 60
+          for i in $(seq 1 40); do
+            if curl -fsS "$API/estados" > /dev/null; then echo "Produção zerada e no ar."; exit 0; fi
+            sleep 20
+          done
+          echo "A API não respondeu /estados em 15 min: confira o deploy no Render." && exit 1

@@ -18,7 +18,16 @@ dotnet user-secrets set "Jwt:Chave" "<frase longa e aleatória, 32+ caracteres>"
 dotnet user-secrets set "ConnectionStrings:Banco" "Host=localhost;Username=postgres;Password=<senha>;Database=futmoleque" --project src/FutMoleque.Api
 ```
 
-Em Development a API aplica as migrations ao iniciar. Os e-mails (confirmação e senha) vão para o log do console.
+Em Development a API aplica as migrations ao iniciar.
+
+**E-mails (confirmação e nova senha):** sem configuração, vão só para o log do console. Para enviar de verdade pelo [Brevo](https://www.brevo.com) (plano grátis de 300 por dia, sem domínio próprio), crie a conta, verifique o e-mail remetente em *Senders* e gere uma chave em *SMTP & API → API Keys*. Depois:
+
+```bash
+dotnet user-secrets set "Email:Remetente" "<e-mail verificado no Brevo>" --project src/FutMoleque.Api
+dotnet user-secrets set "Email:ChaveBrevo" "<chave xkeysib-...>" --project src/FutMoleque.Api
+```
+
+No servidor, as variáveis são `Email__Remetente` e `Email__ChaveBrevo`. Se o Brevo recusar um envio, o erro vai para o log e a pessoa pode pedir o reenvio.
 
 **API e front juntos (o jeito padrão):** com o clone `futmoleque-web` ao lado deste (e `npm install` nele), F5 no Visual Studio, `dotnet run --project src/FutMoleque.Api` ou `scripts\iniciar.ps1` sobem a API (http://localhost:5000) e o front (http://localhost:5173), que abre no navegador pelo F5. Em Development a API sobe o Vite junto (`Infra/FrontEmDesenvolvimento.cs`); se um cair, os dois param. Se o front já estiver rodando, a API usa esse. Para subir só a API: `Front:IniciarJunto=false`. O `npm run dev` no web também sobe os dois. O CORS libera só a origem `Front:Url`.
 

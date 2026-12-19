@@ -20,7 +20,7 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 | `POST /contas/redefinir-senha` | `email`, `token`, `novaSenha` (8+) | 204 · 400 token inválido ou senha fraca |
 | `GET /contas/perfil` | (Bearer) | 200 `{ id, email, cadastroCompleto, dados, posicoes, atributos }` · 401. `dados`: `nome`, `apelido`, `dataNascimento`, `celular`, `uf`, `cidadeId`, `cidade` (nome), `peDominante`; vem assim que houver nome, com o resto null até o passo 1 ser salvo (passo 1 salvo = `cidadeId` preenchido) |
 | `PUT /contas/perfil/dados` | passo 1: `nome`, `apelido` (opcional, 2 a 20; `null` sem apelido), `dataNascimento` (18+), `celular` (DDD + 9 dígitos, só números), `uf`, `cidadeId` (id do IBGE, da mesma UF), `peDominante` (direito, esquerdo, ambidestro) (Bearer) | 200 perfil · 400 (cidade de outra UF: erro em `cidadeId`) · 401 |
-| `PUT /contas/perfil/posicoes` | passo 2: `principal` (GOL, ZAG, LAT, VOL, MEI, ATA), `secundaria` (opcional, diferente da principal) (Bearer) | 200 perfil · 400 · 401 |
+| `PUT /contas/perfil/posicoes` | passo 2: `principal` (GOL, ZAG, ALA, VOL, MEI, ATA), `secundaria` (opcional, diferente da principal) (Bearer) | 200 perfil · 400 · 401 |
 | `PUT /contas/perfil/atributos` | passo 3: `velocidade`, `chute`, `passe`, `drible`, `defesa`, `fisico`, de 0 a 10 cada, soma de no máximo 10 (Bearer) | 200 perfil · 400 (soma acima de 10: erro em `soma`) · 401 |
 | `GET /estados` | | 200 `[{ uf, nome }]`, os 27 estados em ordem alfabética |
 | `GET /estados/{uf}/cidades` | | 200 `[{ id, nome }]`, as cidades da UF (id do IBGE) em ordem alfabética · 404 UF que não existe |

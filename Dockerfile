@@ -3,7 +3,7 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY global.json Directory.Build.props ./
 COPY src/FutMoleque.Api/FutMoleque.Api.csproj src/FutMoleque.Api/
-RUN dotnet restore src/FutMoleque.Api -r linux-x64
+RUN dotnet restore src/FutMoleque.Api -r linux-x64 -p:PublishReadyToRun=true
 COPY src/ src/
 # ReadyToRun: compila antes, para a API acordar mais rápido depois de dormir.
 RUN dotnet publish src/FutMoleque.Api -c Release -r linux-x64 --self-contained false --no-restore \

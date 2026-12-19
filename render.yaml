@@ -1,0 +1,32 @@
+# Blueprint do Render: a API no plano grátis. Criar pelo painel (New > Blueprint) apontando para este repositório.
+# Segredos (sync: false) são colados no painel na criação; nunca vão para o repositório.
+services:
+  - type: web
+    name: futmoleque-api
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /saude
+    # Publica a cada push na main, só depois que o CI do GitHub passar.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT
+        value: "8080"
+      - key: Front__Url
+        value: https://futmoleque.pages.dev
+      - key: Front__IniciarJunto
+        value: "false"
+      - key: Email__LimiteDiario
+        value: "200"
+      - key: Jwt__Chave
+        generateValue: true
+      - key: ConnectionStrings__Banco
+        sync: false
+      - key: Email__ChaveBrevo
+        sync: false
+      - key: Email__Remetente
+        sync: false

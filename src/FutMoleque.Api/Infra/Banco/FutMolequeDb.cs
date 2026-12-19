@@ -1,14 +1,17 @@
 using FutMoleque.Api.Funcionalidades.Contas;
 using FutMoleque.Api.Funcionalidades.Localidades;
 using FutMoleque.Api.Infra.Email;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace FutMoleque.Api.Infra.Banco;
 
-public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes) : IdentityUserContext<Usuario, Guid>(opcoes)
+public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
+    : IdentityUserContext<Usuario, Guid>(opcoes), IDataProtectionKeyContext
 {
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<EmailEnviado> EmailsEnviados => Set<EmailEnviado>();
     public DbSet<Estado> Estados => Set<Estado>();
     public DbSet<Cidade> Cidades => Set<Cidade>();
@@ -62,6 +65,8 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes) : IdentityUserC
             cidade.Property(c => c.Nome).HasMaxLength(60);
             cidade.HasOne(c => c.Estado).WithMany().HasForeignKey(c => c.EstadoId).OnDelete(DeleteBehavior.Restrict);
         });
+
+        modelo.Entity<DataProtectionKey>().ToTable("chave_protecao_dados");
 
         NomesDoBanco.Aplicar(modelo);
     }

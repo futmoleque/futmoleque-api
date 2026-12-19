@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219041110_AdicionaApelidoUnico";
+    public override string LastMigrationId => "20261219142913_AdicionaChavesDeProtecao";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -286,6 +286,29 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_email_enviado_enviado_em");
 
                 b.ToTable("email_enviado");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("FriendlyName")
+                    .HasColumnType("text")
+                    .HasColumnName("nome_amigavel");
+
+                b.Property<string>("Xml")
+                    .HasColumnType("text")
+                    .HasColumnName("xml");
+
+                b.HasKey("Id")
+                    .HasName("pk_chave_protecao_dados");
+
+                b.ToTable("chave_protecao_dados");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

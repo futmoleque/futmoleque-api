@@ -43,3 +43,14 @@ jobs:
         run: dotnet build --no-restore -c Release
       - name: Testes
         run: dotnet test --no-build -c Release
+
+  imagem-docker:
+    name: Imagem Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construir a imagem do Render
+        run: docker build -t futmoleque-api .
+      - name: Tamanho da imagem
+        run: docker image ls futmoleque-api --format '{{.Size}}'

@@ -325,6 +325,76 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
     }
 
+    [Fact]
+    public async Task Perfil_novo_vem_com_cartinha_bronze_sem_partidas_e_sem_foto()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil", token), Cancelamento);
+
+        Assert.Contains("\"cartinha\":{\"categoria\":\"bronze\",\"partidas\":0,\"fotoAtualizadaEm\":null}",
+            await resposta.Content.ReadAsStringAsync(Cancelamento));
+    }
+
+    [Fact]
+    public async Task Foto_enviada_volta_com_o_tipo_e_marca_a_cartinha()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var perfil = await LerPerfil(await cliente.SendAsync(ComFoto(token, WebpMinima), Cancelamento));
+        var foto = await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil/foto", token), Cancelamento);
+
+        Assert.NotNull(perfil.Cartinha.FotoAtualizadaEm);
+        Assert.Equal(HttpStatusCode.OK, foto.StatusCode);
+        Assert.Equal("image/webp", foto.Content.Headers.ContentType!.MediaType);
+        Assert.True(foto.Headers.CacheControl is { Private: true, NoCache: true });
+        Assert.Equal(WebpMinima, await foto.Content.ReadAsByteArrayAsync(Cancelamento));
+    }
+
+    [Theory]
+    [InlineData(false, 100)]
+    [InlineData(true, Foto.TamanhoMaximo + 1)]
+    public async Task Foto_que_nao_e_imagem_ou_acima_de_1_mb_responde_400(bool comAssinaturaJpeg, int tamanho)
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+        var bytes = new byte[tamanho];
+        if (comAssinaturaJpeg)
+            new byte[] { 0xFF, 0xD8, 0xFF }.CopyTo(bytes, 0);
+
+        var problema = await AssertCampoInvalido(await cliente.SendAsync(ComFoto(token, bytes), Cancelamento), "foto");
+
+        Assert.Equal(Foto.Erro, problema.Errors["foto"].Single());
+    }
+
+    [Fact]
+    public async Task Foto_sem_envio_responde_404()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Get, "/contas/perfil/foto", token), Cancelamento);
+
+        Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Foto_sem_token_responde_401()
+    {
+        var envio = await cliente.PutAsync("/contas/perfil/foto", Multipart(WebpMinima), Cancelamento);
+        var busca = await cliente.GetAsync("/contas/perfil/foto", Cancelamento);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, envio.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, busca.StatusCode);
+    }
+
+    /// <summary>Cabeçalho de um WebP: "RIFF", tamanho, "WEBP" e o início do bloco VP8.</summary>
+    private static readonly byte[] WebpMinima = [.. "RIFF"u8, 0x0C, 0, 0, 0, .. "WEBPVP8 "u8];
+
+    private static MultipartFormDataContent Multipart(byte[] bytes) =>
+        new() { { new ByteArrayContent(bytes), "foto", "foto.webp" } };
+
+    private static HttpRequestMessage ComFoto(string token, byte[] bytes) =>
+        new(HttpMethod.Put, "/contas/perfil/foto") { Headers = { Authorization = new AuthenticationHeaderValue("Bearer", token) }, Content = Multipart(bytes) };
+
     private static string NovoEmail() => $"jogador-{Guid.NewGuid():N}@teste.com";
 
     private Task<HttpResponseMessage> Post<T>(string rota, T corpo) => cliente.PostAsJsonAsync(rota, corpo, Cancelamento);

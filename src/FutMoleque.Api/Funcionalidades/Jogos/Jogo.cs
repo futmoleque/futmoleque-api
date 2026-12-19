@@ -108,6 +108,22 @@ public class Jogo : ICaracteristicasDoJogo
             ? Mensal.MembroDe(usuarioId)?.Papel == PapelNoMensal.Organizador
             : JogadorDe(usuarioId)?.Origem == OrigemNoJogo.Organizador;
 
+    /// <summary>
+    /// Organizador ou administrador. No jogo do mensal (e no avulso dele) valem os admins do mensal; no avulso solto,
+    /// quem criou e os jogadores escolhidos. Precisa dos membros carregados.
+    /// </summary>
+    public bool AdministradoPor(Guid usuarioId) =>
+        Mensal is not null
+            ? Mensal.AdministradoPor(usuarioId)
+            : JogadorDe(usuarioId) is { } jogador && (jogador.Origem == OrigemNoJogo.Organizador || jogador.Administrador);
+
+    /// <summary>Só no avulso solto: os escolhidos viram administradores e os outros deixam de ser (o organizador segue admin).</summary>
+    public void DefinirAdministradores(IReadOnlyCollection<Guid> escolhidos)
+    {
+        foreach (var jogador in Jogadores)
+            jogador.Administrador = jogador.Origem != OrigemNoJogo.Organizador && escolhidos.Contains(jogador.UsuarioId);
+    }
+
     public JogadorDoJogo? JogadorDe(Guid usuarioId) => Jogadores.FirstOrDefault(j => j.UsuarioId == usuarioId);
 
     /// <summary>Convida quem ainda não está no jogo (convidar de novo não duplica).</summary>
@@ -145,6 +161,32 @@ public class Jogo : ICaracteristicasDoJogo
         PreencherVagas();
     }
 
+    /// <summary>
+    /// Presença marcada por um admin. Antes do início vale a regra do Responder (lotado: espera); com o jogo rolando,
+    /// o Vou confirma sem limite de vagas (quem chegou está jogando).
+    /// </summary>
+    public void Ajustar(JogadorDoJogo jogador, RespostaDePresenca resposta, DateTimeOffset agora)
+    {
+        if (resposta != RespostaDePresenca.Vou || agora < Inicio)
+        {
+            Responder(jogador, resposta, agora);
+            return;
+        }
+        if (jogador.Confirmado)
+            return;
+
+        jogador.Resposta = RespostaDePresenca.Vou;
+        jogador.RespondidoEm = agora;
+        jogador.NaEspera = false;
+    }
+
+    /// <summary>Tira o jogador do jogo; se ele ocupava vaga, entra o primeiro da espera.</summary>
+    public void Remover(JogadorDoJogo jogador)
+    {
+        Jogadores.Remove(jogador);
+        PreencherVagas();
+    }
+
     /// <summary>Sobrou vaga (alguém saiu ou o número de vagas aumentou): entra o primeiro da espera.</summary>
     public void PreencherVagas()
     {
@@ -173,6 +215,8 @@ public class JogadorDoJogo
     public bool NaEspera { get; set; }
     public DateTimeOffset? RespondidoEm { get; set; }
     public DateTimeOffset ConvidadoEm { get; init; }
+    /// <summary>Só no avulso solto: escolhido como administrador (o organizador já é, sem precisar disto).</summary>
+    public bool Administrador { get; set; }
 
     public bool Confirmado => Resposta == RespostaDePresenca.Vou && !NaEspera;
 }

@@ -127,6 +127,21 @@ public class Mensal : ICaracteristicasDoJogo
     public bool TemJogoEm(MensalHorario horario, DateOnly data) => data >= DataInicio && (int)data.DayOfWeek == (int)horario.DiaSemanaId;
 
     public Membro? MembroDe(Guid usuarioId) => Membros.FirstOrDefault(m => m.UsuarioId == usuarioId);
+
+    /// <summary>Organizador ou administrador: manda no mensal e em todos os jogos dele (inclusive os avulsos do mensal).</summary>
+    public bool AdministradoPor(Guid usuarioId) => MembroDe(usuarioId)?.Administra == true;
+
+    /// <summary>Os escolhidos viram administradores e os outros mensalistas. O organizador segue organizador.</summary>
+    public void DefinirAdministradores(IReadOnlyCollection<Guid> escolhidos)
+    {
+        foreach (var membro in Membros.Where(m => m.Papel != PapelNoMensal.Organizador))
+            membro.Papel = escolhidos.Contains(membro.UsuarioId) ? PapelNoMensal.Administrador : PapelNoMensal.Mensalista;
+    }
+
+    /// <summary>Organizador, administradores e depois os mensalistas, cada grupo por nome. Precisa dos usuários carregados.</summary>
+    public IEnumerable<Membro> MembrosEmOrdem => Membros
+        .OrderBy(m => m.Papel switch { PapelNoMensal.Organizador => 0, PapelNoMensal.Administrador => 1, _ => 2 })
+        .ThenBy(m => m.Usuario.NomeDeExibicao, StringComparer.CurrentCultureIgnoreCase);
 }
 
 /// <summary>Um jogo da semana do mensal: o dia da semana e o horário de início.</summary>
@@ -156,14 +171,17 @@ public class DiaSemana
     ];
 }
 
-/// <summary>Quem está no mensal: o organizador (que também joga) e os mensalistas.</summary>
+/// <summary>Quem está no mensal: o organizador (que também joga), os administradores e os mensalistas.</summary>
 public class Membro
 {
     public Guid MensalId { get; init; }
     public Guid UsuarioId { get; init; }
     public Usuario Usuario { get; init; } = null!;
-    public PapelNoMensal Papel { get; init; }
+    public PapelNoMensal Papel { get; set; }
     public DateTimeOffset EntrouEm { get; init; }
 
+    public bool Administra => Papel != PapelNoMensal.Mensalista;
+
+    /// <summary>No jogo, o administrador do mensal é mensalista (na frente do convidado na espera, como os outros).</summary>
     public OrigemNoJogo OrigemNoJogo => Papel == PapelNoMensal.Organizador ? OrigemNoJogo.Organizador : OrigemNoJogo.Mensalista;
 }

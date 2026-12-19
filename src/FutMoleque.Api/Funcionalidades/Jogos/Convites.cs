@@ -16,8 +16,8 @@ public static class Convites
         var eu = Logado.Id(logado);
         if (await Mensais.BuscarAsync(db, id, eu, cancelamento) is not { } mensal)
             return TypedResults.NotFound();
-        if (mensal.MembroDe(eu)!.Papel != PapelNoMensal.Organizador)
-            return Problemas.SoOrganizador();
+        if (!mensal.AdministradoPor(eu))
+            return Problemas.SoAdmin();
 
         mensal.CodigoConvite = await CodigosDeConvite.NovoAsync(db, cancelamento);
         await db.SaveChangesAsync(cancelamento);
@@ -29,8 +29,8 @@ public static class Convites
         var eu = Logado.Id(logado);
         if (await RotasDoJogo.BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
             return TypedResults.NotFound();
-        if (!jogo.OrganizadoPor(eu))
-            return Problemas.SoOrganizador();
+        if (!jogo.AdministradoPor(eu))
+            return Problemas.SoAdmin();
         if (jogo.MensalId is not null)
             return Problemas.Conflito("O jogo do mensal usa o convite do mensal.");
 
@@ -99,7 +99,7 @@ public static class Convites
     }
 
     /// <summary>Vira mensalista e convidado dos jogos do mensal que ainda não começaram.</summary>
-    private static async Task EntrarNoMensalAsync(FutMolequeDb db, Mensal mensal, Guid usuarioId, DateTimeOffset agora, CancellationToken cancelamento)
+    internal static async Task EntrarNoMensalAsync(FutMolequeDb db, Mensal mensal, Guid usuarioId, DateTimeOffset agora, CancellationToken cancelamento)
     {
         var membro = new Membro { MensalId = mensal.Id, UsuarioId = usuarioId, Papel = PapelNoMensal.Mensalista, EntrouEm = agora };
         mensal.Membros.Add(membro);

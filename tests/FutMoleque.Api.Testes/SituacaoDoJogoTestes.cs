@@ -1,9 +1,7 @@
 using System.Net;
-using FutMoleque.Api.Funcionalidades.Contas;
 using FutMoleque.Api.Funcionalidades.Jogos;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -119,12 +117,5 @@ public class SituacaoDoJogoTestes(FabricaComRelogio fabrica) : TestesDeJogos(fab
     {
         relogio.Agora = instante;
         return await TokenNovo(jogador);
-    }
-
-    private async Task<JogadorDeTeste> TokenNovo(JogadorDeTeste jogador)
-    {
-        using var escopo = Fabrica.Services.CreateScope();
-        var usuario = await escopo.ServiceProvider.GetRequiredService<UserManager<Usuario>>().FindByIdAsync(jogador.Id.ToString());
-        return jogador with { Token = escopo.ServiceProvider.GetRequiredService<EmissorDeJwt>().Emitir(usuario!).Token };
     }
 }

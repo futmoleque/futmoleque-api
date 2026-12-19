@@ -4,7 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FutMoleque.Api.Funcionalidades.Jogos;
 
-/// <summary>Presença (Issue #44): Vou / Não vou até o início; o organizador ajusta a de qualquer convidado.</summary>
+/// <summary>
+/// Presença (Issues #44 e #56): o jogador responde Vou / Não vou até o início; um admin ajusta a de qualquer jogador até o
+/// fim do jogo (com o jogo rolando, o Vou confirma sem limite de vagas).
+/// </summary>
 public static class Presencas
 {
     public static async Task<IResult> Responder(
@@ -19,8 +22,11 @@ public static class Presencas
             return Problemas.Conflito("O jogo foi cancelado.");
         if (agora >= jogo.Inicio)
             return Problemas.Conflito("O jogo já começou: a presença fecha no início.");
+        if (JogadorOuMensalista(jogo, eu, agora) is not { } jogador)
+            return TypedResults.NotFound();
 
-        return await SalvarAsync(db, jogo, eu, eu, corpo.Resposta!.Value, agora, cancelamento);
+        jogo.Responder(jogador, corpo.Resposta!.Value, agora);
+        return await SalvarAsync(db, jogo, jogador, eu, agora, cancelamento);
     }
 
     public static async Task<IResult> Ajustar(
@@ -29,24 +35,29 @@ public static class Presencas
         var eu = Logado.Id(logado);
         if (await RotasDoJogo.BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
             return TypedResults.NotFound();
-        if (!jogo.OrganizadoPor(eu))
-            return Problemas.SoOrganizador();
-        if (jogo.Cancelado)
-            return Problemas.Conflito("O jogo foi cancelado.");
+        if (!jogo.AdministradoPor(eu))
+            return Problemas.SoAdmin();
+        var agora = relogio.GetUtcNow();
+        if (Problemas.ListaFechada(jogo, agora) is { } fechada)
+            return fechada;
+        if (JogadorOuMensalista(jogo, usuarioId, agora) is not { } jogador)
+            return TypedResults.NotFound();
 
-        return await SalvarAsync(db, jogo, eu, usuarioId, corpo.Resposta!.Value, relogio.GetUtcNow(), cancelamento);
+        jogo.Ajustar(jogador, corpo.Resposta!.Value, agora);
+        return await SalvarAsync(db, jogo, jogador, eu, agora, cancelamento);
     }
 
-    /// <summary>Quem é do mensal e ainda não está no jogo (entrou depois de ele ser criado) passa a estar ao responder.</summary>
-    private static async Task<IResult> SalvarAsync(
-        FutMolequeDb db, Jogo jogo, Guid eu, Guid usuarioId, RespostaDePresenca resposta, DateTimeOffset agora, CancellationToken cancelamento)
+    /// <summary>O jogador do jogo; quem é do mensal e ainda não está no jogo (entrou depois de ele ser criado) passa a estar.</summary>
+    private static JogadorDoJogo? JogadorOuMensalista(Jogo jogo, Guid usuarioId, DateTimeOffset agora)
     {
         if (jogo.JogadorDe(usuarioId) is null && jogo.Mensal?.MembroDe(usuarioId) is { } membro)
             jogo.Convidar(usuarioId, membro.OrigemNoJogo, agora);
-        if (jogo.JogadorDe(usuarioId) is not { } jogador)
-            return TypedResults.NotFound();
+        return jogo.JogadorDe(usuarioId);
+    }
 
-        jogo.Responder(jogador, resposta, agora);
+    private static async Task<IResult> SalvarAsync(
+        FutMolequeDb db, Jogo jogo, JogadorDoJogo jogador, Guid eu, DateTimeOffset agora, CancellationToken cancelamento)
+    {
         await db.SaveChangesAsync(cancelamento);
         await db.Entry(jogador).Reference(j => j.Usuario).LoadAsync(cancelamento);
         return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));

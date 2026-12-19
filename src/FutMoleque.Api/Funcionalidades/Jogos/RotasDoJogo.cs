@@ -22,8 +22,8 @@ public static class RotasDoJogo
         {
             if (await Mensais.BuscarAsync(db, mensalId, usuario.Id, cancelamento) is not { } mensal)
                 return TypedResults.NotFound();
-            if (mensal.MembroDe(usuario.Id)!.Papel != PapelNoMensal.Organizador)
-                return Problemas.SoOrganizador();
+            if (!mensal.AdministradoPor(usuario.Id))
+                return Problemas.SoAdmin();
 
             jogo = Jogo.AvulsoDoMensal(mensal, corpo.Jogo, agora);
             if (await ConflitosDeHorario.ExisteAsync(db, mensal, jogo.Intervalo, jogo.Id, cancelamento))
@@ -52,8 +52,8 @@ public static class RotasDoJogo
         var eu = Logado.Id(logado);
         if (await BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
             return TypedResults.NotFound();
-        if (!jogo.OrganizadoPor(eu))
-            return Problemas.SoOrganizador();
+        if (!jogo.AdministradoPor(eu))
+            return Problemas.SoAdmin();
         var agora = relogio.GetUtcNow();
         if (jogo.SituacaoEm(agora) != SituacaoDoJogo.Agendado)
             return Problemas.Conflito("Só jogo agendado (que ainda não começou) pode ser editado.");
@@ -70,8 +70,8 @@ public static class RotasDoJogo
         var eu = Logado.Id(logado);
         if (await BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
             return TypedResults.NotFound();
-        if (!jogo.OrganizadoPor(eu))
-            return Problemas.SoOrganizador();
+        if (!jogo.AdministradoPor(eu))
+            return Problemas.SoAdmin();
         if (jogo.Cancelado)
             return Problemas.Conflito("O jogo já foi cancelado.");
         if (relogio.GetUtcNow() >= jogo.Inicio)

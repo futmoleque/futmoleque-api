@@ -64,8 +64,8 @@ public static class Mensais
         var eu = Logado.Id(logado);
         if (await BuscarAsync(db, id, eu, cancelamento) is not { } mensal)
             return TypedResults.NotFound();
-        if (mensal.MembroDe(eu)!.Papel != PapelNoMensal.Organizador)
-            return Problemas.SoOrganizador();
+        if (!mensal.AdministradoPor(eu))
+            return Problemas.SoAdmin();
 
         var agora = relogio.GetUtcNow();
         mensal.Salvar(corpo);
@@ -78,12 +78,7 @@ public static class Mensais
         if (await BuscarAsync(db, id, Logado.Id(logado), cancelamento) is not { } mensal)
             return TypedResults.NotFound();
 
-        var membros = mensal.Membros
-            .OrderBy(m => m.Papel)
-            .ThenBy(m => m.Usuario.NomeDeExibicao, StringComparer.CurrentCultureIgnoreCase)
-            .Select(RespostasDeJogos.Membro)
-            .ToArray();
-        return TypedResults.Ok(membros);
+        return TypedResults.Ok(RespostasDeJogos.Membros(mensal));
     }
 
     /// <summary>O mensal com os membros, só se quem pede for um deles.</summary>

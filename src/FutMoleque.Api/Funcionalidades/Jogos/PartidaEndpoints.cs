@@ -2,14 +2,15 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
 /// Contrato da partida (Issue #55): busca de jogadores, administradores, adicionar e remover jogador, súmula, avaliação
-/// e ranking. Implementadas nas Issues #56 (admins), #57 (súmula) e #58 (avaliação e ranking); até lá respondem 501.
+/// e ranking. Busca e admins na Issue #56 (regra em BuscaDeJogadores e Administradores); súmula (#57) e avaliação e
+/// ranking (#58) respondem 501 até lá.
 /// Admin = organizador ou administrador. Quem não é do mensal ou do jogo recebe 404, para não revelar que ele existe.
 /// </summary>
 public static class PartidaEndpoints
 {
     public static IEndpointRouteBuilder MapPartida(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/jogadores", (string? busca) => NaoImplementado())
+        app.MapGet("/jogadores", BuscaDeJogadores.Buscar)
             .RequireAuthorization()
             .WithTags("Jogadores")
             .WithName("BuscarJogadores")
@@ -25,7 +26,7 @@ public static class PartidaEndpoints
 
     private static void MapAdministracaoDoMensal(RouteGroupBuilder mensais)
     {
-        mensais.MapPut("/{id:guid}/administradores", (Guid id, AdministradoresRequisicao corpo) => NaoImplementado())
+        mensais.MapPut("/{id:guid}/administradores", Administradores.DefinirDoMensal)
             .WithName("DefinirAdministradoresDoMensal")
             .WithSummary("Só admin. Substitui os administradores (mensalistas); o organizador segue admin. Vale para todos os jogos do mensal.")
             .Produces<MembroDoMensal[]>()
@@ -34,7 +35,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        mensais.MapPost("/{id:guid}/membros", (Guid id, JogadorRequisicao corpo) => NaoImplementado())
+        mensais.MapPost("/{id:guid}/membros", Administradores.AdicionarAoMensal)
             .WithName("AdicionarMensalista")
             .WithSummary("Só admin. Adiciona como mensalista (entra nos jogos que ainda não começaram). Já membro: nada muda.")
             .Produces<MembroDoMensal[]>()
@@ -43,7 +44,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        mensais.MapDelete("/{id:guid}/membros/{usuarioId:guid}", (Guid id, Guid usuarioId) => NaoImplementado())
+        mensais.MapDelete("/{id:guid}/membros/{usuarioId:guid}", Administradores.RemoverDoMensal)
             .WithName("RemoverMensalista")
             .WithSummary("Só admin. Tira do mensal e dos jogos que ainda não começaram. 409 para o organizador.")
             .Produces(StatusCodes.Status204NoContent)
@@ -55,7 +56,7 @@ public static class PartidaEndpoints
 
     private static void MapAdministracaoDoJogo(RouteGroupBuilder jogos)
     {
-        jogos.MapPut("/{id:guid}/administradores", (Guid id, AdministradoresRequisicao corpo) => NaoImplementado())
+        jogos.MapPut("/{id:guid}/administradores", Administradores.DefinirDoJogo)
             .WithName("DefinirAdministradoresDoJogo")
             .WithSummary("Só admin de avulso solto. Substitui os administradores (jogadores do avulso). 409 em jogo de mensal (use o do mensal).")
             .Produces<JogoResposta>()
@@ -65,7 +66,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPost("/{id:guid}/jogadores", (Guid id, JogadorRequisicao corpo) => NaoImplementado())
+        jogos.MapPost("/{id:guid}/jogadores", Administradores.AdicionarAoJogo)
             .WithName("AdicionarJogador")
             .WithSummary("Só admin. Antes do início entra confirmado (lotado: na espera); durante o jogo entra confirmado sem limite. 409 cancelado ou já terminou.")
             .Produces<JogoResposta>()
@@ -75,7 +76,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapDelete("/{id:guid}/jogadores/{usuarioId:guid}", (Guid id, Guid usuarioId) => NaoImplementado())
+        jogos.MapDelete("/{id:guid}/jogadores/{usuarioId:guid}", Administradores.RemoverDoJogo)
             .WithName("RemoverJogador")
             .WithSummary("Só admin, até o fim do jogo. 409 para o organizador, jogo cancelado ou que já terminou.")
             .Produces(StatusCodes.Status204NoContent)
@@ -158,5 +159,5 @@ public static class PartidaEndpoints
     }
 
     private static IResult NaoImplementado() =>
-        TypedResults.Problem(statusCode: StatusCodes.Status501NotImplemented, title: "Rota ainda não implementada (Issues #56 a #58).");
+        TypedResults.Problem(statusCode: StatusCodes.Status501NotImplemented, title: "Rota ainda não implementada (Issues #57 e #58).");
 }

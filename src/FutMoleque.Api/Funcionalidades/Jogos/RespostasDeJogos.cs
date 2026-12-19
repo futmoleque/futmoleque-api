@@ -5,13 +5,13 @@ public static class RespostasDeJogos
 {
     public static MensalResposta Mensal(Mensal mensal, Guid eu, Jogo? proximo, IEnumerable<Jogo> ultimos, DateTimeOffset agora)
     {
-        var souOrganizador = mensal.MembroDe(eu)?.Papel == PapelNoMensal.Organizador;
+        var souAdministrador = mensal.AdministradoPor(eu);
         var hoje = Agenda.DataNoFuso(agora, mensal.FusoHorario);
         return new MensalResposta(
             mensal.Id, mensal.Nome, mensal.Local, mensal.DataInicio > hoje ? mensal.DataInicio : hoje, mensal.DuracaoMinutos,
             mensal.JogadoresPorLado, mensal.Piso, mensal.Vagas, mensal.PrecoAvulso, mensal.PrecoMensal, mensal.Intensidade,
-            Horarios(mensal), mensal.Fuso, Organizador(mensal), mensal.MembroDe(eu)!.Papel, souOrganizador, mensal.Membros.Count,
-            souOrganizador ? mensal.CodigoConvite : null,
+            Horarios(mensal), mensal.Fuso, Organizador(mensal), mensal.MembroDe(eu)!.Papel, souAdministrador, mensal.Membros.Count,
+            souAdministrador ? mensal.CodigoConvite : null,
             proximo is null ? null : Resumo(proximo, eu, agora), [.. ultimos.Select(j => Resumo(j, eu, agora))]);
     }
 
@@ -39,14 +39,14 @@ public static class RespostasDeJogos
             : new AvaliacaoDoJogo(FaseDaAvaliacao.Publicada, terminaEm, terminaEm);
     }
 
-    /// <summary>Página do jogo. O código do convite só vai para o organizador de um avulso solto.</summary>
+    /// <summary>Página do jogo. O código do convite só vai para os admins de um avulso solto.</summary>
     public static JogoResposta Jogo(Jogo jogo, Guid eu, DateTimeOffset agora)
     {
-        var souOrganizador = jogo.OrganizadoPor(eu);
+        var souAdministrador = jogo.AdministradoPor(eu);
         return new JogoResposta(
             jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, Dados(jogo), jogo.InicioNoFuso, jogo.FimNoFuso, jogo.SituacaoEm(agora),
-            souOrganizador, souOrganizador, EncerradoEm: null, Avaliacao(jogo, agora),
-            souOrganizador && jogo.MensalId is null ? jogo.CodigoConvite : null, MinhaPresenca(jogo, eu),
+            jogo.OrganizadoPor(eu), souAdministrador, EncerradoEm: null, Avaliacao(jogo, agora),
+            souAdministrador && jogo.MensalId is null ? jogo.CodigoConvite : null, MinhaPresenca(jogo, eu),
             [.. jogo.Jogadores
                 .OrderBy(OrdemNaLista)
                 .ThenBy(j => jogo.PosicaoNaEspera(j) ?? 0)
@@ -66,7 +66,7 @@ public static class RespostasDeJogos
 
     private static JogadorNoJogo Jogador(Jogo jogo, JogadorDoJogo jogador) =>
         new(jogador.UsuarioId, jogador.Usuario.NomeDeExibicao, jogador.Usuario.PosicaoPrincipal, jogador.Origem, jogador.Resposta,
-            jogo.PosicaoNaEspera(jogador), jogo.OrganizadoPor(jogador.UsuarioId));
+            jogo.PosicaoNaEspera(jogador), jogo.AdministradoPor(jogador.UsuarioId));
 
     /// <summary>Confirmados (por ordem de resposta), a espera (pela posição), quem ainda não respondeu e por último quem não vai.</summary>
     private static int OrdemNaLista(JogadorDoJogo jogador) => jogador switch
@@ -79,6 +79,9 @@ public static class RespostasDeJogos
 
     public static MinhaPresenca? MinhaPresenca(Jogo jogo, Guid eu) =>
         jogo.JogadorDe(eu) is { } jogador ? new MinhaPresenca(jogador.Resposta, jogo.PosicaoNaEspera(jogador)) : null;
+
+    /// <summary>Organizador, administradores e depois os mensalistas, cada grupo por nome. Precisa dos usuários carregados.</summary>
+    public static MembroDoMensal[] Membros(Mensal mensal) => [.. mensal.MembrosEmOrdem.Select(Membro)];
 
     public static MembroDoMensal Membro(Membro membro) =>
         new(membro.UsuarioId, membro.Usuario.NomeDeExibicao, membro.Usuario.PosicaoPrincipal, membro.Papel);

@@ -5,6 +5,7 @@ using FutMoleque.Api.Funcionalidades.Contas;
 using FutMoleque.Api.Funcionalidades.Jogos;
 using FutMoleque.Api.Infra.Banco;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FutMoleque.Api.Testes;
@@ -53,6 +54,31 @@ public abstract class TestesDeJogos(FabricaDaApi fabrica) : IClassFixture<Fabric
         Assert.True(criado.Succeeded);
         var token = escopo.ServiceProvider.GetRequiredService<EmissorDeJwt>().Emitir(usuario).Token;
         return new JogadorDeTeste(usuario.Id, apelido, token);
+    }
+
+    /// <summary>Jogador com os 4 passos do cadastro: o único que a busca acha e que um admin pode adicionar.</summary>
+    protected async Task<JogadorDeTeste> NovoJogadorCompleto(string nome = "Jogador Completo", string? apelido = null)
+    {
+        using var escopo = Fabrica.Services.CreateScope();
+        var cidade = await escopo.ServiceProvider.GetRequiredService<FutMolequeDb>().Cidades.FirstAsync(Cancelamento);
+        var email = $"jogador-{Guid.NewGuid():N}@teste.com";
+        apelido ??= $"Craque_{Guid.NewGuid():N}"[..14];
+        var usuario = new Usuario { UserName = email, Email = email, EmailConfirmed = true, PeDominante = PeDominante.Direito };
+        usuario.Salvar(new DadosPessoais(nome, apelido, new DateOnly(1995, 5, 20), "11987654321", "SP", cidade.Id), cidade);
+        usuario.Salvar(new Posicoes(Posicao.ZAG, null));
+        usuario.Salvar(new Atributos(3, 2, 2, 2, 2, 2, 2));
+        var criado = await escopo.ServiceProvider.GetRequiredService<UserManager<Usuario>>().CreateAsync(usuario);
+        Assert.True(criado.Succeeded);
+        var token = escopo.ServiceProvider.GetRequiredService<EmissorDeJwt>().Emitir(usuario).Token;
+        return new JogadorDeTeste(usuario.Id, apelido, token);
+    }
+
+    /// <summary>Um token emitido agora (pelo relógio da API, que pode ser o falso).</summary>
+    protected async Task<JogadorDeTeste> TokenNovo(JogadorDeTeste jogador)
+    {
+        using var escopo = Fabrica.Services.CreateScope();
+        var usuario = await escopo.ServiceProvider.GetRequiredService<UserManager<Usuario>>().FindByIdAsync(jogador.Id.ToString());
+        return jogador with { Token = escopo.ServiceProvider.GetRequiredService<EmissorDeJwt>().Emitir(usuario!).Token };
     }
 
     protected Task<HttpResponseMessage> Enviar(HttpMethod metodo, string rota, JogadorDeTeste jogador, object? corpo = null)

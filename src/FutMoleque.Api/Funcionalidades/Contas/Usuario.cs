@@ -7,6 +7,8 @@ public class Usuario : IdentityUser<Guid>
 {
     public string? Nome { get; set; }
     public string? Apelido { get; set; }
+    /// <summary>Apelido em maiúsculas e sem espaços nas pontas, com índice único: dois jogadores não têm o mesmo apelido.</summary>
+    public string? ApelidoNormalizado { get; private set; }
     public DateOnly? DataNascimento { get; set; }
     public string? Celular { get; set; }
     public int? CidadeId { get; set; }
@@ -47,11 +49,15 @@ public class Usuario : IdentityUser<Guid>
     {
         Nome = dados.Nome.Trim();
         Apelido = string.IsNullOrWhiteSpace(dados.Apelido) ? null : dados.Apelido.Trim();
+        ApelidoNormalizado = NormalizarApelido(dados.Apelido);
         DataNascimento = dados.DataNascimento;
         Celular = dados.Celular;
         CidadeId = cidade.Id;
         Cidade = cidade;
     }
+
+    /// <summary>"Zé Moleque " e "zé moleque" são o mesmo apelido.</summary>
+    public static string? NormalizarApelido(string? apelido) => string.IsNullOrWhiteSpace(apelido) ? null : apelido.Trim().ToUpperInvariant();
 
     public void Salvar(PeDoJogador pe) => PeDominante = pe.PeDominante;
 

@@ -35,7 +35,8 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   ajustar presença (`PUT /jogos/{id}/jogadores/{usuarioId}/presenca`, agora até o **fim** do jogo).
 - `GET /mensais/{id}/membros`: organizador, administradores e depois os mensalistas.
 - `GET /jogos/proximos`: além das agendadas e em andamento, os jogos que eu joguei com a avaliação **aberta**
-  (para o cartão "Avalie até ...").
+  (para o cartão "Avalie até ...") e, por último, os que eu joguei com o ranking **publicado** há menos de 24 h (para o
+  cartão "Ver resultados").
 
 ## Campos novos nas respostas
 
@@ -107,8 +108,15 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 - **Encerrar avaliação:** só admin (403), só na fase `aberta` (409 antes do fim, cancelado, já encerrada ou publicada).
   Grava `avaliacaoEncerradaEm`; ninguém mais manda notas, os admins seguem lançando estatísticas até a publicação.
   Devolve a `AvaliacaoResposta` de quem encerrou.
-- `/jogos/proximos` traz também o jogo que eu joguei (participante) com a avaliação `aberta`, com `jaAvaliei`; ele some
-  quando a avaliação fecha (prazo, encerrada ou publicada). A lista segue por início.
+- `/jogos/proximos` traz também o jogo que eu joguei (participante: confirmado, fora da espera e não removido):
+  - com a avaliação `aberta`, com `jaAvaliei` (cartão "Avalie até ..."); sai quando a avaliação fecha. Encerrada por
+    admin e ainda não publicada, ele não aparece;
+  - com a avaliação `publicada` há menos de 24 h (cartão "Ver resultados"). Conta de `avaliacao.publicadaEm`: a hora
+    em que um admin publicou ou, se saiu sozinho, o fim efetivo + 24 h. Exemplo: sem admin, ele aparece de fim + 24 h a
+    fim + 48 h.
+
+  Ordem: primeiro as agendadas, em andamento e com avaliação aberta, por início; depois as publicadas, por início.
+  O formato da resposta não muda (`JogoResumo`).
 - **Sigilo:** nenhuma rota devolve nota dada por outro, nem para admin. As notas dos outros só são lidas sem as estrelas
   (quem deu nota a quem, para saber quem avaliou) ou somadas por jogador (soma e quantidade) para o resultado. A média só
   aparece no resultado, depois de publicado.

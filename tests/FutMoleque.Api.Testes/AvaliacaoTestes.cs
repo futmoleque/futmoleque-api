@@ -220,14 +220,61 @@ public class AvaliacaoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
     }
 
     [Fact]
-    public async Task Avaliacao_aberta_some_das_proximas_peladas_no_prazo()
+    public async Task Ranking_que_saiu_sozinho_fica_nas_proximas_peladas_por_24_h()
     {
         var (jogo, confirmados) = await AvulsoComConfirmados(2);
         var jogador = (await Andar(jogo.Fim.AddHours(24).AddMinutes(-1), confirmados[1]))[0];
-        Assert.NotNull(await Cartao(jogador));
+        Assert.Equal(FaseDaAvaliacao.Aberta, (await Cartao(jogador))!.Avaliacao.Fase);
 
         jogador = (await Andar(jogo.Fim.AddHours(24), jogador))[0];
+        var cartao = await Cartao(jogador);
+        Assert.Equal((FaseDaAvaliacao.Publicada, jogo.Fim.AddHours(24)), (cartao!.Avaliacao.Fase, cartao.Avaliacao.PublicadaEm!.Value));
+
+        jogador = (await Andar(jogo.Fim.AddHours(48).AddMinutes(-1), jogador))[0];
+        Assert.NotNull(await Cartao(jogador));
+        jogador = (await Andar(jogo.Fim.AddHours(48), jogador))[0];
         Assert.Null(await Cartao(jogador));
+    }
+
+    [Fact]
+    public async Task Ranking_publicado_por_admin_fica_nas_proximas_peladas_por_24_h_so_para_quem_jogou()
+    {
+        var (jogo, confirmados) = await AvulsoComConfirmados(3);
+        var naoVai = await Convidado(jogo, RespostaDePresenca.NaoVou);
+        var tirado = confirmados[2];
+        Assert.Equal(HttpStatusCode.NoContent, await Status(HttpMethod.Delete, $"/jogos/{jogo.Id}/jogadores/{tirado.Id}", confirmados[0]));
+
+        var tokens = await Andar(jogo.Fim.AddHours(2), confirmados[0], confirmados[1], naoVai, tirado);
+        var (organizador, jogador) = (tokens[0], tokens[1]);
+        await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", organizador);
+        var publicadoEm = Relogio.Agora;
+
+        var cartao = await Cartao(jogador);
+        Assert.Equal(FaseDaAvaliacao.Publicada, cartao!.Avaliacao.Fase);
+        Assert.Equal(publicadoEm, cartao.Avaliacao.PublicadaEm!.Value);
+        Assert.NotNull(await Cartao(organizador));
+        Assert.Null(await Cartao(tokens[2]));
+        Assert.Null(await Cartao(tokens[3]));
+
+        jogador = (await Andar(publicadoEm.AddHours(24).AddMinutes(-1), jogador))[0];
+        Assert.NotNull(await Cartao(jogador));
+        jogador = (await Andar(publicadoEm.AddHours(24), jogador))[0];
+        Assert.Null(await Cartao(jogador));
+    }
+
+    [Fact]
+    public async Task Proximas_peladas_trazem_os_resultados_depois_das_agendadas()
+    {
+        var (jogo, confirmados) = await AvulsoComConfirmados(2);
+        var depois = await Ler<JogoResposta>(HttpMethod.Post, "/jogos", confirmados[0],
+            new AvulsoRequisicao(null, Dados(Proximo(DayOfWeek.Friday, 2), "21:00", 60)), HttpStatusCode.Created);
+        await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{depois.Id}/presenca", confirmados[0], new PresencaRequisicao(RespostaDePresenca.Vou));
+
+        var organizador = (await Andar(jogo.Fim.AddHours(1), confirmados[0]))[0];
+        await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", organizador);
+
+        var proximos = await Ler<JogoResumo[]>(HttpMethod.Get, "/jogos/proximos", organizador);
+        Assert.Equal([depois.Id, jogo.Id], proximos.Select(j => j.Id));
     }
 
     /// <summary>O cartão "Avalie até ..." nas próximas peladas (o jogo já terminou).</summary>

@@ -69,7 +69,8 @@ public static class Presencas
 
 /// <summary>
 /// Próximas peladas da home (Issues #44 e #58): os jogos agendados e em andamento de quem está logado, mensais e avulsos,
-/// e os que ele jogou com a avaliação aberta (o cartão "Avalie até ..."), por data.
+/// os que ele jogou com a avaliação aberta (o cartão "Avalie até ...") e, por último, os que ele jogou com o ranking
+/// publicado há menos de 24 h (o cartão "Ver resultados"). Cada grupo por início.
 /// </summary>
 public static class ProximasPeladas
 {
@@ -81,7 +82,9 @@ public static class ProximasPeladas
         await GeracaoDeJogos.GarantirAsync(db, meusMensais, agora, cancelamento);
 
         // Avaliação aberta: fim efetivo já passou, há menos de 24 h, e nenhum admin encerrou nem publicou (Jogo.FaseDaAvaliacaoEm).
+        // Ranking recente: saiu há menos de 24 h (Jogo.RankingSaiuEm): publicado por admin, ou sozinho no fim efetivo + 24 h.
         var prazoAberto = agora.AddHours(-24);
+        var saiuSozinhoDesde = agora.AddHours(-48);
         var jogos = await db.Jogos.Include(j => j.Jogadores).Include(j => j.Mensal)
             .Where(Jogo.SemRemocaoDe(eu))
             .Where(j => j.Situacao == SituacaoDoJogo.Agendado)
@@ -89,10 +92,13 @@ public static class ProximasPeladas
                     && (j.Jogadores.Any(x => x.UsuarioId == eu) || (j.MensalId != null && meusMensais.Contains(j.MensalId.Value))))
                 || ((j.EncerradoEm ?? j.Fim) <= agora && (j.EncerradoEm ?? j.Fim) > prazoAberto
                     && j.AvaliacaoEncerradaEm == null && j.RankingPublicadoEm == null
+                    && j.Jogadores.Any(x => x.UsuarioId == eu && x.Resposta == RespostaDePresenca.Vou && !x.NaEspera))
+                || ((j.RankingPublicadoEm != null ? j.RankingPublicadoEm > prazoAberto
+                        : (j.EncerradoEm ?? j.Fim) <= prazoAberto && (j.EncerradoEm ?? j.Fim) > saiuSozinhoDesde)
                     && j.Jogadores.Any(x => x.UsuarioId == eu && x.Resposta == RespostaDePresenca.Vou && !x.NaEspera)))
-            .OrderBy(j => j.Inicio)
             .AsSplitQuery()
             .ToListAsync(cancelamento);
+        jogos = [.. jogos.OrderBy(j => j.FaseDaAvaliacaoEm(agora) == FaseDaAvaliacao.Publicada).ThenBy(j => j.Inicio)];
         var avaliaram = await QuemAvaliou.DosJogosAsync(db, jogos, cancelamento);
         return TypedResults.Ok(jogos.Select(j => RespostasDeJogos.Resumo(j, eu, agora, avaliaram[j.Id].Contains(eu))).ToArray());
     }

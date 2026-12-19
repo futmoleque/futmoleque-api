@@ -3,7 +3,9 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 /// <summary>Monta as respostas do contrato a partir do mensal e dos jogos (com os jogadores carregados).</summary>
 public static class RespostasDeJogos
 {
-    public static MensalResposta Mensal(Mensal mensal, Guid eu, Jogo? proximo, IEnumerable<Jogo> ultimos, DateTimeOffset agora)
+    /// <summary>jogosQueAvaliei: dos últimos jogos, os que quem pede já avaliou (o próximo ainda não terminou).</summary>
+    public static MensalResposta Mensal(
+        Mensal mensal, Guid eu, Jogo? proximo, IEnumerable<Jogo> ultimos, IReadOnlySet<Guid> jogosQueAvaliei, DateTimeOffset agora)
     {
         var souAdministrador = mensal.AdministradoPor(eu);
         var hoje = Agenda.DataNoFuso(agora, mensal.FusoHorario);
@@ -12,35 +14,43 @@ public static class RespostasDeJogos
             mensal.JogadoresPorLado, mensal.Piso, mensal.Vagas, mensal.PrecoAvulso, mensal.PrecoMensal, mensal.Intensidade,
             Horarios(mensal), mensal.Fuso, Organizador(mensal), mensal.MembroDe(eu)!.Papel, souAdministrador, mensal.Membros.Count,
             souAdministrador ? mensal.CodigoConvite : null,
-            proximo is null ? null : Resumo(proximo, eu, agora), [.. ultimos.Select(j => Resumo(j, eu, agora))]);
+            proximo is null ? null : Resumo(proximo, eu, agora, jaAvaliei: false),
+            [.. ultimos.Select(j => Resumo(j, eu, agora, jogosQueAvaliei.Contains(j.Id)))]);
     }
 
+    /// <summary>proximo: o próximo jogo, que ainda não terminou (ninguém avaliou).</summary>
     public static MensalResumo ResumoDoMensal(Mensal mensal, Guid eu, Jogo? proximo, DateTimeOffset agora) => new(
         mensal.Id, mensal.Nome, mensal.Local, mensal.DataInicio, Horarios(mensal), mensal.DuracaoMinutos,
-        mensal.MembroDe(eu)!.Papel, mensal.Membros.Count, proximo is null ? null : Resumo(proximo, eu, agora));
+        mensal.MembroDe(eu)!.Papel, mensal.Membros.Count, proximo is null ? null : Resumo(proximo, eu, agora, jaAvaliei: false));
 
     /// <summary>Os horários do mensal por dia da semana (domingo primeiro) e hora.</summary>
     public static HorarioDoMensal[] Horarios(Mensal mensal) =>
         [.. mensal.HorariosEmOrdem.Select(h => new HorarioDoMensal(h.Id, h.DiaSemanaId, Agenda.Texto(h.HorarioInicio)))];
 
-    public static JogoResumo Resumo(Jogo jogo, Guid eu, DateTimeOffset agora) => new(
+    /// <summary>jaAvaliei: quem pede mandou a avaliação e deu nota a todos os outros (QuemAvaliou).</summary>
+    public static JogoResumo Resumo(Jogo jogo, Guid eu, DateTimeOffset agora, bool jaAvaliei) => new(
         jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, jogo.Nome, jogo.Local,
         jogo.InicioNoFuso, jogo.FimEfetivoNoFuso, jogo.SituacaoEm(agora), jogo.Vagas, jogo.Confirmados, MinhaPresenca(jogo, eu),
-        Avaliacao(jogo, agora), JaAvaliei: false);
+        Avaliacao(jogo, agora), jaAvaliei);
 
-    /// <summary>
-    /// Fase da avaliação pelo relógio, a partir do fim efetivo (o encerramento da partida, senão o fim marcado).
-    /// Provisório até a Issue #58: sem encerrar a avaliação nem publicar o ranking à mão.
-    /// </summary>
+    /// <summary>Fase (regra em Jogo.FaseDaAvaliacaoEm), prazo e publicação no fuso do jogo. Prazo nulo antes do fim.</summary>
     public static AvaliacaoDoJogo Avaliacao(Jogo jogo, DateTimeOffset agora)
     {
-        if (jogo.SituacaoEm(agora) != SituacaoDoJogo.Finalizado)
-            return new AvaliacaoDoJogo(FaseDaAvaliacao.Aguardando, null, null);
-        var terminaEm = jogo.FimEfetivoNoFuso.AddHours(24);
-        return agora < terminaEm
-            ? new AvaliacaoDoJogo(FaseDaAvaliacao.Aberta, terminaEm, null)
-            : new AvaliacaoDoJogo(FaseDaAvaliacao.Publicada, terminaEm, terminaEm);
+        var fase = jogo.FaseDaAvaliacaoEm(agora);
+        if (fase == FaseDaAvaliacao.Aguardando)
+            return new AvaliacaoDoJogo(fase, null, null);
+        return new AvaliacaoDoJogo(fase, NoFuso(jogo, jogo.PrazoDaAvaliacao), jogo.RankingSaiuEm(agora) is { } saiu ? NoFuso(jogo, saiu) : null);
     }
+
+    private static DateTimeOffset NoFuso(Jogo jogo, DateTimeOffset instante) => TimeZoneInfo.ConvertTime(instante, jogo.FusoHorario);
+
+    /// <summary>Os participantes (confirmados) por nome de exibição. Precisa dos usuários carregados.</summary>
+    public static IEnumerable<JogadorDoJogo> ParticipantesEmOrdem(Jogo jogo) =>
+        jogo.Participantes.OrderBy(j => j.Usuario.NomeDeExibicao, StringComparer.CurrentCultureIgnoreCase);
+
+    /// <summary>Nomes de exibição dos participantes que ainda não avaliaram, na ordem recebida.</summary>
+    public static string[] QuemNaoAvaliou(IEnumerable<JogadorDoJogo> participantes, IReadOnlySet<Guid> avaliaram) =>
+        [.. participantes.Where(p => !avaliaram.Contains(p.UsuarioId)).Select(p => p.Usuario.NomeDeExibicao)];
 
     /// <summary>Página do jogo. O código do convite só vai para os admins de um avulso solto.</summary>
     public static JogoResposta Jogo(Jogo jogo, Guid eu, DateTimeOffset agora)

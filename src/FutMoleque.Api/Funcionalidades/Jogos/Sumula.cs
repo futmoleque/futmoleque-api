@@ -69,18 +69,16 @@ public static class Sumula
         var lancadas = await db.EstatisticasDosJogos.AsNoTracking()
             .Where(e => e.JogoId == jogo.Id)
             .ToDictionaryAsync(e => e.UsuarioId, cancelamento);
+        var avaliaram = await QuemAvaliou.DoJogoAsync(db, jogo, cancelamento);
         return
         [
-            .. jogo.Ativos
-                .Where(j => j.Confirmado)
-                .OrderBy(j => j.Usuario.NomeDeExibicao, StringComparer.CurrentCultureIgnoreCase)
-                .Select(j => Linha(j, lancadas.GetValueOrDefault(j.UsuarioId))),
+            .. RespostasDeJogos.ParticipantesEmOrdem(jogo)
+                .Select(j => Linha(j, lancadas.GetValueOrDefault(j.UsuarioId), avaliaram.Contains(j.UsuarioId))),
         ];
     }
 
-    // avaliou: preenchido com a avaliação (Issue #58).
-    private static EstatisticaDoJogador Linha(JogadorDoJogo jogador, EstatisticaDoJogo? estatistica) => new(
+    private static EstatisticaDoJogador Linha(JogadorDoJogo jogador, EstatisticaDoJogo? estatistica, bool avaliou) => new(
         jogador.UsuarioId, jogador.Usuario.NomeDeExibicao, jogador.Usuario.PosicaoPrincipal,
         estatistica?.Gols ?? 0, estatistica?.Assistencias ?? 0, estatistica?.Defesas ?? 0, estatistica?.Desarmes ?? 0,
-        Avaliou: false);
+        avaliou);
 }

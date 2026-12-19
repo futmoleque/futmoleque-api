@@ -23,14 +23,17 @@ public static class Problemas
         _ => null,
     };
 
+    public const string RankingPublicado = "O ranking já foi publicado: notas e estatísticas não mudam mais.";
+
     /// <summary>
-    /// As estatísticas abrem no início do jogo e seguem abertas depois do fim; cancelado ou antes do início, 409.
-    /// Issue #58: o ranking publicado também fecha (é aqui que entra essa trava).
+    /// As estatísticas abrem no início do jogo e seguem abertas depois do fim até o ranking sair (por um admin ou no prazo);
+    /// cancelado, antes do início ou publicado, 409.
     /// </summary>
     public static IResult? SumulaFechada(Jogo jogo, DateTimeOffset agora) => jogo.SituacaoEm(agora) switch
     {
         SituacaoDoJogo.Cancelado => Conflito("O jogo foi cancelado."),
         SituacaoDoJogo.Agendado => Conflito("O jogo ainda não começou: as estatísticas abrem no início."),
+        _ when jogo.FaseDaAvaliacaoEm(agora) == FaseDaAvaliacao.Publicada => Conflito(RankingPublicado),
         _ => null,
     };
 }

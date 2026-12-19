@@ -21,6 +21,8 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
     public DbSet<Jogo> Jogos => Set<Jogo>();
     public DbSet<DiaSemana> DiasDaSemana => Set<DiaSemana>();
     public DbSet<EstatisticaDoJogo> EstatisticasDosJogos => Set<EstatisticaDoJogo>();
+    public DbSet<NotaDoJogo> NotasDosJogos => Set<NotaDoJogo>();
+    public DbSet<AvaliacaoEnviada> AvaliacoesEnviadas => Set<AvaliacaoEnviada>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -135,6 +137,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             jogo.Ignore(j => j.FusoHorario);
             jogo.Ignore(j => j.Ativos);
             jogo.Ignore(j => j.Espera);
+            jogo.Ignore(j => j.Participantes);
         });
         modelo.Entity<JogadorDoJogo>(jogador =>
         {
@@ -153,6 +156,24 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             estatistica.HasOne<Jogo>().WithMany().HasForeignKey(e => e.JogoId).OnDelete(DeleteBehavior.Cascade);
             estatistica.HasOne<Usuario>().WithMany().HasForeignKey(e => e.UsuarioId).OnDelete(DeleteBehavior.Cascade);
             estatistica.HasIndex(e => e.UsuarioId);
+        });
+        modelo.Entity<NotaDoJogo>(nota =>
+        {
+            nota.ToTable("jogo_nota", tabela => tabela.HasCheckConstraint("ck_jogo_nota_estrelas", "estrelas BETWEEN 1 AND 5"));
+            nota.HasKey(n => new { n.JogoId, n.AvaliadorId, n.AvaliadoId });
+            nota.HasOne<Jogo>().WithMany().HasForeignKey(n => n.JogoId).OnDelete(DeleteBehavior.Cascade);
+            nota.HasOne<Usuario>().WithMany().HasForeignKey(n => n.AvaliadorId).OnDelete(DeleteBehavior.Cascade);
+            nota.HasOne<Usuario>().WithMany().HasForeignKey(n => n.AvaliadoId).OnDelete(DeleteBehavior.Cascade);
+            nota.HasIndex(n => n.AvaliadorId);
+            nota.HasIndex(n => n.AvaliadoId);
+        });
+        modelo.Entity<AvaliacaoEnviada>(avaliacao =>
+        {
+            avaliacao.ToTable("jogo_avaliacao");
+            avaliacao.HasKey(a => new { a.JogoId, a.UsuarioId });
+            avaliacao.HasOne<Jogo>().WithMany().HasForeignKey(a => a.JogoId).OnDelete(DeleteBehavior.Cascade);
+            avaliacao.HasOne<Usuario>().WithMany().HasForeignKey(a => a.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            avaliacao.HasIndex(a => a.UsuarioId);
         });
     }
 

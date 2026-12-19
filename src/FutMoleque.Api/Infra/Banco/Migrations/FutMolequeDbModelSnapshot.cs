@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219023934_AdicionaFolego";
+    public override string LastMigrationId => "20261219032138_AdicionaFotoDaCartinha";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,29 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Contas.FotoDoUsuario", b =>
+            {
+                b.Property<Guid>("UsuarioId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("usuario_id");
+
+                b.Property<byte[]>("Conteudo")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("conteudo");
+
+                b.Property<string>("Tipo")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("tipo");
+
+                b.HasKey("UsuarioId")
+                    .HasName("pk_usuario_foto");
+
+                b.ToTable("usuario_foto");
+            });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Contas.Usuario", b =>
             {
@@ -89,6 +112,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<int?>("Folego")
                     .HasColumnType("integer")
                     .HasColumnName("folego");
+
+                b.Property<DateTimeOffset?>("FotoAtualizadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("foto_atualizada_em");
 
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("boolean")
@@ -331,6 +358,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasName("pk_usuario_token");
 
                 b.ToTable("usuario_token");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Contas.FotoDoUsuario", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Contas.Usuario", null)
+                    .WithOne()
+                    .HasForeignKey("FutMoleque.Api.Funcionalidades.Contas.FotoDoUsuario", "UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_usuario_foto_usuario_id");
             });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Contas.Usuario", b =>

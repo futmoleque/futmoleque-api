@@ -22,6 +22,12 @@ public class Usuario : IdentityUser<Guid>
     public int? Fisico { get; set; }
     public int? Folego { get; set; }
 
+    /// <summary>Quando a foto da cartinha foi enviada pela última vez; null sem foto. Os bytes ficam em usuario_foto.</summary>
+    public DateTimeOffset? FotoAtualizadaEm { get; set; }
+
+    /// <summary>Partidas jogadas, que definem a categoria da cartinha. As partidas chegam no M4; até lá, 0.</summary>
+    public int Partidas => 0;
+
     /// <summary>Os 4 passos do cadastro completo: dados, pé, posições e atributos.</summary>
     public bool CadastroCompleto => TemDados && PeDominante is not null && PosicaoPrincipal is not null && TemAtributos;
 
@@ -74,5 +80,6 @@ public class Usuario : IdentityUser<Guid>
         Nome is null ? null : new DadosDoJogador(Nome, Apelido, DataNascimento, Celular, Cidade?.Estado.Uf, CidadeId, Cidade?.Nome),
         PeDominante,
         PosicaoPrincipal is null ? null : new Posicoes(PosicaoPrincipal, PosicaoSecundaria),
-        TemAtributos ? new Atributos(Velocidade, Chute, Passe, Drible, Defesa, Fisico, Folego) : null);
+        TemAtributos ? new Atributos(Velocidade, Chute, Passe, Drible, Defesa, Fisico, Folego) : null,
+        new Cartinha(CategoriasDaCartinha.Para(Partidas), Partidas, FotoAtualizadaEm));
 }

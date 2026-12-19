@@ -18,11 +18,13 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 | `POST /contas/login` | `email`, `senha` | 200 `{ token, expiraEm }` · 401 credenciais inválidas · 403 e-mail não confirmado · 429 muitas tentativas |
 | `POST /contas/recuperar-senha` | `email` | 202 (sempre) |
 | `POST /contas/redefinir-senha` | `email`, `token`, `novaSenha` (8+) | 204 · 400 token inválido ou senha fraca |
-| `GET /contas/perfil` | (Bearer) | 200 `{ id, email, cadastroCompleto, dados, peDominante, posicoes, atributos }` · 401. `dados`: `nome`, `apelido`, `dataNascimento`, `celular`, `uf`, `cidadeId`, `cidade` (nome); vem assim que houver nome, com o resto null até o passo 1 ser salvo (passo 1 salvo = `cidadeId` preenchido) |
+| `GET /contas/perfil` | (Bearer) | 200 `{ id, email, cadastroCompleto, dados, peDominante, posicoes, atributos, cartinha }` · 401. `cartinha` (sempre presente): `categoria` (bronze, prata, ouro), `partidas`, `fotoAtualizadaEm` (null sem foto). `dados`: `nome`, `apelido`, `dataNascimento`, `celular`, `uf`, `cidadeId`, `cidade` (nome); vem assim que houver nome, com o resto null até o passo 1 ser salvo (passo 1 salvo = `cidadeId` preenchido) |
 | `PUT /contas/perfil/dados` | passo 1: `nome`, `apelido` (opcional, 2 a 20; `null` sem apelido), `dataNascimento` (18+), `celular` (DDD + 9 dígitos, só números), `uf`, `cidadeId` (id do IBGE, da mesma UF) (Bearer) | 200 perfil · 400 (cidade de outra UF: erro em `cidadeId`) · 401 |
 | `PUT /contas/perfil/pe` | passo 2: `peDominante` (direito, esquerdo, ambidestro) (Bearer) | 200 perfil · 400 · 401 |
 | `PUT /contas/perfil/posicoes` | passo 3: `principal` (GOL, ZAG, ALA, VOL, MEI, ATA), `secundaria` (opcional, diferente da principal) (Bearer) | 200 perfil · 400 · 401 |
 | `PUT /contas/perfil/atributos` | passo 4: `velocidade`, `chute`, `passe`, `drible`, `defesa`, `fisico`, `folego`, de 0 a 5 cada, soma de no máximo 15 (Bearer) | 200 perfil · 400 (soma acima de 15: erro em `soma`) · 401 |
+| `PUT /contas/perfil/foto` | `multipart/form-data` com o arquivo no campo `foto`: JPG, PNG ou WebP (conferido pelos bytes iniciais) de até 1 MB (Bearer) | 200 perfil · 400 (erro em `foto`) · 401 |
+| `GET /contas/perfil/foto` | (Bearer) | 200 bytes da imagem com o tipo salvo e `Cache-Control: private, no-cache` · 401 · 404 sem foto |
 | `GET /estados` | | 200 `[{ uf, nome }]`, os 27 estados em ordem alfabética |
 | `GET /estados/{uf}/cidades` | | 200 `[{ id, nome }]`, as cidades da UF (id do IBGE) em ordem alfabética · 404 UF que não existe |
 
@@ -68,3 +70,12 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
   `CriaEstadoECidade` a partir de `src/FutMoleque.Api/Infra/Banco/Dados/*.csv` (tabelas `estado` e `cidade`,
   id = código do IBGE). A API não chama o IBGE em tempo de execução; para atualizar, troque os CSV e crie uma migração.
 - Celular e nome completo só aparecem para o próprio jogador.
+
+## Cartinha
+
+- Categoria pelas partidas jogadas: bronze ao começar, prata com 20 ou mais, ouro com 70 ou mais
+  (`CategoriasDaCartinha`). As partidas chegam no M4; até lá, `partidas` é 0 e toda cartinha é bronze.
+- A foto fica na tabela `usuario_foto` (fora de `usuario`, para o perfil não carregar os bytes). Como a rota exige o
+  Bearer, o front busca a imagem com `fetch` (não dá para usar a URL direto num `<img>`) e usa `fotoAtualizadaEm`
+  como versão para buscar de novo depois de um envio.
+- O envio é por JWT no header, sem cookie: a rota não usa antiforgery.

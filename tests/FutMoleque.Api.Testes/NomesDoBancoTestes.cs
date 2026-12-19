@@ -15,7 +15,7 @@ public class NomesDoBancoTestes
     {
         var tabelas = Modelo.GetEntityTypes().Select(e => e.GetTableName()!).Order();
 
-        Assert.Equal(["cidade", "email_enviado", "estado", "usuario", "usuario_claim", "usuario_login", "usuario_token"], tabelas);
+        Assert.Equal(["cidade", "email_enviado", "estado", "usuario", "usuario_claim", "usuario_foto", "usuario_login", "usuario_token"], tabelas);
     }
 
     [Fact]

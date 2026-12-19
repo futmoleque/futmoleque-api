@@ -553,6 +553,121 @@
         ]
       }
     },
+    "/contas/perfil/foto": {
+      "put": {
+        "tags": [
+          "Contas"
+        ],
+        "summary": "Foto da cartinha: multipart com o arquivo no campo foto, JPG, PNG ou WebP de até 1 MB.",
+        "operationId": "SalvarFotoDoPerfil",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "foto": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Contas"
+        ],
+        "summary": "Bytes da foto da cartinha, com o tipo salvo (image/jpeg, image/png ou image/webp).",
+        "operationId": "ObterFotoDoPerfil",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/estados": {
       "get": {
         "tags": [
@@ -741,6 +856,41 @@
             "type": "string"
           }
         }
+      },
+      "Cartinha": {
+        "required": [
+          "categoria",
+          "partidas",
+          "fotoAtualizadaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "categoria": {
+            "$ref": "#/components/schemas/CategoriaDaCartinha"
+          },
+          "partidas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fotoAtualizadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "CategoriaDaCartinha": {
+        "enum": [
+          "bronze",
+          "prata",
+          "ouro"
+        ]
       },
       "CidadeResposta": {
         "required": [
@@ -945,6 +1095,10 @@
           }
         }
       },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
       "LoginRequisicao": {
         "required": [
           "email",
@@ -1010,7 +1164,8 @@
           "dados",
           "peDominante",
           "posicoes",
-          "atributos"
+          "atributos",
+          "cartinha"
         ],
         "type": "object",
         "properties": {
@@ -1063,6 +1218,9 @@
                 "$ref": "#/components/schemas/Atributos"
               }
             ]
+          },
+          "cartinha": {
+            "$ref": "#/components/schemas/Cartinha"
           }
         }
       },
@@ -1186,6 +1344,10 @@
             "type": "string"
           }
         }
+      },
+      "Stream": {
+        "type": "string",
+        "format": "binary"
       }
     },
     "securitySchemes": {

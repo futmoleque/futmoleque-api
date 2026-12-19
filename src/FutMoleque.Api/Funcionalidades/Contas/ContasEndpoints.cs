@@ -86,6 +86,22 @@ public static class ContasEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        // O JWT vai no header (sem cookie), então o antiforgery do formulário não se aplica.
+        perfil.MapPut("/foto", Foto.Salvar)
+            .WithName("SalvarFotoDoPerfil")
+            .WithSummary("Foto da cartinha: multipart com o arquivo no campo foto, JPG, PNG ou WebP de até 1 MB.")
+            .DisableAntiforgery()
+            .Produces<PerfilResposta>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        perfil.MapGet("/foto", Foto.Obter)
+            .WithName("ObterFotoDoPerfil")
+            .WithSummary("Bytes da foto da cartinha, com o tipo salvo (image/jpeg, image/png ou image/webp).")
+            .Produces<Stream>(StatusCodes.Status200OK, "image/jpeg", "image/png", "image/webp")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         return app;
     }
 }

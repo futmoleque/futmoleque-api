@@ -1,0 +1,62 @@
+using FutMoleque.Api.Funcionalidades.Contas;
+using FutMoleque.Api.Funcionalidades.Jogos;
+
+namespace FutMoleque.Api.Testes;
+
+/// <summary>Contas de data e horário do mensal, sem banco (horário de Brasília, UTC-3).</summary>
+public class AgendaTestes
+{
+    /// <summary>Mensal de domingo, a partir de 06/12/2026, no horário e duração pedidos.</summary>
+    private static Mensal Domingo(string horario = "08:30", int duracao = 120, DateOnly? inicio = null)
+    {
+        var mensal = new Mensal();
+        mensal.Salvar(new MensalRequisicao(
+            new DadosDoJogo("Pelada", "Final 614", inicio ?? new DateOnly(2026, 12, 6), horario, duracao, 6, Piso.Society, Genero.Misto, 14, null, null, null, null),
+            null));
+        return mensal;
+    }
+
+    private static DateTimeOffset Brasilia(int ano, int mes, int dia, int hora, int minuto = 0) => new(ano, mes, dia, hora, minuto, 0, TimeSpan.FromHours(-3));
+
+    [Fact]
+    public void Proximas_datas_sao_4_semanas_a_partir_de_hoje()
+    {
+        var datas = Agenda.ProximasDatas(Domingo(), Brasilia(2026, 12, 16, 12)); // quarta
+
+        Assert.Equal([new(2026, 12, 20), new(2026, 12, 27), new(2027, 1, 3), new(2027, 1, 10)], datas);
+    }
+
+    [Fact]
+    public void Jogo_de_hoje_que_ainda_esta_rolando_conta_e_o_que_acabou_nao()
+    {
+        var mensal = Domingo();
+
+        Assert.Equal(new DateOnly(2026, 12, 20), Agenda.ProximasDatas(mensal, Brasilia(2026, 12, 20, 10, 29))[0]);
+        Assert.Equal(new DateOnly(2026, 12, 27), Agenda.ProximasDatas(mensal, Brasilia(2026, 12, 20, 10, 30))[0]);
+    }
+
+    [Fact]
+    public void Jogo_de_ontem_que_passa_da_meia_noite_conta_ate_acabar()
+    {
+        var mensal = Domingo("23:00", 120); // domingo 23:00 até segunda 01:00
+
+        Assert.Equal(new DateOnly(2026, 12, 20), Agenda.ProximasDatas(mensal, Brasilia(2026, 12, 21, 0, 30))[0]);
+    }
+
+    [Fact]
+    public void Nada_e_gerado_antes_da_data_do_primeiro_jogo()
+    {
+        var mensal = Domingo(inicio: new DateOnly(2027, 2, 7));
+
+        Assert.Equal(new DateOnly(2027, 2, 7), Agenda.ProximasDatas(mensal, Brasilia(2026, 12, 16, 12))[0]);
+    }
+
+    [Fact]
+    public void Intervalo_passa_da_meia_noite_e_guarda_o_offset_do_fuso()
+    {
+        var intervalo = Agenda.Intervalo(new DateOnly(2026, 12, 19), new TimeOnly(23, 30), 90, Fuso.Brasilia);
+
+        Assert.Equal(Brasilia(2026, 12, 19, 23, 30), intervalo.Inicio);
+        Assert.Equal(Brasilia(2026, 12, 20, 1), intervalo.Fim);
+    }
+}

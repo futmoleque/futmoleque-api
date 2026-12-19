@@ -64,7 +64,10 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 ## Regras que a API aplica (Issues #42 a #44)
 
 1. **Geração do mensal:** sempre as próximas 4 semanas criadas, na leitura (`GET /mensais`, `GET /mensais/{id}`,
-   `GET /jogos/proximos`), sem duplicar. Editar o mensal muda os jogos futuros ainda agendados.
+   `GET /jogos/proximos`), sem duplicar. Editar o mensal muda os jogos futuros ainda agendados; se mudar o dia
+   (ou a data do próximo jogo), os jogos futuros fora da regra nova saem e os novos são gerados, com a presença zerada.
+   Jogo da semana cancelado não volta e aparece como cancelado em `proximosJogos`. Em `MensalResposta.jogo`, `data`
+   é a data do próximo jogo pela regra (serve para o formulário de edição).
 2. **Conflito (409):** o avulso de um mensal não pode cruzar o horário (início até o fim) de um jogo agendado do mensal
    no mesmo dia, inclusive semanas ainda não geradas, nem de outro avulso agendado do mesmo mensal.
    Encostar pode (08:30 às 10:30 aceita avulso às 10:30). Cancelado libera o horário.

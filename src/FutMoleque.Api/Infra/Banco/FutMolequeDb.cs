@@ -1,4 +1,5 @@
 using FutMoleque.Api.Funcionalidades.Contas;
+using FutMoleque.Api.Funcionalidades.Jogos;
 using FutMoleque.Api.Funcionalidades.Localidades;
 using FutMoleque.Api.Infra.Email;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
@@ -16,6 +17,8 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
     public DbSet<Estado> Estados => Set<Estado>();
     public DbSet<Cidade> Cidades => Set<Cidade>();
     public DbSet<FotoDoUsuario> FotosDosUsuarios => Set<FotoDoUsuario>();
+    public DbSet<Mensal> Mensais => Set<Mensal>();
+    public DbSet<Jogo> Jogos => Set<Jogo>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -68,6 +71,65 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
 
         modelo.Entity<DataProtectionKey>().ToTable("chave_protecao_dados");
 
+        ConfigurarJogos(modelo);
+
         NomesDoBanco.Aplicar(modelo);
+    }
+
+    /// <summary>Mensais e jogos (plano em docs/plano-jogos.md da pasta do projeto). Enums guardados como texto.</summary>
+    private static void ConfigurarJogos(ModelBuilder modelo)
+    {
+        modelo.Entity<Mensal>(mensal =>
+        {
+            mensal.ToTable("mensal");
+            CaracteristicasDoJogo(mensal);
+            mensal.Property(m => m.DiaSemana).HasConversion<string>().HasMaxLength(10);
+            mensal.Property(m => m.PrecoMensal).HasPrecision(6, 2);
+            mensal.Property(m => m.Fuso).HasMaxLength(40);
+            mensal.Property(m => m.CodigoConvite).HasMaxLength(8);
+            mensal.HasIndex(m => m.CodigoConvite).IsUnique();
+            mensal.Ignore(m => m.FusoHorario);
+        });
+        modelo.Entity<Membro>(membro =>
+        {
+            membro.ToTable("mensal_membro");
+            membro.HasKey(m => new { m.MensalId, m.UsuarioId });
+            membro.Property(m => m.Papel).HasConversion<string>().HasMaxLength(15);
+            membro.HasOne<Mensal>().WithMany(m => m.Membros).HasForeignKey(m => m.MensalId).OnDelete(DeleteBehavior.Cascade);
+            membro.HasOne(m => m.Usuario).WithMany().HasForeignKey(m => m.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            membro.HasIndex(m => m.UsuarioId);
+        });
+        modelo.Entity<Jogo>(jogo =>
+        {
+            jogo.ToTable("jogo");
+            CaracteristicasDoJogo(jogo);
+            jogo.Property(j => j.Tipo).HasConversion<string>().HasMaxLength(10);
+            jogo.Property(j => j.Situacao).HasConversion<string>().HasMaxLength(10);
+            jogo.Property(j => j.Fuso).HasMaxLength(40);
+            jogo.HasOne(j => j.Mensal).WithMany().HasForeignKey(j => j.MensalId).OnDelete(DeleteBehavior.Cascade);
+            jogo.HasIndex(j => new { j.MensalId, j.Ocorrencia }).IsUnique();
+            jogo.HasIndex(j => j.Inicio);
+            jogo.Ignore(j => j.FusoHorario);
+        });
+        modelo.Entity<JogadorDoJogo>(jogador =>
+        {
+            jogador.ToTable("jogo_jogador");
+            jogador.HasKey(j => new { j.JogoId, j.UsuarioId });
+            jogador.Property(j => j.Origem).HasConversion<string>().HasMaxLength(15);
+            jogador.Property(j => j.Resposta).HasConversion<string>().HasMaxLength(10);
+            jogador.HasOne<Jogo>().WithMany(j => j.Jogadores).HasForeignKey(j => j.JogoId).OnDelete(DeleteBehavior.Cascade);
+            jogador.HasOne(j => j.Usuario).WithMany().HasForeignKey(j => j.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            jogador.HasIndex(j => j.UsuarioId);
+        });
+    }
+
+    private static void CaracteristicasDoJogo<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> entidade) where T : class, ICaracteristicasDoJogo
+    {
+        entidade.Property(e => e.Nome).HasMaxLength(60);
+        entidade.Property(e => e.Local).HasMaxLength(80);
+        entidade.Property(e => e.Piso).HasConversion<string>().HasMaxLength(10);
+        entidade.Property(e => e.Genero).HasConversion<string>().HasMaxLength(10);
+        entidade.Property(e => e.Intensidade).HasConversion<string>().HasMaxLength(10);
+        entidade.Property(e => e.PrecoAvulso).HasPrecision(6, 2);
     }
 }

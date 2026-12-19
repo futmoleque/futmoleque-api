@@ -14,9 +14,18 @@ public class Usuario : IdentityUser<Guid>
     public PeDominante? PeDominante { get; set; }
     public Posicao? PosicaoPrincipal { get; set; }
     public Posicao? PosicaoSecundaria { get; set; }
+    public int? Velocidade { get; set; }
+    public int? Chute { get; set; }
+    public int? Passe { get; set; }
+    public int? Drible { get; set; }
+    public int? Defesa { get; set; }
+    public int? Fisico { get; set; }
 
-    /// <summary>Os passos do cadastro completo. O passo 3 (atributos) entra no SCRUM-29.</summary>
-    public bool CadastroCompleto => TemDados && PosicaoPrincipal is not null;
+    /// <summary>Os 3 passos do cadastro completo: dados, posições e atributos.</summary>
+    public bool CadastroCompleto => TemDados && PosicaoPrincipal is not null && TemAtributos;
+
+    /// <summary>Os atributos são salvos juntos: com a velocidade, o passo 3 foi salvo.</summary>
+    private bool TemAtributos => Velocidade is not null;
 
     /// <summary>Nome no JWT: o apelido, senão o primeiro nome; o e-mail só antes do passo 1.</summary>
     public string NomeDeExibicao => Apelido ?? PrimeiroNome ?? Email!;
@@ -44,11 +53,22 @@ public class Usuario : IdentityUser<Guid>
         PosicaoSecundaria = posicoes.Secundaria;
     }
 
+    public void Salvar(Atributos atributos)
+    {
+        Velocidade = atributos.Velocidade;
+        Chute = atributos.Chute;
+        Passe = atributos.Passe;
+        Drible = atributos.Drible;
+        Defesa = atributos.Defesa;
+        Fisico = atributos.Fisico;
+    }
+
     /// <summary>Perfil para a resposta. Precisa da cidade carregada com o estado. Os dados vêm assim que houver nome.</summary>
     public PerfilResposta ComoPerfil() => new(
         Id,
         Email!,
         CadastroCompleto,
         Nome is null ? null : new DadosDoJogador(Nome, Apelido, DataNascimento, Celular, Cidade?.Estado.Uf, CidadeId, Cidade?.Nome, PeDominante),
-        PosicaoPrincipal is null ? null : new Posicoes(PosicaoPrincipal, PosicaoSecundaria));
+        PosicaoPrincipal is null ? null : new Posicoes(PosicaoPrincipal, PosicaoSecundaria),
+        TemAtributos ? new Atributos(Velocidade, Chute, Passe, Drible, Defesa, Fisico) : null);
 }

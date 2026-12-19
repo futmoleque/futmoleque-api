@@ -95,15 +95,18 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     }
 
     [Fact]
-    public async Task Cadastro_completo_salva_dados_e_posicoes_e_fica_completo()
+    public async Task Cadastro_completo_salva_dados_posicoes_e_atributos_e_fica_completo()
     {
         var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
 
         var comDados = await LerPerfil(await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, DadosValidos()), Cancelamento));
-        var completo = await LerPerfil(await cliente.SendAsync(
+        var comPosicoes = await LerPerfil(await cliente.SendAsync(
             ComToken(HttpMethod.Put, "/contas/perfil/posicoes", token, new Posicoes(Posicao.MEI, Posicao.ATA)), Cancelamento));
+        var completo = await LerPerfil(await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/atributos", token, AtributosValidos), Cancelamento));
 
         Assert.False(comDados.CadastroCompleto);
+        Assert.False(comPosicoes.CadastroCompleto);
+        Assert.Equal(AtributosValidos, completo.Atributos);
         Assert.Equal(new DadosDoJogador("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, "São Paulo", PeDominante.Direito), comDados.Dados);
         Assert.True(completo.CadastroCompleto);
         Assert.Equal(new Posicoes(Posicao.MEI, Posicao.ATA), completo.Posicoes);
@@ -179,6 +182,31 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
 
         Assert.False(perfil.CadastroCompleto);
         Assert.Equal(new DadosDoJogador("José da Silva", null, null, null, null, null, null, null), perfil.Dados);
+    }
+
+    [Fact]
+    public async Task Dez_pontos_num_so_atributo_e_permitido()
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var perfil = await LerPerfil(await cliente.SendAsync(
+            ComToken(HttpMethod.Put, "/contas/perfil/atributos", token, new Atributos(10, 0, 0, 0, 0, 0)), Cancelamento));
+
+        Assert.Equal(10, perfil.Atributos!.Velocidade);
+    }
+
+    [Theory]
+    [InlineData(3, 3, 3, 2, 0, 0, "soma")]
+    [InlineData(11, 0, 0, 0, 0, 0, "velocidade")]
+    [InlineData(0, 0, 0, 0, 0, -1, "fisico")]
+    public async Task Atributos_invalidos_respondem_400_com_o_campo(int velocidade, int chute, int passe, int drible, int defesa, int fisico, string campo)
+    {
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/atributos", token,
+            new Atributos(velocidade, chute, passe, drible, defesa, fisico)), Cancelamento);
+
+        await AssertCampoInvalido(resposta, campo);
     }
 
     [Fact]
@@ -288,6 +316,8 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
 
     private static DadosPessoais DadosValidos() =>
         new("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, PeDominante.Direito);
+
+    private static readonly Atributos AtributosValidos = new(3, 2, 2, 1, 1, 1);
 
     /// <summary>Código do IBGE de São Paulo (SP).</summary>
     private const int SaoPaulo = 3550308;

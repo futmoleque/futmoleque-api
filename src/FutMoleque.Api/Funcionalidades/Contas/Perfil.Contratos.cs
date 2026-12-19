@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace FutMoleque.Api.Funcionalidades.Contas;
 
 /// <summary>Perfil de quem está logado. Dados e posições ficam nulos até o passo do cadastro ser salvo.</summary>
-public record PerfilResposta(Guid Id, string Email, bool CadastroCompleto, DadosDoJogador? Dados, Posicoes? Posicoes);
+public record PerfilResposta(Guid Id, string Email, bool CadastroCompleto, DadosDoJogador? Dados, Posicoes? Posicoes, Atributos? Atributos);
 
 /// <summary>
 /// Dados do jogador para mostrar e pré-preencher o passo 1. Vem assim que houver nome (contas antigas já têm);
@@ -58,6 +58,29 @@ public record Posicoes(
     {
         if (Secundaria is not null && Secundaria == Principal)
             yield return new ValidationResult("A posição secundária precisa ser diferente da principal.", [nameof(Secundaria)]);
+    }
+}
+
+/// <summary>
+/// Passo 3 do cadastro (RN04): os 6 atributos da carta, de 0 a 10 cada, com soma de no máximo 10
+/// (10 passa, 11 é recusado; 10 num só é permitido). Editáveis a qualquer momento.
+/// </summary>
+public record Atributos(
+    [property: Required(ErrorMessage = "Informe a velocidade."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Velocidade,
+    [property: Required(ErrorMessage = "Informe o chute."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Chute,
+    [property: Required(ErrorMessage = "Informe o passe."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Passe,
+    [property: Required(ErrorMessage = "Informe o drible."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Drible,
+    [property: Required(ErrorMessage = "Informe a defesa."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Defesa,
+    [property: Required(ErrorMessage = "Informe o físico."), Range(0, 10, ErrorMessage = "Cada atributo vai de 0 a 10.")] int? Fisico) : IValidatableObject
+{
+    public const int SomaMaxima = 10;
+
+    public int Soma => (Velocidade ?? 0) + (Chute ?? 0) + (Passe ?? 0) + (Drible ?? 0) + (Defesa ?? 0) + (Fisico ?? 0);
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexto)
+    {
+        if (Soma > SomaMaxima)
+            yield return new ValidationResult($"A soma dos atributos é de no máximo {SomaMaxima} pontos.", ["soma"]);
     }
 }
 

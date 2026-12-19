@@ -441,6 +441,62 @@
         ]
       }
     },
+    "/contas/perfil/atributos": {
+      "put": {
+        "tags": [
+          "Contas"
+        ],
+        "summary": "Passo 3 do cadastro: Velocidade, Chute, Passe, Drible, Defesa e Físico, de 0 a 10 cada e soma de no máximo 10.",
+        "operationId": "SalvarAtributosDoPerfil",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Atributos"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/estados": {
       "get": {
         "tags": [
@@ -512,6 +568,93 @@
   },
   "components": {
     "schemas": {
+      "Atributos": {
+        "required": [
+          "velocidade",
+          "chute",
+          "passe",
+          "drible",
+          "defesa",
+          "fisico"
+        ],
+        "type": "object",
+        "properties": {
+          "velocidade": {
+            "maximum": 10,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "chute": {
+            "maximum": 10,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "passe": {
+            "maximum": 10,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "drible": {
+            "maximum": 10,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "defesa": {
+            "maximum": 10,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fisico": {
+            "maximum": 10,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "soma": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "CadastroRequisicao": {
         "required": [
           "email",
@@ -801,7 +944,8 @@
           "email",
           "cadastroCompleto",
           "dados",
-          "posicoes"
+          "posicoes",
+          "atributos"
         ],
         "type": "object",
         "properties": {
@@ -832,6 +976,16 @@
               },
               {
                 "$ref": "#/components/schemas/Posicoes"
+              }
+            ]
+          },
+          "atributos": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Atributos"
               }
             ]
           }

@@ -72,6 +72,13 @@ public static class ContasEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        perfil.MapPut("/atributos", Perfil.SalvarAtributos)
+            .WithName("SalvarAtributosDoPerfil")
+            .WithSummary("Passo 3 do cadastro: Velocidade, Chute, Passe, Drible, Defesa e Físico, de 0 a 10 cada e soma de no máximo 10.")
+            .Produces<PerfilResposta>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
         return app;
     }
 }

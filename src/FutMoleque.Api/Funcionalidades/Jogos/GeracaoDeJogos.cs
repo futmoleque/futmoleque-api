@@ -44,7 +44,7 @@ public static class GeracaoDeJogos
             var horario = mensal.Horarios.FirstOrDefault(h => h.Id == jogo.MensalHorarioId);
             if (horario is null || !mensal.TemJogoEm(horario, jogo.Ocorrencia!.Value))
                 db.Jogos.Remove(jogo);
-            else if (jogo.Agendado)
+            else if (!jogo.Cancelado)
                 jogo.SeguirMensal(mensal, horario);
         }
         await db.SaveChangesAsync(cancelamento);

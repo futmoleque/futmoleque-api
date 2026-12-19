@@ -90,7 +90,7 @@ public static class JogosEndpoints
 
         jogos.MapGet("/proximos", ProximasPeladas.Listar)
             .WithName("ListarProximosJogos")
-            .WithSummary("Próximas peladas de quem está logado (mensais e avulsos agendados), por data.")
+            .WithSummary("Próximas peladas de quem está logado (mensais e avulsos agendados ou em andamento), por data.")
             .Produces<JogoResumo[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
@@ -103,7 +103,7 @@ public static class JogosEndpoints
 
         jogos.MapPut("/{id:guid}", RotasDoJogo.Editar)
             .WithName("EditarJogo")
-            .WithSummary("Só o organizador e só jogo agendado. 409 se o avulso cruzar o horário de um jogo do mensal.")
+            .WithSummary("Só o organizador e só jogo que ainda não começou. 409 se o avulso cruzar o horário de um jogo do mensal.")
             .Produces<JogoResposta>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -113,7 +113,7 @@ public static class JogosEndpoints
 
         jogos.MapPost("/{id:guid}/cancelar", RotasDoJogo.Cancelar)
             .WithName("CancelarJogo")
-            .WithSummary("Só o organizador. Cancelado não volta; no mensal, libera o horário para um avulso.")
+            .WithSummary("Só o organizador e só antes do início. Cancelado não volta; no mensal, libera o horário para um avulso.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)

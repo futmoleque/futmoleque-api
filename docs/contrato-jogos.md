@@ -3,7 +3,7 @@
 Fonte da verdade: [`contrato/openapi.json`](../contrato/openapi.json), gerado a partir de
 `src/FutMoleque.Api/Funcionalidades/Jogos` (Issue #41). Regras no plano de jogos (`docs/plano-jogos.md` da pasta do projeto).
 As rotas estão implementadas nas Issues #42 (mensal), #43 (avulso e conflito), #44 (convites, presença e próximas peladas)
-e #49 (mensal com vários horários na semana).
+#49 (mensal com vários horários na semana) e #50 (início e fim automáticos).
 
 Todas as rotas pedem o JWT (`Authorization: Bearer`). Quem não é do mensal (ou convidado do avulso) recebe 404,
 para não revelar que ele existe. Erros seguem o Problem Details; validação traz `errors` por campo (ex.: `Jogo.Nome`).
@@ -20,10 +20,10 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 | `GET /mensais/{id}/membros` | | 200 `[{ id, nome, posicao, papel }]` · 404 |
 | `POST /mensais/{id}/convite` | | 200 `{ codigo }` (o anterior deixa de valer) · 403 · 404 |
 | `POST /jogos` | `{ mensalId?, jogo }` | 201 jogo · 400 · 403 não é organizador do mensal · 404 mensal · 409 conflito de horário |
-| `GET /jogos/proximos` | | 200 `[JogoResumo]` (mensais e avulsos agendados, por data) |
+| `GET /jogos/proximos` | | 200 `[JogoResumo]` (mensais e avulsos agendados ou em andamento, por início) |
 | `GET /jogos/{id}` | | 200 jogo · 404 |
-| `PUT /jogos/{id}` | `{ jogo }` | 200 jogo · 400 · 403 · 404 · 409 jogo não agendado ou conflito |
-| `POST /jogos/{id}/cancelar` | | 204 · 403 · 404 · 409 já cancelado |
+| `PUT /jogos/{id}` | `{ jogo }` | 200 jogo · 400 · 403 · 404 · 409 jogo que já começou, cancelado ou conflito |
+| `POST /jogos/{id}/cancelar` | | 204 · 403 · 404 · 409 já cancelado ou já começou |
 | `PUT /jogos/{id}/presenca` | `{ resposta: vou \| naoVou }` | 200 jogo · 400 · 404 · 409 jogo cancelado ou já começou |
 | `PUT /jogos/{id}/jogadores/{usuarioId}/presenca` | `{ resposta }` | 200 jogo · 400 · 403 · 404 · 409 |
 | `POST /jogos/{id}/convite` | | 200 `{ codigo }` · 403 · 404 · 409 jogo de mensal (usa o convite do mensal) |
@@ -78,7 +78,7 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
   (as 5 últimas partidas que já terminaram, da mais recente para a mais antiga; cancelados ficam de fora).
   `dataInicio` nunca vem antes de hoje (preenche o formulário de edição).
 - **JogoResumo:** `id`, `mensalId`, `nomeDoMensal`, `tipo` (mensal, avulso), `nome`, `local`, `inicio` e `fim`
-  (ISO 8601 com o offset do fuso), `situacao` (agendado, cancelado), `vagas`, `confirmados`, `minhaPresenca`.
+  (ISO 8601 com o offset do fuso), `situacao` (agendado, emAndamento, finalizado, cancelado), `vagas`, `confirmados`, `minhaPresenca`.
 - **Jogo:** `id`, `mensalId`, `nomeDoMensal`, `tipo`, `dados` (os dados acima), `inicio`, `fim`, `situacao`,
   `souOrganizador`, `codigoConvite` (só organizador de avulso solto), `minhaPresenca`, `jogadores`.
 - **minhaPresenca:** `resposta` (pendente, vou, naoVou) e `posicaoNaEspera` (só na lista de espera; 1 = o próximo).
@@ -108,3 +108,9 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
    Quem entra no mensal vira mensalista e convidado dos jogos agendados que ainda não começaram (e dos que forem gerados);
    no avulso solto, convidado. `/jogos/proximos` traz os jogos agendados que ainda não terminaram, de todos os mensais e avulsos
    de quem está logado, por início.
+5. **Situação pelo relógio (Issue #50):** todo jogo, do mensal ou avulso, começa sozinho no início e termina sozinho no fim
+   (início + duração), sem tarefa agendada: a API calcula a `situacao` a cada resposta. `agendado` antes do início,
+   `emAndamento` do início até o fim, `finalizado` depois do fim, e `cancelado` (o único guardado além de agendado).
+   A presença fecha no início (409 "O jogo já começou: a presença fecha no início."). Editar e cancelar só antes do início
+   (409). O organizador segue ajustando a presença depois do início. `/jogos/proximos` e o `proximoJogo` do mensal trazem os
+   agendados e os em andamento; o finalizado sai deles e vai para `ultimosJogos` do mensal.

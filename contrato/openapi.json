@@ -1213,7 +1213,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Próximas peladas de quem está logado (mensais e avulsos agendados), por data.",
+        "summary": "Próximas peladas de quem está logado (mensais e avulsos agendados ou em andamento), por data.",
         "operationId": "ListarProximosJogos",
         "responses": {
           "200": {
@@ -1307,7 +1307,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Só o organizador e só jogo agendado. 409 se o avulso cruzar o horário de um jogo do mensal.",
+        "summary": "Só o organizador e só jogo que ainda não começou. 409 se o avulso cruzar o horário de um jogo do mensal.",
         "operationId": "EditarJogo",
         "parameters": [
           {
@@ -1404,7 +1404,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Só o organizador. Cancelado não volta; no mensal, libera o horário para um avulso.",
+        "summary": "Só o organizador e só antes do início. Cancelado não volta; no mensal, libera o horário para um avulso.",
         "operationId": "CancelarJogo",
         "parameters": [
           {
@@ -3411,7 +3411,9 @@
       "SituacaoDoJogo": {
         "enum": [
           "agendado",
-          "cancelado"
+          "cancelado",
+          "emAndamento",
+          "finalizado"
         ]
       },
       "Stream": {

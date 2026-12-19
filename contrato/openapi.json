@@ -575,7 +575,8 @@
           "passe",
           "drible",
           "defesa",
-          "fisico"
+          "fisico",
+          "folego"
         ],
         "type": "object",
         "properties": {
@@ -635,6 +636,17 @@
             "format": "int32"
           },
           "fisico": {
+            "maximum": 5,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "folego": {
             "maximum": 5,
             "minimum": 0,
             "pattern": "^-?(?:0|[1-9]\\d*)$",

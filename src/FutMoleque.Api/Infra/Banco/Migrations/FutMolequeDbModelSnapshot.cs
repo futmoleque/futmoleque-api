@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219021848_TrocaLateralPorAla";
+    public override string LastMigrationId => "20261219023934_AdicionaFolego";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -85,6 +85,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<int?>("Fisico")
                     .HasColumnType("integer")
                     .HasColumnName("fisico");
+
+                b.Property<int?>("Folego")
+                    .HasColumnType("integer")
+                    .HasColumnName("folego");
 
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("boolean")

@@ -190,21 +190,22 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
 
         var perfil = await LerPerfil(await cliente.SendAsync(
-            ComToken(HttpMethod.Put, "/contas/perfil/atributos", token, new Atributos(5, 5, 5, 0, 0, 0)), Cancelamento));
+            ComToken(HttpMethod.Put, "/contas/perfil/atributos", token, new Atributos(5, 5, 0, 0, 0, 0, 5)), Cancelamento));
 
-        Assert.Equal(new Atributos(5, 5, 5, 0, 0, 0), perfil.Atributos);
+        Assert.Equal(new Atributos(5, 5, 0, 0, 0, 0, 5), perfil.Atributos);
     }
 
     [Theory]
-    [InlineData(5, 5, 5, 1, 0, 0, "soma")]
-    [InlineData(6, 0, 0, 0, 0, 0, "velocidade")]
-    [InlineData(0, 0, 0, 0, 0, -1, "fisico")]
-    public async Task Atributos_invalidos_respondem_400_com_o_campo(int velocidade, int chute, int passe, int drible, int defesa, int fisico, string campo)
+    [InlineData(5, 5, 5, 0, 0, 0, 1, "soma")]
+    [InlineData(6, 0, 0, 0, 0, 0, 0, "velocidade")]
+    [InlineData(0, 0, 0, 0, 0, -1, 0, "fisico")]
+    [InlineData(0, 0, 0, 0, 0, 0, 6, "folego")]
+    public async Task Atributos_invalidos_respondem_400_com_o_campo(int velocidade, int chute, int passe, int drible, int defesa, int fisico, int folego, string campo)
     {
         var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
 
         var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/atributos", token,
-            new Atributos(velocidade, chute, passe, drible, defesa, fisico)), Cancelamento);
+            new Atributos(velocidade, chute, passe, drible, defesa, fisico, folego)), Cancelamento);
 
         await AssertCampoInvalido(resposta, campo);
     }
@@ -317,7 +318,7 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     private static DadosPessoais DadosValidos() =>
         new("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, PeDominante.Direito);
 
-    private static readonly Atributos AtributosValidos = new(3, 2, 2, 1, 1, 1);
+    private static readonly Atributos AtributosValidos = new(3, 2, 2, 1, 1, 1, 2);
 
     /// <summary>Código do IBGE de São Paulo (SP).</summary>
     private const int SaoPaulo = 3550308;

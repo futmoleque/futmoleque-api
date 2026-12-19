@@ -1,4 +1,5 @@
 using FutMoleque.Api.Funcionalidades.Contas;
+using FutMoleque.Api.Infra.Email;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,8 @@ namespace FutMoleque.Api.Infra.Banco;
 
 public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes) : IdentityUserContext<Usuario, Guid>(opcoes)
 {
+    public DbSet<EmailEnviado> EmailsEnviados => Set<EmailEnviado>();
+
     protected override void OnModelCreating(ModelBuilder modelo)
     {
         base.OnModelCreating(modelo);
@@ -19,6 +22,11 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes) : IdentityUserC
         modelo.Entity<IdentityUserClaim<Guid>>().ToTable("usuario_claim");
         modelo.Entity<IdentityUserLogin<Guid>>().ToTable("usuario_login");
         modelo.Entity<IdentityUserToken<Guid>>().ToTable("usuario_token");
+        modelo.Entity<EmailEnviado>(enviado =>
+        {
+            enviado.ToTable("email_enviado");
+            enviado.HasIndex(e => e.EnviadoEm);
+        });
 
         NomesDoBanco.Aplicar(modelo);
     }

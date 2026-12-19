@@ -1,3 +1,4 @@
+using FutMoleque.Api.Infra.Email;
 using Microsoft.AspNetCore.Identity;
 
 namespace FutMoleque.Api.Funcionalidades.Contas;
@@ -15,7 +16,17 @@ public static class Cadastro
         if (!resultado.Succeeded)
             return ErrosDeConta.ComoValidacao(resultado, "senha");
 
-        await emails.EnviarConfirmacaoAsync(usuario, cancelamento);
+        try
+        {
+            await emails.EnviarConfirmacaoAsync(usuario, cancelamento);
+        }
+        catch (EmailIndisponivelException)
+        {
+            // Sem o e-mail a conta não teria como ser confirmada: desfaz para a pessoa tentar de novo depois.
+            await usuarios.DeleteAsync(usuario);
+            throw;
+        }
+
         return TypedResults.Created("/contas/perfil", usuario.ComoPerfil());
     }
 

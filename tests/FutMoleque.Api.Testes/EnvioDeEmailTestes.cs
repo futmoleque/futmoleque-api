@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using FutMoleque.Api.Infra.Banco;
 using FutMoleque.Api.Infra.Email;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -33,13 +35,21 @@ public class EnvioDeEmailTestes
     }
 
     [Fact]
-    public async Task Recusa_do_Brevo_nao_derruba_a_requisicao()
+    public async Task Recusa_do_Brevo_vira_email_indisponivel()
     {
-        var brevo = new BrevoFalso(HttpStatusCode.BadRequest);
+        var brevo = new BrevoFalso(HttpStatusCode.PaymentRequired);
 
-        await Enviador(brevo).EnviarAsync(Email, Cancelamento);
-
+        await Assert.ThrowsAsync<EmailIndisponivelException>(() => Enviador(brevo).EnviarAsync(Email, Cancelamento));
         Assert.NotNull(brevo.Corpo);
+    }
+
+    [Fact]
+    public async Task Sem_cota_nada_vai_ao_Brevo()
+    {
+        var brevo = new BrevoFalso(HttpStatusCode.Created);
+
+        await Assert.ThrowsAsync<EmailIndisponivelException>(() => Enviador(brevo, temCota: false).EnviarAsync(Email, Cancelamento));
+        Assert.Null(brevo.Corpo);
     }
 
     [Fact]
@@ -66,11 +76,19 @@ public class EnvioDeEmailTestes
         Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddEnvioDeEmail(configuracao));
     }
 
-    private static EnviadorDeEmailBrevo Enviador(BrevoFalso brevo) =>
-        new(new HttpClient(brevo) { BaseAddress = new Uri(EmailServicos.EnderecoBrevo) }, Opcoes, NullLogger<EnviadorDeEmailBrevo>.Instance);
+    private static EnviadorDeEmailBrevo Enviador(BrevoFalso brevo, bool temCota = true) =>
+        new(new HttpClient(brevo) { BaseAddress = new Uri(EmailServicos.EnderecoBrevo) }, Opcoes, new CotaFixa(temCota),
+            NullLogger<EnviadorDeEmailBrevo>.Instance);
+
+    private class CotaFixa(bool temCota) : ICotaDeEmail
+    {
+        public Task<bool> ReservarAsync(CancellationToken cancelamento) => Task.FromResult(temCota);
+    }
 
     private static IEnviadorDeEmail Resolver(Dictionary<string, string?> valores) =>
-        new ServiceCollection().AddLogging().AddEnvioDeEmail(Configuracao(valores))
+        new ServiceCollection().AddLogging()
+            .AddDbContext<FutMolequeDb>(opcoes => opcoes.UseNpgsql("Host=localhost"))
+            .AddEnvioDeEmail(Configuracao(valores))
             .BuildServiceProvider().GetRequiredService<IEnviadorDeEmail>();
 
     private static IConfiguration Configuracao(Dictionary<string, string?> valores) =>

@@ -185,19 +185,19 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     }
 
     [Fact]
-    public async Task Dez_pontos_num_so_atributo_e_permitido()
+    public async Task Cinco_pontos_por_atributo_e_soma_15_sao_permitidos()
     {
         var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
 
         var perfil = await LerPerfil(await cliente.SendAsync(
-            ComToken(HttpMethod.Put, "/contas/perfil/atributos", token, new Atributos(10, 0, 0, 0, 0, 0)), Cancelamento));
+            ComToken(HttpMethod.Put, "/contas/perfil/atributos", token, new Atributos(5, 5, 5, 0, 0, 0)), Cancelamento));
 
-        Assert.Equal(10, perfil.Atributos!.Velocidade);
+        Assert.Equal(new Atributos(5, 5, 5, 0, 0, 0), perfil.Atributos);
     }
 
     [Theory]
-    [InlineData(3, 3, 3, 2, 0, 0, "soma")]
-    [InlineData(11, 0, 0, 0, 0, 0, "velocidade")]
+    [InlineData(5, 5, 5, 1, 0, 0, "soma")]
+    [InlineData(6, 0, 0, 0, 0, 0, "velocidade")]
     [InlineData(0, 0, 0, 0, 0, -1, "fisico")]
     public async Task Atributos_invalidos_respondem_400_com_o_campo(int velocidade, int chute, int passe, int drible, int defesa, int fisico, string campo)
     {

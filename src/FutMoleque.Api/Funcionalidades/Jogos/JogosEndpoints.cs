@@ -1,3 +1,6 @@
+using FutMoleque.Api.Infra.Banco;
+using Microsoft.EntityFrameworkCore;
+
 namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
@@ -12,14 +15,25 @@ public static class JogosEndpoints
         MapMensais(app.MapGroup("/mensais").WithTags("Mensais").RequireAuthorization());
         MapJogosEPresenca(app.MapGroup("/jogos").WithTags("Jogos").RequireAuthorization());
         MapConvites(app.MapGroup("/convites").WithTags("Convites").RequireAuthorization());
+        app.MapGet("/dias-da-semana", ListarDiasDaSemana)
+            .WithTags("Mensais")
+            .WithName("ListarDiasDaSemana")
+            .WithSummary("Os 7 dias da semana (domingo a sábado), para os horários do mensal.")
+            .Produces<DiaDaSemanaResposta[]>();
         return app;
+    }
+
+    private static async Task<IResult> ListarDiasDaSemana(FutMolequeDb db, CancellationToken cancelamento)
+    {
+        var dias = await db.DiasDaSemana.OrderBy(d => d.Id).Select(d => new DiaDaSemanaResposta(d.Id, d.Nome)).ToListAsync(cancelamento);
+        return TypedResults.Ok(dias.ToArray());
     }
 
     private static void MapMensais(RouteGroupBuilder mensais)
     {
         mensais.MapPost("/", Mensais.Criar)
             .WithName("CriarMensal")
-            .WithSummary("Cria o mensal; quem cria vira organizador e mensalista. Gera os jogos das próximas 4 semanas.")
+            .WithSummary("Cria o mensal; quem cria vira organizador e mensalista. Gera os jogos das próximas 4 semanas de cada horário.")
             .Produces<MensalResposta>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
@@ -32,7 +46,7 @@ public static class JogosEndpoints
 
         mensais.MapGet("/{id:guid}", Mensais.Obter)
             .WithName("ObterMensal")
-            .WithSummary("Página do mensal, com os próximos 4 jogos (gerados na hora, sem duplicar).")
+            .WithSummary("Página do mensal, com o próximo jogo e as 5 últimas partidas (gera os jogos na hora, sem duplicar).")
             .Produces<MensalResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);

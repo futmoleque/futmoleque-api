@@ -47,9 +47,10 @@ public static class Convites
         if (await MensalDoCodigoAsync(db, codigo, cancelamento) is { } mensal)
         {
             var organizador = mensal.Membros.Where(m => m.Papel == PapelNoMensal.Organizador).OrderBy(m => m.EntrouEm).First();
+            var horarios = RespostasDeJogos.Horarios(mensal);
             return TypedResults.Ok(new ConviteResposta(
                 codigo, TipoDeJogo.Mensal, mensal.Id, mensal.Nome, mensal.Local, organizador.Usuario.NomeDeExibicao,
-                mensal.DiaSemana, Agenda.Texto(mensal.HorarioInicio), null, mensal.Membros.Count, mensal.MembroDe(eu) is not null));
+                horarios[0].DiaDaSemana, horarios[0].HorarioInicio, null, mensal.Membros.Count, mensal.MembroDe(eu) is not null, horarios));
         }
 
         if (await AvulsoDoCodigoAsync(db, codigo, cancelamento) is { } jogo)
@@ -57,7 +58,7 @@ public static class Convites
             var organizador = jogo.Jogadores.First(j => j.Origem == OrigemNoJogo.Organizador);
             return TypedResults.Ok(new ConviteResposta(
                 codigo, TipoDeJogo.Avulso, jogo.Id, jogo.Nome, jogo.Local, organizador.Usuario.NomeDeExibicao,
-                null, null, jogo.InicioNoFuso, jogo.Jogadores.Count, jogo.JogadorDe(eu) is not null));
+                null, null, jogo.InicioNoFuso, jogo.Jogadores.Count, jogo.JogadorDe(eu) is not null, null));
         }
 
         return TypedResults.NotFound();

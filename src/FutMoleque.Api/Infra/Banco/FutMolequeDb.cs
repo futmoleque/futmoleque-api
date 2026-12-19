@@ -19,6 +19,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
     public DbSet<FotoDoUsuario> FotosDosUsuarios => Set<FotoDoUsuario>();
     public DbSet<Mensal> Mensais => Set<Mensal>();
     public DbSet<Jogo> Jogos => Set<Jogo>();
+    public DbSet<DiaSemana> DiasDaSemana => Set<DiaSemana>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -83,12 +84,27 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
         {
             mensal.ToTable("mensal");
             CaracteristicasDoJogo(mensal);
-            mensal.Property(m => m.DiaSemana).HasConversion<string>().HasMaxLength(10);
             mensal.Property(m => m.PrecoMensal).HasPrecision(6, 2);
             mensal.Property(m => m.Fuso).HasMaxLength(40);
             mensal.Property(m => m.CodigoConvite).HasMaxLength(8);
             mensal.HasIndex(m => m.CodigoConvite).IsUnique();
             mensal.Ignore(m => m.FusoHorario);
+            mensal.Ignore(m => m.HorariosEmOrdem);
+            mensal.Navigation(m => m.Horarios).AutoInclude();
+        });
+        modelo.Entity<DiaSemana>(dia =>
+        {
+            dia.ToTable("dia_semana");
+            dia.Property(d => d.Id).ValueGeneratedNever();
+            dia.Property(d => d.Nome).HasMaxLength(15);
+            dia.HasData(DiaSemana.Todos);
+        });
+        modelo.Entity<MensalHorario>(horario =>
+        {
+            horario.ToTable("mensal_horario");
+            horario.Property(h => h.Id).ValueGeneratedNever(); // criado pela coleção do mensal: entra como novo
+            horario.HasOne<Mensal>().WithMany(m => m.Horarios).HasForeignKey(h => h.MensalId).OnDelete(DeleteBehavior.Cascade);
+            horario.HasOne<DiaSemana>().WithMany().HasForeignKey(h => h.DiaSemanaId).OnDelete(DeleteBehavior.Restrict);
         });
         modelo.Entity<Membro>(membro =>
         {
@@ -107,7 +123,8 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             jogo.Property(j => j.Situacao).HasConversion<string>().HasMaxLength(10);
             jogo.Property(j => j.Fuso).HasMaxLength(40);
             jogo.HasOne(j => j.Mensal).WithMany().HasForeignKey(j => j.MensalId).OnDelete(DeleteBehavior.Cascade);
-            jogo.HasIndex(j => new { j.MensalId, j.Ocorrencia }).IsUnique();
+            jogo.HasOne<MensalHorario>().WithMany().HasForeignKey(j => j.MensalHorarioId).OnDelete(DeleteBehavior.SetNull);
+            jogo.HasIndex(j => new { j.MensalHorarioId, j.Ocorrencia }).IsUnique();
             jogo.HasIndex(j => j.Inicio);
             jogo.Property(j => j.CodigoConvite).HasMaxLength(8);
             jogo.HasIndex(j => j.CodigoConvite).IsUnique();
@@ -131,7 +148,6 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
         entidade.Property(e => e.Nome).HasMaxLength(60);
         entidade.Property(e => e.Local).HasMaxLength(80);
         entidade.Property(e => e.Piso).HasConversion<string>().HasMaxLength(10);
-        entidade.Property(e => e.Genero).HasConversion<string>().HasMaxLength(10);
         entidade.Property(e => e.Intensidade).HasConversion<string>().HasMaxLength(10);
         entidade.Property(e => e.PrecoAvulso).HasPrecision(6, 2);
     }

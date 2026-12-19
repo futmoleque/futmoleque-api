@@ -5,7 +5,7 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
 /// Um jogo de um mensal não pode cruzar o horário (início até o fim) de outro jogo agendado do mesmo mensal,
-/// nem de uma semana ainda não gerada (a conta sai da regra do mensal). Encostar pode; cancelado libera o horário.
+/// nem de um jogo ainda não gerado de qualquer horário do mensal (a conta sai da regra). Encostar pode; cancelado libera o horário.
 /// </summary>
 public static class ConflitosDeHorario
 {
@@ -19,15 +19,21 @@ public static class ConflitosDeHorario
         if (cruzaAgendado)
             return true;
 
-        var datas = Agenda.DatasQueCruzam(mensal, intervalo).ToList();
-        if (datas.Count == 0)
+        var pelaRegra = mensal.Horarios
+            .SelectMany(h => Agenda.DatasQueCruzam(mensal, h, intervalo).Select(d => (HorarioId: h.Id, Data: d)))
+            .ToList();
+        if (pelaRegra.Count == 0)
             return false;
 
-        // A semana já gerada foi conferida acima (agendada) ou foi cancelada (libera); só a que falta gerar conta pela regra.
-        var geradas = await db.Jogos
-            .Where(j => j.MensalId == mensal.Id && j.Ocorrencia != null && datas.Contains(j.Ocorrencia.Value))
-            .Select(j => j.Ocorrencia!.Value)
-            .ToListAsync(cancelamento);
-        return datas.Except(geradas).Any();
+        // O jogo já gerado foi conferido acima (agendado) ou foi cancelado (libera); só o que falta gerar conta pela regra.
+        var horarioIds = pelaRegra.Select(p => p.HorarioId).Distinct().ToList();
+        var datas = pelaRegra.Select(p => p.Data).Distinct().ToList();
+        var gerados = (await db.Jogos
+                .Where(j => j.MensalHorarioId != null && horarioIds.Contains(j.MensalHorarioId.Value) && datas.Contains(j.Ocorrencia!.Value))
+                .Select(j => new { HorarioId = j.MensalHorarioId!.Value, Data = j.Ocorrencia!.Value })
+                .ToListAsync(cancelamento))
+            .Select(j => (j.HorarioId, j.Data))
+            .ToHashSet();
+        return pelaRegra.Any(p => !gerados.Contains(p));
     }
 }

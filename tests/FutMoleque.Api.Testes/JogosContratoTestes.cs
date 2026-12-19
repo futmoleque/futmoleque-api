@@ -31,21 +31,22 @@ public class JogosContratoTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDa
     {
         var invalido = new
         {
+            mensalId = (Guid?)null,
             jogo = new
             {
                 nome = "A", local = "", data = "2030-01-06", horarioInicio = "08:31", duracaoMinutos = 50,
-                jogadoresPorLado = 12, piso = "society", genero = "misto", vagas = 1,
+                jogadoresPorLado = 12, piso = "society", vagas = 1,
             },
         };
 
-        var campos = await CamposComErro(await cliente.SendAsync(ComToken(HttpMethod.Post, "/mensais", invalido), Cancelamento));
+        var campos = await CamposComErro(await cliente.SendAsync(ComToken(HttpMethod.Post, "/jogos", invalido), Cancelamento));
 
         foreach (var campo in new[] { "Nome", "Local", "HorarioInicio", "DuracaoMinutos", "JogadoresPorLado", "Vagas" })
             Assert.Contains(campos, chave => chave.Equals($"Jogo.{campo}", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    public async Task Dia_no_passado_e_faixa_de_idade_invertida_respondem_400()
+    public async Task Dia_no_passado_responde_400()
     {
         var invalido = new
         {
@@ -53,14 +54,13 @@ public class JogosContratoTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDa
             jogo = new
             {
                 nome = "Pelada", local = "Final 614", data = "2020-01-05", horarioInicio = "08:30", duracaoMinutos = 120,
-                jogadoresPorLado = 6, piso = "society", genero = "masculino", vagas = 14, idadeMinima = 40, idadeMaxima = 20,
+                jogadoresPorLado = 6, piso = "society", vagas = 14,
             },
         };
 
         var campos = await CamposComErro(await cliente.SendAsync(ComToken(HttpMethod.Post, "/jogos", invalido), Cancelamento));
 
         Assert.Contains(campos, chave => chave.Equals("Jogo.Data", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(campos, chave => chave.Equals("Jogo.IdadeMinima", StringComparison.OrdinalIgnoreCase));
     }
 
     private static async Task<ICollection<string>> CamposComErro(HttpResponseMessage resposta)

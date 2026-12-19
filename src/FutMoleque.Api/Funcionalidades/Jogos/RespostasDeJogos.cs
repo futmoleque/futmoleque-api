@@ -3,24 +3,25 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 /// <summary>Monta as respostas do contrato a partir do mensal e dos jogos (com os jogadores carregados).</summary>
 public static class RespostasDeJogos
 {
-    public static MensalResposta Mensal(Mensal mensal, Guid eu, IEnumerable<Jogo> proximos, DateTimeOffset agora)
+    public static MensalResposta Mensal(Mensal mensal, Guid eu, Jogo? proximo, IEnumerable<Jogo> ultimos, DateTimeOffset agora)
     {
         var souOrganizador = mensal.MembroDe(eu)?.Papel == PapelNoMensal.Organizador;
-        var proximaData = Agenda.ProximasDatas(mensal, agora, 1)[0];
-        var dados = new DadosDoJogo(
-            mensal.Nome, mensal.Local, proximaData, Agenda.Texto(mensal.HorarioInicio), mensal.DuracaoMinutos,
-            mensal.JogadoresPorLado, mensal.Piso, mensal.Genero, mensal.Vagas, mensal.PrecoAvulso,
-            mensal.Intensidade, mensal.IdadeMinima, mensal.IdadeMaxima);
-
+        var hoje = Agenda.DataNoFuso(agora, mensal.FusoHorario);
         return new MensalResposta(
-            mensal.Id, dados, mensal.PrecoMensal, mensal.DiaSemana, mensal.Fuso, Organizador(mensal),
-            mensal.MembroDe(eu)!.Papel, mensal.Membros.Count, souOrganizador ? mensal.CodigoConvite : null,
-            [.. proximos.Select(j => Resumo(j, eu))]);
+            mensal.Id, mensal.Nome, mensal.Local, mensal.DataInicio > hoje ? mensal.DataInicio : hoje, mensal.DuracaoMinutos,
+            mensal.JogadoresPorLado, mensal.Piso, mensal.Vagas, mensal.PrecoAvulso, mensal.PrecoMensal, mensal.Intensidade,
+            Horarios(mensal), mensal.Fuso, Organizador(mensal), mensal.MembroDe(eu)!.Papel, mensal.Membros.Count,
+            souOrganizador ? mensal.CodigoConvite : null,
+            proximo is null ? null : Resumo(proximo, eu), [.. ultimos.Select(j => Resumo(j, eu))]);
     }
 
     public static MensalResumo ResumoDoMensal(Mensal mensal, Guid eu, Jogo? proximo) => new(
-        mensal.Id, mensal.Nome, mensal.Local, mensal.DiaSemana, Agenda.Texto(mensal.HorarioInicio), mensal.DuracaoMinutos,
+        mensal.Id, mensal.Nome, mensal.Local, mensal.DataInicio, Horarios(mensal), mensal.DuracaoMinutos,
         mensal.MembroDe(eu)!.Papel, mensal.Membros.Count, proximo is null ? null : Resumo(proximo, eu));
+
+    /// <summary>Os horários do mensal por dia da semana (domingo primeiro) e hora.</summary>
+    public static HorarioDoMensal[] Horarios(Mensal mensal) =>
+        [.. mensal.HorariosEmOrdem.Select(h => new HorarioDoMensal(h.Id, h.DiaSemanaId, Agenda.Texto(h.HorarioInicio)))];
 
     public static JogoResumo Resumo(Jogo jogo, Guid eu) => new(
         jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, jogo.Nome, jogo.Local,
@@ -47,7 +48,7 @@ public static class RespostasDeJogos
         var inicio = jogo.InicioNoFuso.DateTime;
         return new DadosDoJogo(
             jogo.Nome, jogo.Local, DateOnly.FromDateTime(inicio), Agenda.Texto(TimeOnly.FromDateTime(inicio)), jogo.DuracaoMinutos,
-            jogo.JogadoresPorLado, jogo.Piso, jogo.Genero, jogo.Vagas, jogo.PrecoAvulso, jogo.Intensidade, jogo.IdadeMinima, jogo.IdadeMaxima);
+            jogo.JogadoresPorLado, jogo.Piso, jogo.Vagas, jogo.PrecoAvulso, jogo.Intensidade);
     }
 
     private static JogadorNoJogo Jogador(Jogo jogo, JogadorDoJogo jogador) =>

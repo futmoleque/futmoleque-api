@@ -2,7 +2,8 @@
 
 Fonte da verdade: [`contrato/openapi.json`](../contrato/openapi.json), gerado a partir de
 `src/FutMoleque.Api/Funcionalidades/Jogos` (Issue #41). Regras no plano de jogos (`docs/plano-jogos.md` da pasta do projeto).
-As rotas estão implementadas nas Issues #42 (mensal), #43 (avulso e conflito) e #44 (convites, presença e próximas peladas).
+As rotas estão implementadas nas Issues #42 (mensal), #43 (avulso e conflito), #44 (convites, presença e próximas peladas)
+e #49 (mensal com vários horários na semana).
 
 Todas as rotas pedem o JWT (`Authorization: Bearer`). Quem não é do mensal (ou convidado do avulso) recebe 404,
 para não revelar que ele existe. Erros seguem o Problem Details; validação traz `errors` por campo (ex.: `Jogo.Nome`).
@@ -11,10 +12,11 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 
 | Rota | Corpo | Respostas |
 |---|---|---|
-| `POST /mensais` | `{ jogo, precoMensal }` | 201 mensal · 400 |
+| `GET /dias-da-semana` | | 200 `[{ diaDaSemana, nome }]` (domingo a sábado, para o select) |
+| `POST /mensais` | corpo do mensal (abaixo) | 201 mensal · 400 |
 | `GET /mensais` | | 200 `[MensalResumo]` (os meus, com o próximo jogo) |
-| `GET /mensais/{id}` | | 200 mensal (com os próximos 4 jogos) · 404 |
-| `PUT /mensais/{id}` | `{ jogo, precoMensal }` | 200 mensal · 400 · 403 não é organizador · 404 |
+| `GET /mensais/{id}` | | 200 mensal (com o próximo jogo e as 5 últimas partidas) · 404 |
+| `PUT /mensais/{id}` | corpo do mensal | 200 mensal · 400 · 403 não é organizador · 404 |
 | `GET /mensais/{id}/membros` | | 200 `[{ id, nome, posicao, papel }]` · 404 |
 | `POST /mensais/{id}/convite` | | 200 `{ codigo }` (o anterior deixa de valer) · 403 · 404 |
 | `POST /jogos` | `{ mensalId?, jogo }` | 201 jogo · 400 · 403 não é organizador do mensal · 404 mensal · 409 conflito de horário |
@@ -28,29 +30,53 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 | `GET /convites/{codigo}` | | 200 prévia · 404 código que não existe ou foi trocado |
 | `POST /convites/{codigo}/entrar` | | 200 `{ tipo, id }` (para onde ir) · 404. Entrar de novo não duplica |
 
-## Dados do jogo (`jogo`)
+## Dados do avulso e do jogo (`jogo`)
 
 | Campo | Regra |
 |---|---|
 | `nome` | 3 a 60 caracteres |
 | `local` | nome da quadra, 2 a 80 caracteres |
-| `data` | `aaaa-mm-dd`, de hoje em diante. No mensal, a data do 1º jogo (o dia da semana sai dela) |
-| `horarioInicio` | `hh:mm`, de 5 em 5 minutos, no fuso do mensal (padrão America/Sao_Paulo) |
+| `data` | `aaaa-mm-dd`, de hoje em diante |
+| `horarioInicio` | `hh:mm`, de 5 em 5 minutos, no fuso do jogo (padrão America/Sao_Paulo) |
 | `duracaoMinutos` | 45, 60, 90, 120, 150, 180, 210 ou 240 |
 | `jogadoresPorLado` | 1 a 11 (1x1 a 11x11) |
 | `piso` | society, salao, grama, areia, terra |
-| `genero` | masculino, feminino, misto |
 | `vagas` | 2 a 60 |
 | `precoAvulso` | opcional, 0 a 9999,99 (reais, só informativo) |
 | `intensidade` | opcional: disputado, moderado, lazer |
-| `idadeMinima`, `idadeMaxima` | opcionais, 10 a 60 (60 = 60+), mínima até a máxima |
+
+## Corpo do mensal (`POST` e `PUT /mensais`)
+
+```json
+{
+  "nome": "Teste mensal", "local": "Quadra Céu Azul", "dataInicio": "2026-12-19",
+  "duracaoMinutos": 60, "jogadoresPorLado": 6, "piso": "society", "vagas": 14,
+  "precoAvulso": 20, "precoMensal": 15, "intensidade": "disputado",
+  "horarios": [ { "id": null, "diaDaSemana": "sabado", "horarioInicio": "20:00" }, { "id": null, "diaDaSemana": "sabado", "horarioInicio": "21:00" } ]
+}
+```
+
+- `nome`, `local`, `duracaoMinutos`, `jogadoresPorLado`, `piso`, `vagas`, `precoAvulso` e `intensidade`: as mesmas regras do avulso.
+  A duração vale para todos os jogos do mensal. `precoMensal`: opcional, 0 a 9999,99.
+- `dataInicio`: `aaaa-mm-dd`, de hoje em diante. Nenhum jogo é gerado antes dela.
+- `horarios`: de 1 a 7 (um por jogo da semana), cada um com `diaDaSemana` (domingo a sabado) e `horarioInicio` (`hh:mm`,
+  de 5 em 5 minutos). O mesmo dia pode se repetir (3 jogos no sábado = 3 horários no sábado). Dois jogos não podem se cruzar
+  (encostar pode; sábado 23:00 com 2 horas cruza domingo 00:30): o erro vem no item que cruza um anterior, na chave
+  `Horarios[1].HorarioInicio`, com "Dois jogos no mesmo dia não podem se cruzar.".
+- `id` do horário: `null` para um horário novo. Ao editar, mande o `id` que veio na resposta para manter os jogos daquele horário
+  (e a presença); sem `id`, um horário com o mesmo dia e hora de um que já existe também é mantido. Horário que sai do corpo
+  apaga os jogos futuros dele.
+- Validação traz `errors` por campo no nível de cima (`DataInicio`, `Horarios`, `Horarios[0].HorarioInicio`).
 
 ## Respostas
 
-- **MensalResumo:** `id`, `nome`, `local`, `diaDaSemana` (domingo a sabado), `horarioInicio`, `duracaoMinutos`,
-  `meuPapel` (organizador, mensalista), `mensalistas`, `proximoJogo`.
-- **Mensal:** `id`, `jogo` (os dados acima), `precoMensal`, `diaDaSemana`, `fuso`, `organizador` (nome de exibição),
-  `meuPapel`, `mensalistas`, `codigoConvite` (só para o organizador), `proximosJogos` (4).
+- **MensalResumo:** `id`, `nome`, `local`, `dataInicio`, `horarios` (`[{ id, diaDaSemana, horarioInicio }]`, por dia da semana,
+  domingo primeiro, e hora), `duracaoMinutos`, `meuPapel` (organizador, mensalista), `mensalistas`, `proximoJogo`.
+- **Mensal:** `id` e os campos do corpo (`nome`, `local`, `dataInicio`, `duracaoMinutos`, `jogadoresPorLado`, `piso`, `vagas`,
+  `precoAvulso`, `precoMensal`, `intensidade`, `horarios` com `id`), `fuso`, `organizador` (nome de exibição), `meuPapel`,
+  `mensalistas`, `codigoConvite` (só para o organizador), `proximoJogo` (o próximo que não terminou) e `ultimosJogos`
+  (as 5 últimas partidas que já terminaram, da mais recente para a mais antiga; cancelados ficam de fora).
+  `dataInicio` nunca vem antes de hoje (preenche o formulário de edição).
 - **JogoResumo:** `id`, `mensalId`, `nomeDoMensal`, `tipo` (mensal, avulso), `nome`, `local`, `inicio` e `fim`
   (ISO 8601 com o offset do fuso), `situacao` (agendado, cancelado), `vagas`, `confirmados`, `minhaPresenca`.
 - **Jogo:** `id`, `mensalId`, `nomeDoMensal`, `tipo`, `dados` (os dados acima), `inicio`, `fim`, `situacao`,
@@ -58,18 +84,17 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 - **minhaPresenca:** `resposta` (pendente, vou, naoVou) e `posicaoNaEspera` (só na lista de espera; 1 = o próximo).
 - **jogadores:** `id`, `nome` (apelido, senão o primeiro nome), `posicao`, `origem` (organizador, mensalista,
   convidado), `resposta`, `posicaoNaEspera`.
-- **Prévia do convite:** `codigo`, `tipo`, `id`, `nome`, `local`, `organizador`, `diaDaSemana` e `horarioInicio`
-  (mensal) ou `inicio` (avulso), `participantes`, `jaParticipo`.
+- **Prévia do convite:** `codigo`, `tipo`, `id`, `nome`, `local`, `organizador`, `horarios` (mensal; `diaDaSemana` e
+  `horarioInicio` trazem o 1º deles) ou `inicio` (avulso), `participantes`, `jaParticipo`.
 
 ## Regras que a API aplica (Issues #42 a #44)
 
-1. **Geração do mensal:** sempre as próximas 4 semanas criadas, na leitura (`GET /mensais`, `GET /mensais/{id}`,
-   `GET /jogos/proximos`), sem duplicar. Editar o mensal muda os jogos futuros ainda agendados; se mudar o dia
-   (ou a data do próximo jogo), os jogos futuros fora da regra nova saem e os novos são gerados, com a presença zerada.
-   Jogo da semana cancelado não volta e aparece como cancelado em `proximosJogos`. Em `MensalResposta.jogo`, `data`
-   é a data do próximo jogo pela regra (serve para o formulário de edição).
+1. **Geração do mensal:** sempre os próximos 4 jogos de **cada** horário criados, na leitura (`GET /mensais`,
+   `GET /mensais/{id}`, `GET /jogos/proximos`), sem duplicar (um jogo por horário e data). Editar o mensal muda os jogos
+   futuros ainda agendados; se o horário mudar de dia, sair do corpo ou `dataInicio` passar para depois, os jogos futuros
+   fora da regra nova saem e os novos são gerados, com a presença zerada. Jogo da semana cancelado não volta.
 2. **Conflito (409):** o avulso de um mensal não pode cruzar o horário (início até o fim) de um jogo agendado do mensal
-   no mesmo dia, inclusive semanas ainda não geradas, nem de outro avulso agendado do mesmo mensal.
+   no mesmo dia, de qualquer horário do mensal, inclusive semanas ainda não geradas, nem de outro avulso agendado do mesmo mensal.
    Encostar pode (08:30 às 10:30 aceita avulso às 10:30). Cancelado libera o horário.
    Mensagem: "Já existe um jogo deste mensal nesse dia e horário." (no `detail` do Problem Details; 403 e os outros 409
    também trazem a mensagem para a tela em `detail`). A regra vale também ao editar um jogo do mensal. Editar um jogo da

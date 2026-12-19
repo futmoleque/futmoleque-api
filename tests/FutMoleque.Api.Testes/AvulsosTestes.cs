@@ -112,7 +112,7 @@ public class AvulsosTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
         var domingo = Proximo(DayOfWeek.Sunday);
         var mensal = await CriarMensal(organizador, Dados(domingo));
 
-        Assert.Equal(HttpStatusCode.NoContent, (await Enviar(HttpMethod.Post, $"/jogos/{mensal.ProximosJogos[0].Id}/cancelar", organizador)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Enviar(HttpMethod.Post, $"/jogos/{(await JogosDoMensal(organizador, mensal.Id))[0].Id}/cancelar", organizador)).StatusCode);
 
         Assert.Equal(HttpStatusCode.Created, (await CriarAvulso(organizador, Dados(domingo), mensal.Id)).StatusCode);
     }
@@ -153,13 +153,13 @@ public class AvulsosTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
         var domingo = Proximo(DayOfWeek.Sunday);
         var mensal = await CriarMensal(organizador, Dados(domingo));
 
-        var editado = await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{mensal.ProximosJogos[0].Id}", organizador,
+        var editado = await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{(await JogosDoMensal(organizador, mensal.Id))[0].Id}", organizador,
             new JogoRequisicao(Dados(domingo, "09:00", 120)));
 
         Assert.Equal(NoFuso(domingo, "09:00"), editado.Inicio);
-        var lido = await Ler<MensalResposta>(HttpMethod.Get, $"/mensais/{mensal.Id}", organizador);
-        Assert.Equal(NoFuso(domingo.AddDays(7), "08:30"), lido.ProximosJogos[1].Inicio);
-        Assert.Equal(4, lido.ProximosJogos.Length);
+        var lido = await JogosDoMensal(organizador, mensal.Id);
+        Assert.Equal(NoFuso(domingo.AddDays(7), "08:30"), lido[1].Inicio);
+        Assert.Equal(4, lido.Length);
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class AvulsosTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
         var domingo = Proximo(DayOfWeek.Sunday);
         var mensal = await CriarMensal(organizador, Dados(domingo));
         await EntrarNoMensal(mensal.Id, mensalista);
-        var jogoDoMensal = mensal.ProximosJogos[0].Id;
+        var jogoDoMensal = (await JogosDoMensal(organizador, mensal.Id))[0].Id;
         var solto = await Ler<JogoResposta>(await CriarAvulso(organizador, Dados(domingo, "15:00")), HttpStatusCode.Created);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await CriarAvulso(mensalista, Dados(domingo, "15:00"), mensal.Id)).StatusCode);

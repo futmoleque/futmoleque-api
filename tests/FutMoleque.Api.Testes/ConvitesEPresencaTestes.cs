@@ -29,6 +29,7 @@ public class ConvitesEPresencaTestes(FabricaDaApi fabrica) : TestesDeJogos(fabri
         var previa = await Ler<ConviteResposta>(HttpMethod.Get, $"/convites/{mensal.CodigoConvite!.ToLowerInvariant()}", novato);
         Assert.Equal((TipoDeJogo.Mensal, mensal.Id, organizador.Nome), (previa.Tipo, previa.Id, previa.Organizador));
         Assert.Equal((DiaDaSemana.Domingo, "08:30", 1, false), (previa.DiaDaSemana, previa.HorarioInicio, previa.Participantes, previa.JaParticipo));
+        Assert.Equal((DiaDaSemana.Domingo, "08:30"), (previa.Horarios![0].DiaDaSemana, previa.Horarios[0].HorarioInicio));
         Assert.Null(previa.Inicio);
 
         var aceito = await Ler<ConviteAceito>(HttpMethod.Post, $"/convites/{mensal.CodigoConvite}/entrar", novato);
@@ -37,7 +38,7 @@ public class ConvitesEPresencaTestes(FabricaDaApi fabrica) : TestesDeJogos(fabri
         Assert.Equal(new ConviteAceito(TipoDeJogo.Mensal, mensal.Id), aceito);
         var visto = await Ler<MensalResposta>(HttpMethod.Get, $"/mensais/{mensal.Id}", novato);
         Assert.Equal((PapelNoMensal.Mensalista, 2), (visto.MeuPapel, visto.Mensalistas));
-        Assert.All(visto.ProximosJogos, jogo => Assert.Equal(RespostaDePresenca.Pendente, jogo.MinhaPresenca!.Resposta));
+        Assert.All(await JogosDoMensal(novato, mensal.Id), jogo => Assert.Equal(RespostaDePresenca.Pendente, jogo.MinhaPresenca!.Resposta));
         Assert.True((await Ler<ConviteResposta>(HttpMethod.Get, $"/convites/{mensal.CodigoConvite}", novato)).JaParticipo);
         var linhas = await Banco(db => db.Jogos.Where(j => j.MensalId == mensal.Id).SelectMany(j => j.Jogadores).CountAsync(j => j.UsuarioId == novato.Id, Cancelamento));
         Assert.Equal(4, linhas);
@@ -144,7 +145,7 @@ public class ConvitesEPresencaTestes(FabricaDaApi fabrica) : TestesDeJogos(fabri
         var estranho = await NovoJogador();
         var mensal = await CriarMensal(organizador, Dados(Proximo(DayOfWeek.Sunday)));
         await Entrar(mensal.CodigoConvite!, mensalista);
-        var jogoId = mensal.ProximosJogos[0].Id;
+        var jogoId = (await JogosDoMensal(organizador, mensal.Id))[0].Id;
         var rota = $"/jogos/{jogoId}/jogadores/{mensalista.Id}/presenca";
 
         var ajustado = await Ler<JogoResposta>(HttpMethod.Put, rota, organizador, new PresencaRequisicao(RespostaDePresenca.Vou));
@@ -192,6 +193,6 @@ public class ConvitesEPresencaTestes(FabricaDaApi fabrica) : TestesDeJogos(fabri
         Assert.DoesNotContain(proximos, j => j.Id == cancelado.Id);
         Assert.Equal(4, proximos.Count(j => j.MensalId == meuMensal.Id));
         Assert.Equal(4, proximos.Count(j => j.MensalId == mensalDoOutro.Id && j.MinhaPresenca!.Resposta == RespostaDePresenca.Pendente));
-        Assert.Equal(meuMensal.Jogo.Nome, proximos[0].NomeDoMensal);
+        Assert.Equal(meuMensal.Nome, proximos[0].NomeDoMensal);
     }
 }

@@ -33,7 +33,15 @@ public abstract class TestesDeJogos(FabricaDaApi fabrica) : IClassFixture<Fabric
     }
 
     protected static DadosDoJogo Dados(DateOnly data, string horario = "08:30", int duracao = 120, int vagas = 14, string nome = "Pelada de domingo") =>
-        new(nome, "Final 614", data, horario, duracao, 6, Piso.Society, Genero.Misto, vagas, 25m, Intensidade.Moderado, 18, 45);
+        new(nome, "Final 614", data, horario, duracao, 6, Piso.Society, vagas, 25m, Intensidade.Moderado);
+
+    /// <summary>Um horário do mensal (dia da semana e início).</summary>
+    protected static HorarioRequisicao Horario(DayOfWeek dia, string horario, Guid? id = null) => new(id, (DiaDaSemana)(int)dia, horario);
+
+    /// <summary>Corpo do mensal com os campos dos dados; sem horários, um só: o dia da semana da data, no horário dos dados.</summary>
+    protected static MensalRequisicao CorpoDoMensal(DadosDoJogo dados, decimal? precoMensal = 100m, params HorarioRequisicao[] horarios) =>
+        new(dados.Nome, dados.Local, dados.Data, dados.DuracaoMinutos, dados.JogadoresPorLado, dados.Piso, dados.Vagas, dados.PrecoAvulso,
+            precoMensal, dados.Intensidade, horarios.Length > 0 ? horarios : [Horario(dados.Data!.Value.DayOfWeek, dados.HorarioInicio)]);
 
     protected async Task<JogadorDeTeste> NovoJogador()
     {
@@ -64,7 +72,14 @@ public abstract class TestesDeJogos(FabricaDaApi fabrica) : IClassFixture<Fabric
         await Ler<T>(await Enviar(metodo, rota, jogador, corpo), esperado);
 
     protected Task<MensalResposta> CriarMensal(JogadorDeTeste organizador, DadosDoJogo dados, decimal? precoMensal = 100m) =>
-        Ler<MensalResposta>(HttpMethod.Post, "/mensais", organizador, new MensalRequisicao(dados, precoMensal), HttpStatusCode.Created);
+        CriarMensal(organizador, CorpoDoMensal(dados, precoMensal));
+
+    protected Task<MensalResposta> CriarMensal(JogadorDeTeste organizador, MensalRequisicao corpo) =>
+        Ler<MensalResposta>(HttpMethod.Post, "/mensais", organizador, corpo, HttpStatusCode.Created);
+
+    /// <summary>Os jogos do mensal que ainda não terminaram (sem os cancelados), por início, como /jogos/proximos traz.</summary>
+    protected async Task<JogoResumo[]> JogosDoMensal(JogadorDeTeste quem, Guid mensalId) =>
+        [.. (await Ler<JogoResumo[]>(HttpMethod.Get, "/jogos/proximos", quem)).Where(j => j.MensalId == mensalId)];
 
     /// <summary>Põe o jogador no mensal direto no banco, como mensalista (o convite chega na Issue #44).</summary>
     protected async Task EntrarNoMensal(Guid mensalId, JogadorDeTeste jogador)

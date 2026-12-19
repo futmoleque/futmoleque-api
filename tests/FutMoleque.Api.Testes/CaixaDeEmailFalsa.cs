@@ -9,8 +9,13 @@ public partial class CaixaDeEmailFalsa : IEnviadorDeEmail
 {
     private readonly ConcurrentQueue<Email> enviados = new();
 
+    /// <summary>Simula o provedor sem cota ou fora do ar.</summary>
+    public bool Indisponivel { get; set; }
+
     public Task EnviarAsync(Email email, CancellationToken cancelamento)
     {
+        if (Indisponivel)
+            throw new EmailIndisponivelException("Caixa de teste indisponível.");
         enviados.Enqueue(email);
         return Task.CompletedTask;
     }

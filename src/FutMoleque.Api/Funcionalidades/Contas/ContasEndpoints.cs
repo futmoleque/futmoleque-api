@@ -12,7 +12,8 @@ public static class ContasEndpoints
             .WithSummary("Cria a conta e envia o e-mail de confirmação do primeiro acesso.")
             .Produces<PerfilResposta>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         contas.MapPost("/confirmar-email", Cadastro.ConfirmarEmail)
             .WithName("ConfirmarEmail")
@@ -24,7 +25,8 @@ public static class ContasEndpoints
             .WithName("ReenviarConfirmacao")
             .WithSummary("Reenvia o e-mail de confirmação. Responde 202 mesmo se o e-mail não existir.")
             .Produces(StatusCodes.Status202Accepted)
-            .ProducesValidationProblem();
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         contas.MapPost("/login", Login.Entrar)
             .WithName("Entrar")
@@ -39,7 +41,8 @@ public static class ContasEndpoints
             .WithName("RecuperarSenha")
             .WithSummary("Envia o e-mail com o link para trocar a senha. Responde 202 mesmo se o e-mail não existir.")
             .Produces(StatusCodes.Status202Accepted)
-            .ProducesValidationProblem();
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         contas.MapPost("/redefinir-senha", Senha.Redefinir)
             .WithName("RedefinirSenha")

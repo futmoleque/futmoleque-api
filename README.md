@@ -27,7 +27,9 @@ dotnet user-secrets set "Email:Remetente" "<e-mail verificado no Brevo>" --proje
 dotnet user-secrets set "Email:ChaveBrevo" "<chave xkeysib-...>" --project src/FutMoleque.Api
 ```
 
-No servidor, as variáveis são `Email__Remetente` e `Email__ChaveBrevo`. Se o Brevo recusar um envio, o erro vai para o log e a pessoa pode pedir o reenvio.
+No servidor, as variáveis são `Email__Remetente` e `Email__ChaveBrevo`.
+
+**Nunca passa do grátis:** a API conta os e-mails entregues ao Brevo nas últimas 24 h (tabela `email_enviado`) e, ao chegar em `Email:LimiteDiario` (280, abaixo dos 300 por dia do plano grátis), não chama mais o Brevo. Quando um e-mail não pode sair (teto atingido ou recusa do Brevo), a rota responde **503** com "O sistema está com instabilidade e será resolvido pelo administrador." e o motivo real fica no log; no cadastro, a conta é desfeita para a pessoa tentar de novo depois. Não cadastre cartão no Brevo.
 
 Os e-mails vão em HTML (layout com a identidade em `Infra/Email/LayoutDoEmail.cs`) e em texto puro. O escudo no topo vem de `assets/email/escudo.png`, servido pelo GitHub na URL de `Email:UrlDoEscudo` (padrão no `appsettings.json`, a imagem da main). Sem a URL, vai só o nome FutMoleque.
 

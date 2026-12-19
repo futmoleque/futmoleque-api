@@ -62,7 +62,7 @@ public static class Mensais
         if (await BuscarAsync(db, id, eu, cancelamento) is not { } mensal)
             return TypedResults.NotFound();
         if (mensal.MembroDe(eu)!.Papel != PapelNoMensal.Organizador)
-            return SoOrganizador();
+            return Problemas.SoOrganizador();
 
         var agora = relogio.GetUtcNow();
         mensal.Salvar(corpo);
@@ -88,9 +88,6 @@ public static class Mensais
     internal static Task<Mensal?> BuscarAsync(FutMolequeDb db, Guid id, Guid eu, CancellationToken cancelamento) =>
         db.Mensais.Include(m => m.Membros).ThenInclude(membro => membro.Usuario)
             .FirstOrDefaultAsync(m => m.Id == id && m.Membros.Any(membro => membro.UsuarioId == eu), cancelamento);
-
-    internal static IResult SoOrganizador() =>
-        TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Só o organizador do mensal pode fazer isso.");
 
     /// <summary>A página do mensal, com os próximos 4 jogos (agendados, e os da semana cancelados, para aparecerem assim).</summary>
     private static async Task<MensalResposta> RespostaAsync(FutMolequeDb db, Mensal mensal, Guid eu, DateTimeOffset agora, CancellationToken cancelamento)

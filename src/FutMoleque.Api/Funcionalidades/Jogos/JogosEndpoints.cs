@@ -64,7 +64,7 @@ public static class JogosEndpoints
 
     private static void MapJogosEPresenca(RouteGroupBuilder jogos)
     {
-        jogos.MapPost("/", (AvulsoRequisicao corpo) => NaoImplementado())
+        jogos.MapPost("/", RotasDoJogo.CriarAvulso)
             .WithName("CriarAvulso")
             .WithSummary("Cria um avulso, solto ou de um mensal (só o organizador). 409 se cruzar o horário de um jogo do mensal.")
             .Produces<JogoResposta>(StatusCodes.Status201Created)
@@ -80,14 +80,14 @@ public static class JogosEndpoints
             .Produces<JogoResumo[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        jogos.MapGet("/{id:guid}", (Guid id) => NaoImplementado())
+        jogos.MapGet("/{id:guid}", RotasDoJogo.Obter)
             .WithName("ObterJogo")
             .WithSummary("Página do jogo, com os jogadores convidados e a presença de cada um.")
             .Produces<JogoResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        jogos.MapPut("/{id:guid}", (Guid id, JogoRequisicao corpo) => NaoImplementado())
+        jogos.MapPut("/{id:guid}", RotasDoJogo.Editar)
             .WithName("EditarJogo")
             .WithSummary("Só o organizador e só jogo agendado. 409 se o avulso cruzar o horário de um jogo do mensal.")
             .Produces<JogoResposta>()
@@ -97,7 +97,7 @@ public static class JogosEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPost("/{id:guid}/cancelar", (Guid id) => NaoImplementado())
+        jogos.MapPost("/{id:guid}/cancelar", RotasDoJogo.Cancelar)
             .WithName("CancelarJogo")
             .WithSummary("Só o organizador. Cancelado não volta; no mensal, libera o horário para um avulso.")
             .Produces(StatusCodes.Status204NoContent)

@@ -18,7 +18,8 @@ public static class CodigosDeConvite
         while (true)
         {
             var codigo = Sortear();
-            if (!await db.Mensais.AnyAsync(m => m.CodigoConvite == codigo, cancelamento))
+            if (!await db.Mensais.AnyAsync(m => m.CodigoConvite == codigo, cancelamento)
+                && !await db.Jogos.AnyAsync(j => j.CodigoConvite == codigo, cancelamento))
                 return codigo;
         }
     }

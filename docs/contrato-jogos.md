@@ -71,7 +71,9 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 2. **Conflito (409):** o avulso de um mensal não pode cruzar o horário (início até o fim) de um jogo agendado do mensal
    no mesmo dia, inclusive semanas ainda não geradas, nem de outro avulso agendado do mesmo mensal.
    Encostar pode (08:30 às 10:30 aceita avulso às 10:30). Cancelado libera o horário.
-   Mensagem: "Já existe um jogo deste mensal nesse dia e horário."
+   Mensagem: "Já existe um jogo deste mensal nesse dia e horário." (no `detail` do Problem Details; 403 e os outros 409
+   também trazem a mensagem para a tela em `detail`). A regra vale também ao editar um jogo do mensal. Editar um jogo da
+   semana muda só ele, até o mensal ser editado de novo (aí ele segue o mensal).
 3. **Presença:** até o início. Lotado, o Vou entra na lista de espera por ordem de resposta, mensalista na frente
    do convidado. Quem sai libera a vaga para o primeiro da espera.
 4. **Convite:** código legível (ex.: PDA-7K3Q); o link é `{Front:Url}/convite/{codigo}`.

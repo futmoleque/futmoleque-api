@@ -28,6 +28,8 @@ public class Jogo : ICaracteristicasDoJogo
     public DateTimeOffset Inicio { get; private set; }
     public DateTimeOffset Fim { get; private set; }
     public SituacaoDoJogo Situacao { get; private set; } = SituacaoDoJogo.Agendado;
+    /// <summary>Só no avulso solto: o código do convite (o avulso de um mensal usa o convite do mensal).</summary>
+    public string? CodigoConvite { get; set; }
     public DateTimeOffset CriadoEm { get; init; }
 
     public List<JogadorDoJogo> Jogadores { get; } = [];
@@ -46,6 +48,38 @@ public class Jogo : ICaracteristicasDoJogo
         return jogo;
     }
 
+    /// <summary>Avulso solto: quem cria é o organizador e o primeiro convidado.</summary>
+    public static Jogo AvulsoSolto(DadosDoJogo dados, Guid organizadorId, string codigoConvite, DateTimeOffset agora)
+    {
+        var jogo = new Jogo { Tipo = TipoDeJogo.Avulso, CodigoConvite = codigoConvite, CriadoEm = agora };
+        jogo.Salvar(dados);
+        jogo.Convidar(organizadorId, OrigemNoJogo.Organizador, agora);
+        return jogo;
+    }
+
+    /// <summary>Avulso de um mensal: os membros do mensal são convidados (sem prioridade sobre ninguém).</summary>
+    public static Jogo AvulsoDoMensal(Mensal mensal, DadosDoJogo dados, DateTimeOffset agora)
+    {
+        var jogo = new Jogo { MensalId = mensal.Id, Mensal = mensal, Tipo = TipoDeJogo.Avulso, Fuso = mensal.Fuso, CriadoEm = agora };
+        jogo.Salvar(dados);
+        foreach (var membro in mensal.Membros)
+            jogo.Convidar(membro.UsuarioId, membro.OrigemNoJogo, agora);
+        return jogo;
+    }
+
+    /// <summary>O intervalo que os dados pedem, no fuso do jogo.</summary>
+    public Intervalo IntervaloDe(DadosDoJogo dados) =>
+        Agenda.Intervalo(dados.Data!.Value, Agenda.Horario(dados.HorarioInicio), dados.DuracaoMinutos!.Value, FusoHorario);
+
+    /// <summary>Editar o jogo (ou criar o avulso): os campos, a data, o horário e a duração.</summary>
+    public void Salvar(DadosDoJogo dados)
+    {
+        this.Copiar(dados);
+        Programar(IntervaloDe(dados));
+    }
+
+    public void Cancelar() => Situacao = SituacaoDoJogo.Cancelado;
+
     /// <summary>O mensal foi editado: o jogo da semana passa a ter os dados e o horário novos.</summary>
     public void SeguirMensal(Mensal mensal)
     {
@@ -58,6 +92,12 @@ public class Jogo : ICaracteristicasDoJogo
         Inicio = intervalo.Inicio.ToUniversalTime();
         Fim = intervalo.Fim.ToUniversalTime();
     }
+
+    /// <summary>Organizador do mensal (no jogo do mensal e no avulso dele) ou quem criou o avulso solto. Precisa dos membros carregados.</summary>
+    public bool OrganizadoPor(Guid usuarioId) =>
+        Mensal is not null
+            ? Mensal.MembroDe(usuarioId)?.Papel == PapelNoMensal.Organizador
+            : JogadorDe(usuarioId)?.Origem == OrigemNoJogo.Organizador;
 
     public JogadorDoJogo? JogadorDe(Guid usuarioId) => Jogadores.FirstOrDefault(j => j.UsuarioId == usuarioId);
 

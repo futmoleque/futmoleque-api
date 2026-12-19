@@ -16,16 +16,16 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 | `POST /mensais` | corpo do mensal (abaixo) | 201 mensal · 400 |
 | `GET /mensais` | | 200 `[MensalResumo]` (os meus, com o próximo jogo) |
 | `GET /mensais/{id}` | | 200 mensal (com o próximo jogo e as 5 últimas partidas) · 404 |
-| `PUT /mensais/{id}` | corpo do mensal | 200 mensal · 400 · 403 não é organizador · 404 |
-| `GET /mensais/{id}/membros` | | 200 `[{ id, nome, posicao, papel }]` · 404 |
+| `PUT /mensais/{id}` | corpo do mensal | 200 mensal · 400 · 403 não é admin · 404 |
+| `GET /mensais/{id}/membros` | | 200 `[{ id, nome, posicao, papel }]` (organizador, administradores e mensalistas, cada grupo por nome) · 404 |
 | `POST /mensais/{id}/convite` | | 200 `{ codigo }` (o anterior deixa de valer) · 403 · 404 |
-| `POST /jogos` | `{ mensalId?, jogo }` | 201 jogo · 400 · 403 não é organizador do mensal · 404 mensal · 409 conflito de horário |
+| `POST /jogos` | `{ mensalId?, jogo }` | 201 jogo · 400 · 403 não é admin do mensal · 404 mensal · 409 conflito de horário |
 | `GET /jogos/proximos` | | 200 `[JogoResumo]` (mensais e avulsos agendados ou em andamento, por início) |
 | `GET /jogos/{id}` | | 200 jogo · 404 |
 | `PUT /jogos/{id}` | `{ jogo }` | 200 jogo · 400 · 403 · 404 · 409 jogo que já começou, cancelado ou conflito |
 | `POST /jogos/{id}/cancelar` | | 204 · 403 · 404 · 409 já cancelado ou já começou |
 | `PUT /jogos/{id}/presenca` | `{ resposta: vou \| naoVou }` | 200 jogo · 400 · 404 · 409 jogo cancelado ou já começou |
-| `PUT /jogos/{id}/jogadores/{usuarioId}/presenca` | `{ resposta }` | 200 jogo · 400 · 403 · 404 · 409 |
+| `PUT /jogos/{id}/jogadores/{usuarioId}/presenca` | `{ resposta }` | 200 jogo · 400 · 403 · 404 · 409 cancelado ou já terminou |
 | `POST /jogos/{id}/convite` | | 200 `{ codigo }` · 403 · 404 · 409 jogo de mensal (usa o convite do mensal) |
 | `GET /convites/{codigo}` | | 200 prévia · 404 código que não existe ou foi trocado |
 | `POST /convites/{codigo}/entrar` | | 200 `{ tipo, id }` (para onde ir) · 404. Entrar de novo não duplica |
@@ -71,19 +71,19 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 ## Respostas
 
 - **MensalResumo:** `id`, `nome`, `local`, `dataInicio`, `horarios` (`[{ id, diaDaSemana, horarioInicio }]`, por dia da semana,
-  domingo primeiro, e hora), `duracaoMinutos`, `meuPapel` (organizador, mensalista), `mensalistas`, `proximoJogo`.
+  domingo primeiro, e hora), `duracaoMinutos`, `meuPapel` (organizador, administrador, mensalista), `mensalistas`, `proximoJogo`.
 - **Mensal:** `id` e os campos do corpo (`nome`, `local`, `dataInicio`, `duracaoMinutos`, `jogadoresPorLado`, `piso`, `vagas`,
   `precoAvulso`, `precoMensal`, `intensidade`, `horarios` com `id`), `fuso`, `organizador` (nome de exibição), `meuPapel`,
-  `mensalistas`, `codigoConvite` (só para o organizador), `proximoJogo` (o próximo que não terminou) e `ultimosJogos`
+  `souAdministrador`, `mensalistas`, `codigoConvite` (só para os admins), `proximoJogo` (o próximo que não terminou) e `ultimosJogos`
   (as 5 últimas partidas que já terminaram, da mais recente para a mais antiga; cancelados ficam de fora).
   `dataInicio` nunca vem antes de hoje (preenche o formulário de edição).
 - **JogoResumo:** `id`, `mensalId`, `nomeDoMensal`, `tipo` (mensal, avulso), `nome`, `local`, `inicio` e `fim`
   (ISO 8601 com o offset do fuso), `situacao` (agendado, emAndamento, finalizado, cancelado), `vagas`, `confirmados`, `minhaPresenca`.
 - **Jogo:** `id`, `mensalId`, `nomeDoMensal`, `tipo`, `dados` (os dados acima), `inicio`, `fim`, `situacao`,
-  `souOrganizador`, `codigoConvite` (só organizador de avulso solto), `minhaPresenca`, `jogadores`.
+  `souOrganizador`, `souAdministrador`, `codigoConvite` (só admins de avulso solto), `minhaPresenca`, `jogadores`.
 - **minhaPresenca:** `resposta` (pendente, vou, naoVou) e `posicaoNaEspera` (só na lista de espera; 1 = o próximo).
 - **jogadores:** `id`, `nome` (apelido, senão o primeiro nome), `posicao`, `origem` (organizador, mensalista,
-  convidado), `resposta`, `posicaoNaEspera`.
+  convidado; o administrador do mensal é mensalista), `resposta`, `posicaoNaEspera`, `administrador`.
 - **Prévia do convite:** `codigo`, `tipo`, `id`, `nome`, `local`, `organizador`, `horarios` (mensal; `diaDaSemana` e
   `horarioInicio` trazem o 1º deles) ou `inicio` (avulso), `participantes`, `jaParticipo`.
 
@@ -102,8 +102,9 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 3. **Presença:** até o início. Lotado, o Vou entra na lista de espera por ordem de resposta, mensalista na frente
    do convidado. Quem sai libera a vaga para o primeiro da espera. Repetir a mesma resposta não muda nada (na espera, não perde
    o lugar); quem sai da espera e volta vai para o fim. Quem está dentro não sai quando um mensalista chega depois.
-   Mais vagas ao editar tiram gente da espera; menos vagas não tiram ninguém de dentro. O organizador ajusta a presença
-   de qualquer convidado, inclusive depois do início (409 só no jogo cancelado). `confirmados` não conta a espera.
+   Mais vagas ao editar tiram gente da espera; menos vagas não tiram ninguém de dentro. Um admin (organizador ou
+   administrador, Issue #56) ajusta a presença de qualquer convidado até o fim do jogo; com o jogo rolando, o Vou confirma
+   sem limite de vagas (409 no jogo cancelado ou que já terminou). `confirmados` não conta a espera.
 4. **Convite:** código legível (ex.: PDA-7K3Q); o link é `{Front:Url}/convite/{codigo}`. Maiúsculas ou minúsculas valem.
    Quem entra no mensal vira mensalista e convidado dos jogos agendados que ainda não começaram (e dos que forem gerados);
    no avulso solto, convidado. `/jogos/proximos` traz os jogos agendados que ainda não terminaram, de todos os mensais e avulsos
@@ -112,5 +113,5 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
    (início + duração), sem tarefa agendada: a API calcula a `situacao` a cada resposta. `agendado` antes do início,
    `emAndamento` do início até o fim, `finalizado` depois do fim, e `cancelado` (o único guardado além de agendado).
    A presença fecha no início (409 "O jogo já começou: a presença fecha no início."). Editar e cancelar só antes do início
-   (409). O organizador segue ajustando a presença depois do início. `/jogos/proximos` e o `proximoJogo` do mensal trazem os
+   (409). Os admins seguem ajustando a presença depois do início, até o fim. `/jogos/proximos` e o `proximoJogo` do mensal trazem os
    agendados e os em andamento; o finalizado sai deles e vai para `ultimosJogos` do mensal.

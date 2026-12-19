@@ -3,7 +3,8 @@
 Fonte da verdade: [`contrato/openapi.json`](../contrato/openapi.json), gerado a partir de
 `src/FutMoleque.Api/Funcionalidades/Jogos` (Issue #55). Regras no plano da partida (`docs/plano-partida.md` da pasta do projeto).
 Implementação: #56 (administradores, busca, adicionar e remover jogador), #57 (súmula e encerrar partida) e
-#58 (avaliação, ranking e resultado). Até lá as rotas novas validam o corpo e respondem 501.
+#58 (avaliação, ranking e resultado). A busca, os administradores e adicionar e remover jogador já funcionam (#56); as
+outras rotas novas validam o corpo e respondem 501 até a Issue delas.
 
 Todas as rotas pedem o JWT. **Admin** = organizador ou administrador. No mensal os admins valem para o mensal e todos os
 jogos dele (inclusive os avulsos do mensal); no avulso solto, para o avulso. Quem não é do mensal ou do jogo recebe 404.
@@ -49,13 +50,22 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 
 - **Busca:** apelido ou nome, sem acento e sem diferença de maiúsculas, a partir de 3 letras (menos que isso: lista vazia),
   até 10 resultados, só contas com cadastro completo. `nome` = nome de exibição (apelido, senão o primeiro nome),
-  `nomeCompleto`, `posicao` (principal). Nunca o e-mail.
+  `nomeCompleto`, `posicao` (principal). Nunca o e-mail. O termo pode estar em qualquer parte do apelido ou do nome
+  ("ceição" acha "Maria Conceição"); a lista vem por apelido (ou nome, sem apelido). Quem busca também pode aparecer.
 - **Administradores:** `usuarioIds` substitui a lista dos escolhidos; o organizador segue admin (mandado ou não) e não sai.
-  No mensal, só mensalistas; no avulso solto, só jogadores do avulso. Admin pode escolher e tirar outros admins.
-- **Adicionar:** no mensal, vira mensalista e entra nos jogos que ainda não começaram. No jogo, antes do início entra
-  confirmado (lotado: na espera); durante o jogo entra confirmado, sem limite de vagas. Já está no jogo: passa a confirmado.
+  No mensal, só membros (400 em `UsuarioIds`); quem sai da lista volta a mensalista. No avulso solto, só jogadores do
+  avulso (400 em `UsuarioIds`). Admin pode escolher e tirar outros admins (e a si mesmo). No jogo, o administrador do
+  mensal tem `origem` mensalista (na espera, fica na frente do convidado como os outros mensalistas).
+- **Adicionar:** jogador que não existe ou sem cadastro completo: 400 em `UsuarioId`. No mensal, vira mensalista e é
+  convidado (pendente) dos jogos que ainda não começaram; quem já é do mensal fica como está. No jogo, entra com `origem`
+  mensalista se for do mensal, senão convidado; antes do início entra confirmado (lotado: na espera); durante o jogo entra
+  confirmado, sem limite de vagas. Já está no jogo: passa a confirmado (na espera, segue na espera antes do início).
   Depois do fim a lista congela (409).
-- **Remover:** do jogo, até o fim; do mensal, sai dos jogos que ainda não começaram. O organizador não sai (409).
+- **Remover:** do jogo, até o fim (a espera anda); do mensal, sai dos jogos que ainda não começaram e deixa de ver o
+  mensal. O organizador não sai (409). Tirado só de um jogo do mensal, o mensalista segue no mensal e pode voltar a esse
+  jogo respondendo Vou até o início.
+- **Ajustar presença** (`PUT /jogos/{id}/jogadores/{usuarioId}/presenca`): admin, até o fim do jogo; com o jogo rolando,
+  o Vou confirma sem limite de vagas. 409 no jogo cancelado ou que já terminou.
 - **Estatísticas** (`gols`, `assistencias`, `defesas`, `desarmes`): inteiros de 0 a 30. Admin lança do início do jogo até a
   publicação; o participante manda as próprias na avaliação. Vale a última gravação. A súmula traz os confirmados
   (`usuarioId`, `nome`, `posicao`, as quatro estatísticas, 0 sem lançamento, e `avaliou`), e todos do jogo a veem.

@@ -20,6 +20,8 @@ public static class Perfil
         var cidade = await db.Cidades.Include(c => c.Estado).FirstOrDefaultAsync(c => c.Id == dados.CidadeId);
         if (cidade is null || cidade.Estado.Uf != dados.Uf)
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["cidadeId"] = ["Escolha uma cidade da UF escolhida."] });
+        if (await ApelidoEmUsoAsync(dados.Apelido, logado, db))
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["apelido"] = ["Esse apelido já está em uso."] });
 
         return await AlterarAsync(logado, usuarios, db, usuario => usuario.Salvar(dados, cidade));
     }
@@ -51,6 +53,14 @@ public static class Perfil
             : null;
 
     /// <summary>Id de quem está logado, do claim sub do JWT.</summary>
+    /// <summary>Outro jogador já tem esse apelido (sem diferenciar maiúsculas e minúsculas)? O índice único garante de novo no banco.</summary>
+    private static async Task<bool> ApelidoEmUsoAsync(string? apelido, ClaimsPrincipal logado, FutMolequeDb db)
+    {
+        var normalizado = Usuario.NormalizarApelido(apelido);
+        var id = IdDe(logado);
+        return normalizado is not null && await db.Users.AnyAsync(u => u.ApelidoNormalizado == normalizado && u.Id != id);
+    }
+
     internal static Guid? IdDe(ClaimsPrincipal logado) =>
         Guid.TryParse(logado.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : null;
 }

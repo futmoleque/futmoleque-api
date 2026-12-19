@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219032138_AdicionaFotoDaCartinha";
+    public override string LastMigrationId => "20261219041110_AdicionaApelidoUnico";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -65,6 +65,11 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("apelido");
+
+                b.Property<string>("ApelidoNormalizado")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("apelido_normalizado");
 
                 b.Property<string>("Celular")
                     .HasMaxLength(11)
@@ -190,6 +195,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_usuario");
+
+                b.HasIndex("ApelidoNormalizado")
+                    .IsUnique()
+                    .HasDatabaseName("ix_usuario_apelido_normalizado");
 
                 b.HasIndex("CidadeId")
                     .HasDatabaseName("ix_usuario_cidade_id");

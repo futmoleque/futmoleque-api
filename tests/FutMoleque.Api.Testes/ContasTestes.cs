@@ -99,7 +99,8 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     {
         var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
 
-        var comDados = await LerPerfil(await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, DadosValidos()), Cancelamento));
+        var dados = DadosValidos();
+        var comDados = await LerPerfil(await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, dados), Cancelamento));
         var comPe = await LerPerfil(await cliente.SendAsync(
             ComToken(HttpMethod.Put, "/contas/perfil/pe", token, new PeDoJogador(PeDominante.Esquerdo)), Cancelamento));
         var comPosicoes = await LerPerfil(await cliente.SendAsync(
@@ -112,11 +113,11 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         Assert.Equal(PeDominante.Esquerdo, comPe.PeDominante);
         Assert.False(comPosicoes.CadastroCompleto);
         Assert.Equal(AtributosValidos, completo.Atributos);
-        Assert.Equal(new DadosDoJogador("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, "São Paulo"), comDados.Dados);
+        Assert.Equal(new DadosDoJogador("José da Silva", dados.Apelido, new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo, "São Paulo"), comDados.Dados);
         Assert.True(completo.CadastroCompleto);
         Assert.Equal(new Posicoes(Posicao.MEI, Posicao.ATA), completo.Posicoes);
         var jwt = new JsonWebToken(await EntrarComSucesso(completo.Email, Senha));
-        Assert.Equal("Zé Moleque", jwt.GetClaim("name").Value);
+        Assert.Equal(dados.Apelido, jwt.GetClaim("name").Value);
     }
 
     [Fact]
@@ -170,6 +171,33 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
         var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, DadosValidos() with { Uf = "MG" }), Cancelamento);
 
         await AssertCampoInvalido(resposta, "cidadeId");
+    }
+
+    [Fact]
+    public async Task Apelido_de_outro_jogador_mesmo_com_outras_maiusculas_da_400_no_apelido()
+    {
+        var dados = DadosValidos();
+        var primeiro = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+        var segundo = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+        await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", primeiro, dados), Cancelamento);
+
+        var resposta = await cliente.SendAsync(
+            ComToken(HttpMethod.Put, "/contas/perfil/dados", segundo, dados with { Apelido = $" {dados.Apelido!.ToUpperInvariant()} " }), Cancelamento);
+
+        var problema = await AssertCampoInvalido(resposta, "apelido");
+        Assert.Equal("Esse apelido já está em uso.", problema.Errors.First().Value.Single());
+    }
+
+    [Fact]
+    public async Task O_proprio_jogador_salva_de_novo_o_mesmo_apelido()
+    {
+        var dados = DadosValidos();
+        var token = await EntrarComSucesso(await CriarContaConfirmada(), Senha);
+        await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, dados), Cancelamento);
+
+        var resposta = await cliente.SendAsync(ComToken(HttpMethod.Put, "/contas/perfil/dados", token, dados), Cancelamento);
+
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
     }
 
     [Fact]
@@ -402,8 +430,11 @@ public class ContasTestes(FabricaDaApi fabrica) : IClassFixture<FabricaDaApi>
     private Task<HttpResponseMessage> Cadastrar(string email, string senha = Senha) =>
         Post("/contas/cadastro", new CadastroRequisicao(email, senha));
 
+    /// <summary>Dados válidos com um apelido novo a cada chamada (o apelido é único no banco dos testes).</summary>
     private static DadosPessoais DadosValidos() =>
-        new("José da Silva", "Zé Moleque", new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo);
+        new("José da Silva", ApelidoNovo(), new DateOnly(1995, 5, 20), "11987654321", "SP", SaoPaulo);
+
+    private static string ApelidoNovo() => $"Zé {Guid.NewGuid():N}"[..12];
 
     private static readonly Atributos AtributosValidos = new(3, 2, 2, 1, 1, 1, 2);
 

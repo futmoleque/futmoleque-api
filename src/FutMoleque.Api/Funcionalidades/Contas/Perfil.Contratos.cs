@@ -85,7 +85,7 @@ public record Atributos(
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Posicao>))]
-public enum Posicao { GOL, ZAG, LAT, VOL, MEI, ATA }
+public enum Posicao { GOL, ZAG, ALA, VOL, MEI, ATA }
 
 [JsonConverter(typeof(JsonStringEnumConverter<PeDominante>))]
 public enum PeDominante

@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
-/// Mantém os próximos 4 jogos de cada mensal criados. Roda na leitura (a API grátis dorme, então não há tarefa agendada)
-/// e não duplica: o índice único (mensal_id, ocorrencia) e uma trava por mensal seguram duas leituras ao mesmo tempo.
+/// Mantém os próximos 4 jogos de cada horário de cada mensal criados. Roda na leitura (a API grátis dorme, então não há
+/// tarefa agendada) e não duplica: o índice único (mensal_horario_id, ocorrencia) e uma trava por mensal seguram duas leituras ao mesmo tempo.
 /// </summary>
 public static class GeracaoDeJogos
 {
@@ -22,15 +22,16 @@ public static class GeracaoDeJogos
         foreach (var mensal in mensais.OrderBy(m => m.Id))
             await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({Trava(mensal.Id)})", cancelamento);
 
-        foreach (var (mensal, data) in await FaltandoAsync(db, mensais, agora, cancelamento))
-            db.Jogos.Add(Jogo.DaSemana(mensal, data, agora));
+        foreach (var (mensal, horario, data) in await FaltandoAsync(db, mensais, agora, cancelamento))
+            db.Jogos.Add(Jogo.DaSemana(mensal, horario, data, agora));
         await db.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
     }
 
     /// <summary>
     /// O mensal foi editado: os jogos futuros da semana que seguem a regra nova recebem os dados e o horário novos;
-    /// os que caíram fora dela (mudou o dia ou a data do próximo jogo) saem. Depois, a geração cria os que faltam.
+    /// os que caíram fora dela (o horário saiu, mudou de dia ou o mensal passou a começar depois) saem.
+    /// Salva o mensal junto e depois a geração cria os que faltam.
     /// </summary>
     public static async Task ReprogramarAsync(FutMolequeDb db, Mensal mensal, DateTimeOffset agora, CancellationToken cancelamento)
     {
@@ -40,29 +41,35 @@ public static class GeracaoDeJogos
 
         foreach (var jogo in futuros)
         {
-            if (!mensal.TemJogoEm(jogo.Ocorrencia!.Value))
+            var horario = mensal.Horarios.FirstOrDefault(h => h.Id == jogo.MensalHorarioId);
+            if (horario is null || !mensal.TemJogoEm(horario, jogo.Ocorrencia!.Value))
                 db.Jogos.Remove(jogo);
             else if (jogo.Agendado)
-                jogo.SeguirMensal(mensal);
+                jogo.SeguirMensal(mensal, horario);
         }
         await db.SaveChangesAsync(cancelamento);
         await GarantirAsync(db, [mensal.Id], agora, cancelamento);
     }
 
-    private static async Task<List<(Mensal Mensal, DateOnly Data)>> FaltandoAsync(
+    private static async Task<List<(Mensal Mensal, MensalHorario Horario, DateOnly Data)>> FaltandoAsync(
         FutMolequeDb db, List<Mensal> mensais, DateTimeOffset agora, CancellationToken cancelamento)
     {
-        var datas = mensais.ToDictionary(m => m.Id, m => Agenda.ProximasDatas(m, agora));
-        var desde = datas.Values.SelectMany(d => d).Min();
-        var ids = datas.Keys.ToList();
+        var previstos = mensais
+            .SelectMany(m => m.Horarios.SelectMany(h => Agenda.ProximasDatas(m, h, agora).Select(d => (Mensal: m, Horario: h, Data: d))))
+            .ToList();
+        if (previstos.Count == 0)
+            return [];
+
+        var desde = previstos.Min(p => p.Data);
+        var horarioIds = previstos.Select(p => p.Horario.Id).Distinct().ToList();
         var existentes = (await db.Jogos
-                .Where(j => j.MensalId != null && ids.Contains(j.MensalId.Value) && j.Ocorrencia >= desde)
-                .Select(j => new { MensalId = j.MensalId!.Value, Ocorrencia = j.Ocorrencia!.Value })
+                .Where(j => j.MensalHorarioId != null && horarioIds.Contains(j.MensalHorarioId.Value) && j.Ocorrencia >= desde)
+                .Select(j => new { HorarioId = j.MensalHorarioId!.Value, Ocorrencia = j.Ocorrencia!.Value })
                 .ToListAsync(cancelamento))
-            .Select(j => (j.MensalId, j.Ocorrencia))
+            .Select(j => (j.HorarioId, j.Ocorrencia))
             .ToHashSet();
 
-        return [.. mensais.SelectMany(m => datas[m.Id].Where(d => !existentes.Contains((m.Id, d))).Select(d => (m, d)))];
+        return [.. previstos.Where(p => !existentes.Contains((p.Horario.Id, p.Data)))];
     }
 
     /// <summary>Chave da trava do Postgres para o mensal (pg_advisory_xact_lock, solta no fim da transação).</summary>

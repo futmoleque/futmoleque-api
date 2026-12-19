@@ -15,17 +15,22 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
 
         var mensal = await CriarMensal(organizador, Dados(domingo));
 
-        Assert.Equal(DiaDaSemana.Domingo, mensal.DiaDaSemana);
+        var horario = Assert.Single(mensal.Horarios);
+        Assert.Equal((DiaDaSemana.Domingo, "08:30"), (horario.DiaDaSemana, horario.HorarioInicio));
         Assert.Equal(PapelNoMensal.Organizador, mensal.MeuPapel);
         Assert.Equal(organizador.Nome, mensal.Organizador);
         Assert.Equal(1, mensal.Mensalistas);
         Assert.Matches("^[A-Z]{3}-[A-Z2-9]{4}$", mensal.CodigoConvite!);
         Assert.Equal(100m, mensal.PrecoMensal);
-        Assert.Equal(domingo, mensal.Jogo.Data);
-        Assert.Equal(4, mensal.ProximosJogos.Length);
+        Assert.Equal(domingo, mensal.DataInicio);
+        Assert.Equal(NoFuso(domingo, "08:30"), mensal.ProximoJogo!.Inicio);
+        Assert.Empty(mensal.UltimosJogos);
+
+        var jogos = await JogosDoMensal(organizador, mensal.Id);
+        Assert.Equal(4, jogos.Length);
         for (var semana = 0; semana < 4; semana++)
         {
-            var jogo = mensal.ProximosJogos[semana];
+            var jogo = jogos[semana];
             Assert.Equal(NoFuso(domingo.AddDays(7 * semana), "08:30"), jogo.Inicio);
             Assert.Equal(TimeSpan.FromHours(2), jogo.Fim - jogo.Inicio);
             Assert.Equal(TimeSpan.FromHours(-3), jogo.Inicio.Offset);
@@ -58,8 +63,10 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
 
         var mensal = await CriarMensal(organizador, Dados(primeiro));
 
-        Assert.Equal(primeiro, DateOnly.FromDateTime(mensal.ProximosJogos[0].Inicio.DateTime));
-        Assert.Equal(4, mensal.ProximosJogos.Length);
+        var jogos = await JogosDoMensal(organizador, mensal.Id);
+        Assert.Equal(primeiro, DateOnly.FromDateTime(jogos[0].Inicio.DateTime));
+        Assert.Equal(4, jogos.Length);
+        Assert.Equal(primeiro, mensal.DataInicio);
     }
 
     [Fact]
@@ -75,26 +82,30 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
 
         var resumo = Assert.Single(mensais);
         Assert.Equal(meu.Id, resumo.Id);
-        Assert.Equal(DiaDaSemana.Sabado, resumo.DiaDaSemana);
-        Assert.Equal("08:30", resumo.HorarioInicio);
+        Assert.Equal(sabado, resumo.DataInicio);
+        var horario = Assert.Single(resumo.Horarios);
+        Assert.Equal((DiaDaSemana.Sabado, "08:30"), (horario.DiaDaSemana, horario.HorarioInicio));
         Assert.Equal(PapelNoMensal.Organizador, resumo.MeuPapel);
         Assert.Equal(NoFuso(sabado, "08:30"), resumo.ProximoJogo!.Inicio);
     }
 
     [Fact]
-    public async Task Editar_muda_os_jogos_futuros_agendados()
+    public async Task Editar_o_horario_pelo_id_muda_os_jogos_futuros_e_mantem_os_mesmos()
     {
         var organizador = await NovoJogador();
         var domingo = Proximo(DayOfWeek.Sunday);
         var mensal = await CriarMensal(organizador, Dados(domingo));
+        var antes = await JogosDoMensal(organizador, mensal.Id);
 
         var editado = await Ler<MensalResposta>(HttpMethod.Put, $"/mensais/{mensal.Id}", organizador,
-            new MensalRequisicao(Dados(domingo, "09:00", 90, vagas: 20, nome: "Pelada nova"), 120m));
+            CorpoDoMensal(Dados(domingo, "09:00", 90, vagas: 20, nome: "Pelada nova"), 120m, Horario(DayOfWeek.Sunday, "09:00", mensal.Horarios[0].Id)));
 
-        Assert.Equal("Pelada nova", editado.Jogo.Nome);
+        Assert.Equal("Pelada nova", editado.Nome);
         Assert.Equal(120m, editado.PrecoMensal);
-        Assert.Equal(mensal.ProximosJogos.Select(j => j.Id), editado.ProximosJogos.Select(j => j.Id));
-        Assert.All(editado.ProximosJogos, jogo =>
+        Assert.Equal(mensal.Horarios[0].Id, Assert.Single(editado.Horarios).Id);
+        var depois = await JogosDoMensal(organizador, mensal.Id);
+        Assert.Equal(antes.Select(j => j.Id), depois.Select(j => j.Id));
+        Assert.All(depois, jogo =>
         {
             Assert.Equal("Pelada nova", jogo.Nome);
             Assert.Equal(20, jogo.Vagas);
@@ -110,12 +121,12 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
         var mensal = await CriarMensal(organizador, Dados(Proximo(DayOfWeek.Sunday)));
         var sabado = Proximo(DayOfWeek.Saturday, semanasDepois: 1);
 
-        var editado = await Ler<MensalResposta>(HttpMethod.Put, $"/mensais/{mensal.Id}", organizador,
-            new MensalRequisicao(Dados(sabado), null));
+        var editado = await Ler<MensalResposta>(HttpMethod.Put, $"/mensais/{mensal.Id}", organizador, CorpoDoMensal(Dados(sabado), null));
 
-        Assert.Equal(DiaDaSemana.Sabado, editado.DiaDaSemana);
-        Assert.Equal(sabado, editado.Jogo.Data);
-        Assert.Equal(Enumerable.Range(0, 4).Select(s => NoFuso(sabado.AddDays(7 * s), "08:30")), editado.ProximosJogos.Select(j => j.Inicio));
+        Assert.Equal(DiaDaSemana.Sabado, Assert.Single(editado.Horarios).DiaDaSemana);
+        Assert.Equal(sabado, editado.DataInicio);
+        var jogos = await JogosDoMensal(organizador, mensal.Id);
+        Assert.Equal(Enumerable.Range(0, 4).Select(s => NoFuso(sabado.AddDays(7 * s), "08:30")), jogos.Select(j => j.Inicio));
         Assert.Equal(4, await Banco(db => db.Jogos.CountAsync(j => j.MensalId == mensal.Id, Cancelamento)));
     }
 
@@ -125,21 +136,22 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
         var organizador = await NovoJogador();
         var domingo = Proximo(DayOfWeek.Sunday);
         var mensal = await CriarMensal(organizador, Dados(domingo));
-        var segundo = mensal.ProximosJogos[1].Id;
+        var segundo = (await JogosDoMensal(organizador, mensal.Id))[1].Id;
         await Banco(async db =>
         {
             await db.Jogos.Where(j => j.Id == segundo)
                 .ExecuteUpdateAsync(j => j.SetProperty(x => x.Situacao, SituacaoDoJogo.Cancelado), Cancelamento);
         });
 
-        await Enviar(HttpMethod.Put, $"/mensais/{mensal.Id}", organizador, new MensalRequisicao(Dados(domingo, "10:00"), null));
-        var lido = await Ler<MensalResposta>(HttpMethod.Get, $"/mensais/{mensal.Id}", organizador);
+        await Enviar(HttpMethod.Put, $"/mensais/{mensal.Id}", organizador,
+            CorpoDoMensal(Dados(domingo, "10:00"), null, Horario(DayOfWeek.Sunday, "10:00", mensal.Horarios[0].Id)));
+        await Ler<MensalResposta>(HttpMethod.Get, $"/mensais/{mensal.Id}", organizador);
 
-        Assert.Equal(4, lido.ProximosJogos.Length);
-        Assert.Equal(SituacaoDoJogo.Cancelado, lido.ProximosJogos[1].Situacao);
-        Assert.Equal(new TimeOnly(8, 30), TimeOnly.FromDateTime(lido.ProximosJogos[1].Inicio.DateTime));
-        Assert.Equal(new TimeOnly(10, 0), TimeOnly.FromDateTime(lido.ProximosJogos[2].Inicio.DateTime));
-        Assert.Equal(4, await Banco(db => db.Jogos.CountAsync(j => j.MensalId == mensal.Id, Cancelamento)));
+        var jogos = await Banco(db => db.Jogos.Where(j => j.MensalId == mensal.Id).OrderBy(j => j.Ocorrencia).ToListAsync(Cancelamento));
+        Assert.Equal(4, jogos.Count);
+        Assert.Equal(SituacaoDoJogo.Cancelado, jogos[1].Situacao);
+        Assert.Equal(new TimeOnly(8, 30), TimeOnly.FromDateTime(jogos[1].InicioNoFuso.DateTime));
+        Assert.Equal(new TimeOnly(10, 0), TimeOnly.FromDateTime(jogos[2].InicioNoFuso.DateTime));
     }
 
     [Fact]
@@ -151,7 +163,7 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
         var domingo = Proximo(DayOfWeek.Sunday);
         var mensal = await CriarMensal(organizador, Dados(domingo));
         await EntrarNoMensal(mensal.Id, mensalista);
-        var corpo = new MensalRequisicao(Dados(domingo), null);
+        var corpo = CorpoDoMensal(Dados(domingo), null);
 
         Assert.Equal(HttpStatusCode.NotFound, (await Enviar(HttpMethod.Get, $"/mensais/{mensal.Id}", estranho)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Enviar(HttpMethod.Put, $"/mensais/{mensal.Id}", estranho, corpo)).StatusCode);

@@ -5,6 +5,30 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/dias-da-semana": {
+      "get": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Os 7 dias da semana (domingo a sábado), para os horários do mensal.",
+        "operationId": "ListarDiasDaSemana",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiaDaSemanaResposta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/contas/cadastro": {
       "post": {
         "tags": [
@@ -741,7 +765,7 @@
         "tags": [
           "Mensais"
         ],
-        "summary": "Cria o mensal; quem cria vira organizador e mensalista. Gera os jogos das próximas 4 semanas.",
+        "summary": "Cria o mensal; quem cria vira organizador e mensalista. Gera os jogos das próximas 4 semanas de cada horário.",
         "operationId": "CriarMensal",
         "requestBody": {
           "content": {
@@ -834,7 +858,7 @@
         "tags": [
           "Mensais"
         ],
-        "summary": "Página do mensal, com os próximos 4 jogos (gerados na hora, sem duplicar).",
+        "summary": "Página do mensal, com o próximo jogo e as 5 últimas partidas (gera os jogos na hora, sem duplicar).",
         "operationId": "ObterMensal",
         "parameters": [
           {
@@ -2076,7 +2100,8 @@
           "horarioInicio",
           "inicio",
           "participantes",
-          "jaParticipo"
+          "jaParticipo",
+          "horarios"
         ],
         "type": "object",
         "properties": {
@@ -2132,6 +2157,15 @@
           },
           "jaParticipo": {
             "type": "boolean"
+          },
+          "horarios": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HorarioDoMensal"
+            }
           }
         }
       },
@@ -2201,12 +2235,9 @@
           "duracaoMinutos",
           "jogadoresPorLado",
           "piso",
-          "genero",
           "vagas",
           "precoAvulso",
-          "intensidade",
-          "idadeMinima",
-          "idadeMaxima"
+          "intensidade"
         ],
         "type": "object",
         "properties": {
@@ -2261,16 +2292,6 @@
               }
             ]
           },
-          "genero": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Genero"
-              }
-            ]
-          },
           "vagas": {
             "maximum": 60,
             "minimum": 2,
@@ -2302,28 +2323,6 @@
                 "$ref": "#/components/schemas/Intensidade"
               }
             ]
-          },
-          "idadeMinima": {
-            "maximum": 60,
-            "minimum": 10,
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "idadeMaxima": {
-            "maximum": 60,
-            "minimum": 10,
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
           }
         }
       },
@@ -2387,6 +2386,21 @@
           "sabado"
         ]
       },
+      "DiaDaSemanaResposta": {
+        "required": [
+          "diaDaSemana",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "diaDaSemana": {
+            "$ref": "#/components/schemas/DiaDaSemana"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "EstadoResposta": {
         "required": [
           "uf",
@@ -2402,13 +2416,56 @@
           }
         }
       },
-      "Genero": {
-        "enum": [
-          "masculino",
-          "feminino",
-          "misto",
-          null
-        ]
+      "HorarioDoMensal": {
+        "required": [
+          "id",
+          "diaDaSemana",
+          "horarioInicio"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diaDaSemana": {
+            "$ref": "#/components/schemas/DiaDaSemana"
+          },
+          "horarioInicio": {
+            "type": "string"
+          }
+        }
+      },
+      "HorarioRequisicao": {
+        "required": [
+          "id",
+          "diaDaSemana",
+          "horarioInicio"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "diaDaSemana": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DiaDaSemana"
+              }
+            ]
+          },
+          "horarioInicio": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5][05]$",
+            "type": "string"
+          }
+        }
       },
       "HttpValidationProblemDetails": {
         "type": "object",
@@ -2749,13 +2806,88 @@
       },
       "MensalRequisicao": {
         "required": [
-          "jogo",
-          "precoMensal"
+          "nome",
+          "local",
+          "dataInicio",
+          "duracaoMinutos",
+          "jogadoresPorLado",
+          "piso",
+          "vagas",
+          "precoAvulso",
+          "precoMensal",
+          "intensidade",
+          "horarios"
         ],
         "type": "object",
         "properties": {
-          "jogo": {
-            "$ref": "#/components/schemas/DadosDoJogo"
+          "nome": {
+            "maxLength": 60,
+            "minLength": 3,
+            "type": "string"
+          },
+          "local": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string"
+          },
+          "dataInicio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "duracaoMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "jogadoresPorLado": {
+            "maximum": 11,
+            "minimum": 1,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "piso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Piso"
+              }
+            ]
+          },
+          "vagas": {
+            "maximum": 60,
+            "minimum": 2,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "precoAvulso": {
+            "maximum": 9999.99,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           },
           "precoMensal": {
             "maximum": 9999.99,
@@ -2767,21 +2899,48 @@
               "string"
             ],
             "format": "double"
+          },
+          "intensidade": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Intensidade"
+              }
+            ]
+          },
+          "horarios": {
+            "maxItems": 7,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HorarioRequisicao"
+            }
           }
         }
       },
       "MensalResposta": {
         "required": [
           "id",
-          "jogo",
+          "nome",
+          "local",
+          "dataInicio",
+          "duracaoMinutos",
+          "jogadoresPorLado",
+          "piso",
+          "vagas",
+          "precoAvulso",
           "precoMensal",
-          "diaDaSemana",
+          "intensidade",
+          "horarios",
           "fuso",
           "organizador",
           "meuPapel",
           "mensalistas",
           "codigoConvite",
-          "proximosJogos"
+          "proximoJogo",
+          "ultimosJogos"
         ],
         "type": "object",
         "properties": {
@@ -2789,8 +2948,51 @@
             "type": "string",
             "format": "uuid"
           },
-          "jogo": {
-            "$ref": "#/components/schemas/DadosDoJogo"
+          "nome": {
+            "type": "string"
+          },
+          "local": {
+            "type": "string"
+          },
+          "dataInicio": {
+            "type": "string",
+            "format": "date"
+          },
+          "duracaoMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "jogadoresPorLado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "piso": {
+            "$ref": "#/components/schemas/Piso"
+          },
+          "vagas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "precoAvulso": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           },
           "precoMensal": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
@@ -2801,8 +3003,21 @@
             ],
             "format": "double"
           },
-          "diaDaSemana": {
-            "$ref": "#/components/schemas/DiaDaSemana"
+          "intensidade": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Intensidade"
+              }
+            ]
+          },
+          "horarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HorarioDoMensal"
+            }
           },
           "fuso": {
             "type": "string"
@@ -2827,7 +3042,17 @@
               "string"
             ]
           },
-          "proximosJogos": {
+          "proximoJogo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JogoResumo"
+              }
+            ]
+          },
+          "ultimosJogos": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/JogoResumo"
@@ -2840,8 +3065,8 @@
           "id",
           "nome",
           "local",
-          "diaDaSemana",
-          "horarioInicio",
+          "dataInicio",
+          "horarios",
           "duracaoMinutos",
           "meuPapel",
           "mensalistas",
@@ -2859,11 +3084,15 @@
           "local": {
             "type": "string"
           },
-          "diaDaSemana": {
-            "$ref": "#/components/schemas/DiaDaSemana"
+          "dataInicio": {
+            "type": "string",
+            "format": "date"
           },
-          "horarioInicio": {
-            "type": "string"
+          "horarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HorarioDoMensal"
+            }
           },
           "duracaoMinutos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -3030,8 +3259,7 @@
           "salao",
           "grama",
           "areia",
-          "terra",
-          null
+          "terra"
         ]
       },
       "Posicao": {

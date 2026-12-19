@@ -12,18 +12,17 @@ public class Jogo : ICaracteristicasDoJogo
     public Guid? MensalId { get; init; }
     public Mensal? Mensal { get; init; }
     public TipoDeJogo Tipo { get; init; }
-    /// <summary>Só no jogo do tipo mensal: a semana a que ele pertence (único por mensal). Não muda ao editar o jogo.</summary>
+    /// <summary>Só no jogo do tipo mensal: o horário do mensal de onde ele veio (vazio se o horário saiu do mensal).</summary>
+    public Guid? MensalHorarioId { get; init; }
+    /// <summary>Só no jogo do tipo mensal: a data do jogo pela regra (única por horário). Não muda ao editar o jogo.</summary>
     public DateOnly? Ocorrencia { get; init; }
     public string Nome { get; set; } = "";
     public string Local { get; set; } = "";
     public int JogadoresPorLado { get; set; }
     public Piso Piso { get; set; }
-    public Genero Genero { get; set; }
     public int Vagas { get; set; }
     public decimal? PrecoAvulso { get; set; }
     public Intensidade? Intensidade { get; set; }
-    public int? IdadeMinima { get; set; }
-    public int? IdadeMaxima { get; set; }
     public string Fuso { get; init; } = Mensal.FusoPadrao;
     public DateTimeOffset Inicio { get; private set; }
     public DateTimeOffset Fim { get; private set; }
@@ -38,11 +37,11 @@ public class Jogo : ICaracteristicasDoJogo
     public bool Agendado => Situacao == SituacaoDoJogo.Agendado;
     public int DuracaoMinutos => (int)(Fim - Inicio).TotalMinutes;
 
-    /// <summary>O jogo da semana do mensal, com os membros convidados.</summary>
-    public static Jogo DaSemana(Mensal mensal, DateOnly data, DateTimeOffset agora)
+    /// <summary>O jogo do horário do mensal nessa data, com os membros convidados.</summary>
+    public static Jogo DaSemana(Mensal mensal, MensalHorario horario, DateOnly data, DateTimeOffset agora)
     {
-        var jogo = new Jogo { MensalId = mensal.Id, Tipo = TipoDeJogo.Mensal, Ocorrencia = data, Fuso = mensal.Fuso, CriadoEm = agora };
-        jogo.SeguirMensal(mensal);
+        var jogo = new Jogo { MensalId = mensal.Id, MensalHorarioId = horario.Id, Tipo = TipoDeJogo.Mensal, Ocorrencia = data, Fuso = mensal.Fuso, CriadoEm = agora };
+        jogo.SeguirMensal(mensal, horario);
         foreach (var membro in mensal.Membros)
             jogo.Convidar(membro.UsuarioId, membro.OrigemNoJogo, agora);
         return jogo;
@@ -82,10 +81,10 @@ public class Jogo : ICaracteristicasDoJogo
     public void Cancelar() => Situacao = SituacaoDoJogo.Cancelado;
 
     /// <summary>O mensal foi editado: o jogo da semana passa a ter os dados e o horário novos.</summary>
-    public void SeguirMensal(Mensal mensal)
+    public void SeguirMensal(Mensal mensal, MensalHorario horario)
     {
         this.Copiar(mensal);
-        Programar(mensal.IntervaloEm(Ocorrencia!.Value));
+        Programar(mensal.IntervaloEm(horario, Ocorrencia!.Value));
         PreencherVagas();
     }
 

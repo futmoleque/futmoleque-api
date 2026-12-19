@@ -11,8 +11,8 @@ public class AgendaTestes
     {
         var mensal = new Mensal();
         mensal.Salvar(new MensalRequisicao(
-            new DadosDoJogo("Pelada", "Final 614", inicio ?? new DateOnly(2026, 12, 6), horario, duracao, 6, Piso.Society, Genero.Misto, 14, null, null, null, null),
-            null));
+            "Pelada", "Final 614", inicio ?? new DateOnly(2026, 12, 6), duracao, 6, Piso.Society, 14, null, null, null,
+            [new HorarioRequisicao(null, DiaDaSemana.Domingo, horario)]));
         return mensal;
     }
 
@@ -21,7 +21,8 @@ public class AgendaTestes
     [Fact]
     public void Proximas_datas_sao_4_semanas_a_partir_de_hoje()
     {
-        var datas = Agenda.ProximasDatas(Domingo(), Brasilia(2026, 12, 16, 12)); // quarta
+        var mensal = Domingo();
+        var datas = Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 16, 12)); // quarta
 
         Assert.Equal([new(2026, 12, 20), new(2026, 12, 27), new(2027, 1, 3), new(2027, 1, 10)], datas);
     }
@@ -31,8 +32,8 @@ public class AgendaTestes
     {
         var mensal = Domingo();
 
-        Assert.Equal(new DateOnly(2026, 12, 20), Agenda.ProximasDatas(mensal, Brasilia(2026, 12, 20, 10, 29))[0]);
-        Assert.Equal(new DateOnly(2026, 12, 27), Agenda.ProximasDatas(mensal, Brasilia(2026, 12, 20, 10, 30))[0]);
+        Assert.Equal(new DateOnly(2026, 12, 20), Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 20, 10, 29))[0]);
+        Assert.Equal(new DateOnly(2026, 12, 27), Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 20, 10, 30))[0]);
     }
 
     [Fact]
@@ -40,7 +41,7 @@ public class AgendaTestes
     {
         var mensal = Domingo("23:00", 120); // domingo 23:00 até segunda 01:00
 
-        Assert.Equal(new DateOnly(2026, 12, 20), Agenda.ProximasDatas(mensal, Brasilia(2026, 12, 21, 0, 30))[0]);
+        Assert.Equal(new DateOnly(2026, 12, 20), Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 21, 0, 30))[0]);
     }
 
     [Fact]
@@ -48,7 +49,7 @@ public class AgendaTestes
     {
         var mensal = Domingo(inicio: new DateOnly(2027, 2, 7));
 
-        Assert.Equal(new DateOnly(2027, 2, 7), Agenda.ProximasDatas(mensal, Brasilia(2026, 12, 16, 12))[0]);
+        Assert.Equal(new DateOnly(2027, 2, 7), Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 16, 12))[0]);
     }
 
     [Theory]
@@ -64,7 +65,7 @@ public class AgendaTestes
         var mensal = Domingo(inicio: new DateOnly(2026, 12, 20));
         var inicio = Brasilia(2026, 12, dia, hora, minuto);
 
-        var datas = Agenda.DatasQueCruzam(mensal, new Intervalo(inicio, inicio.AddMinutes(duracao)));
+        var datas = Agenda.DatasQueCruzam(mensal, mensal.Horarios[0], new Intervalo(inicio, inicio.AddMinutes(duracao)));
 
         Assert.Equal(cruza, datas.Any());
     }
@@ -74,8 +75,8 @@ public class AgendaTestes
     {
         var mensal = Domingo("23:00", 120); // domingo 23:00 até segunda 01:00
 
-        Assert.Equal([new DateOnly(2026, 12, 20)], Agenda.DatasQueCruzam(mensal, new Intervalo(Brasilia(2026, 12, 21, 0, 30), Brasilia(2026, 12, 21, 1, 30))));
-        Assert.Empty(Agenda.DatasQueCruzam(mensal, new Intervalo(Brasilia(2026, 12, 21, 1), Brasilia(2026, 12, 21, 2))));
+        Assert.Equal([new DateOnly(2026, 12, 20)], Agenda.DatasQueCruzam(mensal, mensal.Horarios[0], new Intervalo(Brasilia(2026, 12, 21, 0, 30), Brasilia(2026, 12, 21, 1, 30))));
+        Assert.Empty(Agenda.DatasQueCruzam(mensal, mensal.Horarios[0], new Intervalo(Brasilia(2026, 12, 21, 1), Brasilia(2026, 12, 21, 2))));
     }
 
     [Fact]

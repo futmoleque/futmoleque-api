@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219170907_AdicionaEsperaDaPresenca";
+    public override string LastMigrationId => "20261219180822_AdicionaHorariosDoMensal";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -213,6 +213,61 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.ToTable("usuario");
             });
 
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.DiaSemana", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(15)
+                    .HasColumnType("character varying(15)")
+                    .HasColumnName("nome");
+
+                b.HasKey("Id")
+                    .HasName("pk_dia_semana");
+
+                b.ToTable("dia_semana");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 0,
+                        Nome = "Domingo"
+                    },
+                    new
+                    {
+                        Id = 1,
+                        Nome = "Segunda-feira"
+                    },
+                    new
+                    {
+                        Id = 2,
+                        Nome = "Terça-feira"
+                    },
+                    new
+                    {
+                        Id = 3,
+                        Nome = "Quarta-feira"
+                    },
+                    new
+                    {
+                        Id = 4,
+                        Nome = "Quinta-feira"
+                    },
+                    new
+                    {
+                        Id = 5,
+                        Nome = "Sexta-feira"
+                    },
+                    new
+                    {
+                        Id = 6,
+                        Nome = "Sábado"
+                    });
+            });
+
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.JogadorDoJogo", b =>
             {
                 b.Property<Guid>("JogoId")
@@ -282,20 +337,6 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(40)")
                     .HasColumnName("fuso");
 
-                b.Property<string>("Genero")
-                    .IsRequired()
-                    .HasMaxLength(10)
-                    .HasColumnType("character varying(10)")
-                    .HasColumnName("genero");
-
-                b.Property<int?>("IdadeMaxima")
-                    .HasColumnType("integer")
-                    .HasColumnName("idade_maxima");
-
-                b.Property<int?>("IdadeMinima")
-                    .HasColumnType("integer")
-                    .HasColumnName("idade_minima");
-
                 b.Property<DateTimeOffset>("Inicio")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("inicio");
@@ -314,6 +355,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(80)
                     .HasColumnType("character varying(80)")
                     .HasColumnName("local");
+
+                b.Property<Guid?>("MensalHorarioId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mensal_horario_id");
 
                 b.Property<Guid?>("MensalId")
                     .HasColumnType("uuid")
@@ -366,9 +411,12 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.HasIndex("Inicio")
                     .HasDatabaseName("ix_jogo_inicio");
 
-                b.HasIndex("MensalId", "Ocorrencia")
+                b.HasIndex("MensalId")
+                    .HasDatabaseName("ix_jogo_mensal_id");
+
+                b.HasIndex("MensalHorarioId", "Ocorrencia")
                     .IsUnique()
-                    .HasDatabaseName("ix_jogo_mensal_id_ocorrencia");
+                    .HasDatabaseName("ix_jogo_mensal_horario_id_ocorrencia");
 
                 b.ToTable("jogo");
             });
@@ -423,12 +471,6 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("data_inicio");
 
-                b.Property<string>("DiaSemana")
-                    .IsRequired()
-                    .HasMaxLength(10)
-                    .HasColumnType("character varying(10)")
-                    .HasColumnName("dia_semana");
-
                 b.Property<int>("DuracaoMinutos")
                     .HasColumnType("integer")
                     .HasColumnName("duracao_minutos");
@@ -438,24 +480,6 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(40)
                     .HasColumnType("character varying(40)")
                     .HasColumnName("fuso");
-
-                b.Property<string>("Genero")
-                    .IsRequired()
-                    .HasMaxLength(10)
-                    .HasColumnType("character varying(10)")
-                    .HasColumnName("genero");
-
-                b.Property<TimeOnly>("HorarioInicio")
-                    .HasColumnType("time without time zone")
-                    .HasColumnName("horario_inicio");
-
-                b.Property<int?>("IdadeMaxima")
-                    .HasColumnType("integer")
-                    .HasColumnName("idade_maxima");
-
-                b.Property<int?>("IdadeMinima")
-                    .HasColumnType("integer")
-                    .HasColumnName("idade_minima");
 
                 b.Property<string>("Intensidade")
                     .HasMaxLength(10)
@@ -506,6 +530,37 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_mensal_codigo_convite");
 
                 b.ToTable("mensal");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.MensalHorario", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("DiaSemanaId")
+                    .HasColumnType("integer")
+                    .HasColumnName("dia_semana_id");
+
+                b.Property<TimeOnly>("HorarioInicio")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("horario_inicio");
+
+                b.Property<Guid>("MensalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mensal_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_mensal_horario");
+
+                b.HasIndex("DiaSemanaId")
+                    .HasDatabaseName("ix_mensal_horario_dia_semana_id");
+
+                b.HasIndex("MensalId")
+                    .HasDatabaseName("ix_mensal_horario_mensal_id");
+
+                b.ToTable("mensal_horario");
             });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Localidades.Cidade", b =>
@@ -729,6 +784,12 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Jogo", b =>
             {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.MensalHorario", null)
+                    .WithMany()
+                    .HasForeignKey("MensalHorarioId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_jogo_mensal_horario_id");
+
                 b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Mensal", "Mensal")
                     .WithMany()
                     .HasForeignKey("MensalId")
@@ -755,6 +816,23 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_mensal_membro_usuario_id");
 
                 b.Navigation("Usuario");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.MensalHorario", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.DiaSemana", null)
+                    .WithMany()
+                    .HasForeignKey("DiaSemanaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_mensal_horario_dia_semana_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Mensal", null)
+                    .WithMany("Horarios")
+                    .HasForeignKey("MensalId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_mensal_horario_mensal_id");
             });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Localidades.Cidade", b =>
@@ -806,6 +884,8 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Mensal", b =>
             {
+                b.Navigation("Horarios");
+
                 b.Navigation("Membros");
             });
 #pragma warning restore 612, 618

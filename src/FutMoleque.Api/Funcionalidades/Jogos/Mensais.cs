@@ -8,6 +8,9 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 /// <summary>Rotas do mensal (Issue #42). Quem não é do mensal recebe 404, para não revelar que ele existe.</summary>
 public static class Mensais
 {
+    /// <summary>Quantas partidas já terminadas a página do mensal mostra.</summary>
+    public const int UltimasPartidas = 5;
+
     public static async Task<IResult> Criar(
         MensalRequisicao corpo, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
     {
@@ -66,7 +69,6 @@ public static class Mensais
 
         var agora = relogio.GetUtcNow();
         mensal.Salvar(corpo);
-        await db.SaveChangesAsync(cancelamento);
         await GeracaoDeJogos.ReprogramarAsync(db, mensal, agora, cancelamento);
         return TypedResults.Ok(await RespostaAsync(db, mensal, eu, agora, cancelamento));
     }
@@ -89,16 +91,15 @@ public static class Mensais
         db.Mensais.Include(m => m.Membros).ThenInclude(membro => membro.Usuario)
             .FirstOrDefaultAsync(m => m.Id == id && m.Membros.Any(membro => membro.UsuarioId == eu), cancelamento);
 
-    /// <summary>A página do mensal, com os próximos 4 jogos (agendados, e os da semana cancelados, para aparecerem assim).</summary>
+    /// <summary>A página do mensal, com o próximo jogo e as 5 últimas partidas que já terminaram (sem os cancelados).</summary>
     private static async Task<MensalResposta> RespostaAsync(FutMolequeDb db, Mensal mensal, Guid eu, DateTimeOffset agora, CancellationToken cancelamento)
     {
         await db.Entry(mensal).Collection(m => m.Membros).Query().Include(m => m.Usuario).LoadAsync(cancelamento);
-        var proximos = await db.Jogos.Include(j => j.Jogadores).Include(j => j.Mensal)
-            .Where(j => j.MensalId == mensal.Id && j.Fim > agora && (j.Situacao == SituacaoDoJogo.Agendado || j.Tipo == TipoDeJogo.Mensal))
-            .OrderBy(j => j.Inicio)
-            .Take(Agenda.SemanasGeradas)
-            .ToListAsync(cancelamento);
-        return RespostasDeJogos.Mensal(mensal, eu, proximos, agora);
+        var doMensal = db.Jogos.Include(j => j.Jogadores).Include(j => j.Mensal)
+            .Where(j => j.MensalId == mensal.Id && j.Situacao == SituacaoDoJogo.Agendado);
+        var proximo = await doMensal.Where(j => j.Fim > agora).OrderBy(j => j.Inicio).FirstOrDefaultAsync(cancelamento);
+        var ultimos = await doMensal.Where(j => j.Fim <= agora).OrderByDescending(j => j.Inicio).Take(UltimasPartidas).ToListAsync(cancelamento);
+        return RespostasDeJogos.Mensal(mensal, eu, proximo, ultimos, agora);
     }
 }
 

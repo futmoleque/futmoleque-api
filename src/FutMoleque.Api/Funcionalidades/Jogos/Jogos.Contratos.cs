@@ -4,10 +4,22 @@ using FutMoleque.Api.Funcionalidades.Contas;
 
 namespace FutMoleque.Api.Funcionalidades.Jogos;
 
+/// <summary>Campos que o avulso, o jogo e o mensal informam iguais (validados no record de cada um).</summary>
+public interface ICamposDoJogo
+{
+    string Nome { get; }
+    string Local { get; }
+    int? DuracaoMinutos { get; }
+    int? JogadoresPorLado { get; }
+    Piso? Piso { get; }
+    int? Vagas { get; }
+    decimal? PrecoAvulso { get; }
+    Intensidade? Intensidade { get; }
+}
+
 /// <summary>
-/// Dados comuns do mensal e do avulso (plano em docs/plano-jogos.md da pasta do projeto).
-/// No avulso, data é o dia do jogo; no mensal, a data do 1º jogo (o dia da semana sai dela).
-/// Horário no fuso do mensal (padrão America/Sao_Paulo). Preços só informativos, em reais.
+/// Dados do avulso e do jogo (plano em docs/plano-jogos.md da pasta do projeto): data é o dia do jogo.
+/// Horário no fuso do jogo (padrão America/Sao_Paulo). Preços só informativos, em reais.
 /// </summary>
 public record DadosDoJogo(
     [property: Required(ErrorMessage = "Informe o nome do jogo."), StringLength(60, MinimumLength = 3, ErrorMessage = "O nome do jogo precisa ter de 3 a 60 caracteres.")]
@@ -16,7 +28,7 @@ public record DadosDoJogo(
     string Local,
     [property: Required(ErrorMessage = "Informe o dia do jogo.")]
     DateOnly? Data,
-    [property: Required(ErrorMessage = "Informe o horário de início."), RegularExpression(@"^([01]\d|2[0-3]):[0-5][05]$", ErrorMessage = "Horário inválido: use hh:mm, de 5 em 5 minutos.")]
+    [property: Required(ErrorMessage = "Informe o horário de início."), RegularExpression(Agenda.FormatoDoHorario, ErrorMessage = Agenda.HorarioInvalido)]
     string HorarioInicio,
     [property: Required(ErrorMessage = "Escolha a duração."), AllowedValues(45, 60, 90, 120, 150, 180, 210, 240, ErrorMessage = "Duração inválida: de 45 minutos a 4 horas.")]
     int? DuracaoMinutos,
@@ -24,36 +36,71 @@ public record DadosDoJogo(
     int? JogadoresPorLado,
     [property: Required(ErrorMessage = "Escolha o piso.")]
     Piso? Piso,
-    [property: Required(ErrorMessage = "Escolha o gênero.")]
-    Genero? Genero,
     [property: Required(ErrorMessage = "Informe o número de vagas."), Range(2, 60, ErrorMessage = "O número de vagas vai de 2 a 60.")]
     int? Vagas,
     [property: Range(typeof(decimal), "0", "9999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessage = "Preço inválido.")]
     decimal? PrecoAvulso,
-    Intensidade? Intensidade,
-    [property: Range(10, 60, ErrorMessage = "A idade vai de 10 a 60+.")]
-    int? IdadeMinima,
-    [property: Range(10, 60, ErrorMessage = "A idade vai de 10 a 60+.")]
-    int? IdadeMaxima) : IValidatableObject
+    Intensidade? Intensidade) : ICamposDoJogo, IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext contexto)
     {
-        if (IdadeMinima is { } minima && IdadeMaxima is { } maxima && minima > maxima)
-            yield return new ValidationResult("A idade mínima precisa ser menor que a máxima.", [nameof(IdadeMinima)]);
-
-        var agora = (contexto.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System).GetUtcNow();
-        var hoje = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(agora, Fuso.Brasilia).DateTime);
-        if (Data is { } data && data < hoje)
+        if (Data is { } data && data < Agenda.Hoje(contexto))
             yield return new ValidationResult("O dia do jogo precisa ser de hoje em diante.", [nameof(Data)]);
     }
 }
 
-/// <summary>Criar ou editar um mensal. Ao editar, a data vale a partir do próximo jogo e muda os jogos futuros ainda agendados.</summary>
+/// <summary>
+/// Criar ou editar um mensal: de 1 a 7 jogos por semana (horarios), todos com a mesma duração.
+/// Ao editar, os jogos futuros ainda agendados seguem os dados novos; o horário mandado com o id mantém os jogos (e a presença).
+/// </summary>
 public record MensalRequisicao(
-    [property: Required(ErrorMessage = "Informe os dados do jogo.")]
-    DadosDoJogo Jogo,
+    [property: Required(ErrorMessage = "Informe o nome do jogo."), StringLength(60, MinimumLength = 3, ErrorMessage = "O nome do jogo precisa ter de 3 a 60 caracteres.")]
+    string Nome,
+    [property: Required(ErrorMessage = "Informe o nome da quadra."), StringLength(80, MinimumLength = 2, ErrorMessage = "O nome da quadra precisa ter de 2 a 80 caracteres.")]
+    string Local,
+    [property: Required(ErrorMessage = "Informe quando o mensal começa.")]
+    DateOnly? DataInicio,
+    [property: Required(ErrorMessage = "Escolha a duração."), AllowedValues(45, 60, 90, 120, 150, 180, 210, 240, ErrorMessage = "Duração inválida: de 45 minutos a 4 horas.")]
+    int? DuracaoMinutos,
+    [property: Required(ErrorMessage = "Escolha o formato."), Range(1, 11, ErrorMessage = "O formato vai de 1x1 a 11x11.")]
+    int? JogadoresPorLado,
+    [property: Required(ErrorMessage = "Escolha o piso.")]
+    Piso? Piso,
+    [property: Required(ErrorMessage = "Informe o número de vagas."), Range(2, 60, ErrorMessage = "O número de vagas vai de 2 a 60.")]
+    int? Vagas,
     [property: Range(typeof(decimal), "0", "9999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessage = "Preço inválido.")]
-    decimal? PrecoMensal);
+    decimal? PrecoAvulso,
+    [property: Range(typeof(decimal), "0", "9999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessage = "Preço inválido.")]
+    decimal? PrecoMensal,
+    Intensidade? Intensidade,
+    [property: Required(ErrorMessage = "Informe os horários dos jogos."), Length(1, 7, ErrorMessage = "O mensal tem de 1 a 7 jogos por semana.")]
+    HorarioRequisicao[] Horarios) : ICamposDoJogo, IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexto)
+    {
+        if (DataInicio is { } data && data < Agenda.Hoje(contexto))
+            yield return new ValidationResult("O mensal precisa começar de hoje em diante.", [nameof(DataInicio)]);
+
+        if (DuracaoMinutos is { } duracao && Horarios is not null)
+            foreach (var indice in Agenda.HorariosQueCruzam(Horarios, duracao))
+                yield return new ValidationResult(
+                    "Dois jogos no mesmo dia não podem se cruzar.", [$"{nameof(Horarios)}[{indice}].{nameof(HorarioRequisicao.HorarioInicio)}"]);
+    }
+}
+
+/// <summary>Um jogo da semana do mensal. Ao editar, mande o id do horário que já existe para manter os jogos dele.</summary>
+public record HorarioRequisicao(
+    Guid? Id,
+    [property: Required(ErrorMessage = "Escolha o dia da semana.")]
+    DiaDaSemana? DiaDaSemana,
+    [property: Required(ErrorMessage = "Informe o horário de início."), RegularExpression(Agenda.FormatoDoHorario, ErrorMessage = Agenda.HorarioInvalido)]
+    string HorarioInicio);
+
+/// <summary>Um jogo da semana do mensal, como está salvo.</summary>
+public record HorarioDoMensal(Guid Id, DiaDaSemana DiaDaSemana, string HorarioInicio);
+
+/// <summary>Dia da semana para o select (domingo a sábado).</summary>
+public record DiaDaSemanaResposta(DiaDaSemana DiaDaSemana, string Nome);
 
 /// <summary>Criar um avulso: solto (sem mensalId) ou de um mensal (só o organizador; não pode cruzar o horário de um jogo do mensal).</summary>
 public record AvulsoRequisicao(
@@ -71,15 +118,20 @@ public record PresencaRequisicao(
     [property: Required(ErrorMessage = "Escolha Vou ou Não vou."), AllowedValues(RespostaDePresenca.Vou, RespostaDePresenca.NaoVou, ErrorMessage = "Escolha Vou ou Não vou.")]
     RespostaDePresenca? Resposta);
 
-/// <summary>Mensal na lista da home.</summary>
+/// <summary>Mensal na lista da home, com os horários por dia da semana e início.</summary>
 public record MensalResumo(
-    Guid Id, string Nome, string Local, DiaDaSemana DiaDaSemana, string HorarioInicio, int DuracaoMinutos,
+    Guid Id, string Nome, string Local, DateOnly DataInicio, HorarioDoMensal[] Horarios, int DuracaoMinutos,
     PapelNoMensal MeuPapel, int Mensalistas, JogoResumo? ProximoJogo);
 
-/// <summary>Página do mensal. O código de convite só vem para o organizador. Sempre traz os próximos 4 jogos.</summary>
+/// <summary>
+/// Página do mensal, com os campos do corpo (preenchem o formulário de edição); dataInicio nunca vem antes de hoje.
+/// O código de convite só vem para o organizador. proximoJogo: o próximo que não terminou (agendado ou rolando);
+/// ultimosJogos: as 5 últimas partidas que já terminaram, da mais recente para a mais antiga (cancelados ficam de fora).
+/// </summary>
 public record MensalResposta(
-    Guid Id, DadosDoJogo Jogo, decimal? PrecoMensal, DiaDaSemana DiaDaSemana, string Fuso,
-    string Organizador, PapelNoMensal MeuPapel, int Mensalistas, string? CodigoConvite, JogoResumo[] ProximosJogos);
+    Guid Id, string Nome, string Local, DateOnly DataInicio, int DuracaoMinutos, int JogadoresPorLado, Piso Piso, int Vagas,
+    decimal? PrecoAvulso, decimal? PrecoMensal, Intensidade? Intensidade, HorarioDoMensal[] Horarios, string Fuso,
+    string Organizador, PapelNoMensal MeuPapel, int Mensalistas, string? CodigoConvite, JogoResumo? ProximoJogo, JogoResumo[] UltimosJogos);
 
 /// <summary>Jogo em listas (home, mensal). Início e fim em ISO 8601 com o offset do fuso.</summary>
 public record JogoResumo(
@@ -104,10 +156,14 @@ public record MembroDoMensal(Guid Id, string Nome, Posicao? Posicao, PapelNoMens
 /// <summary>Código legível (ex.: PDA-7K3Q); o link é {Front:Url}/convite/{codigo}.</summary>
 public record CodigoDeConvite(string Codigo);
 
-/// <summary>Prévia do convite, para quem abre o link. Inicio só no avulso; diaDaSemana e horarioInicio só no mensal.</summary>
+/// <summary>
+/// Prévia do convite, para quem abre o link. Inicio só no avulso. No mensal, horarios, e diaDaSemana e horarioInicio
+/// com o 1º deles (por dia e hora).
+/// </summary>
 public record ConviteResposta(
     string Codigo, TipoDeJogo Tipo, Guid Id, string Nome, string Local, string Organizador,
-    DiaDaSemana? DiaDaSemana, string? HorarioInicio, DateTimeOffset? Inicio, int Participantes, bool JaParticipo);
+    DiaDaSemana? DiaDaSemana, string? HorarioInicio, DateTimeOffset? Inicio, int Participantes, bool JaParticipo,
+    HorarioDoMensal[]? Horarios);
 
 /// <summary>Para onde ir depois de entrar: a página do mensal ou a do avulso.</summary>
 public record ConviteAceito(TipoDeJogo Tipo, Guid Id);
@@ -120,14 +176,6 @@ public enum Piso
     [JsonStringEnumMemberName("grama")] Grama,
     [JsonStringEnumMemberName("areia")] Areia,
     [JsonStringEnumMemberName("terra")] Terra,
-}
-
-[JsonConverter(typeof(JsonStringEnumConverter<Genero>))]
-public enum Genero
-{
-    [JsonStringEnumMemberName("masculino")] Masculino,
-    [JsonStringEnumMemberName("feminino")] Feminino,
-    [JsonStringEnumMemberName("misto")] Misto,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Intensidade>))]

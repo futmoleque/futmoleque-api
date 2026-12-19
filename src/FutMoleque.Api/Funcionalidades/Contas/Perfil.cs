@@ -6,7 +6,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace FutMoleque.Api.Funcionalidades.Contas;
 
-/// <summary>Perfil de quem está logado e os passos do cadastro completo (SCRUM-27).</summary>
+/// <summary>Perfil de quem está logado e os 3 passos do cadastro completo (SCRUM-27 e SCRUM-29).</summary>
 public static class Perfil
 {
     public static async Task<IResult> Obter(ClaimsPrincipal logado, FutMolequeDb db)
@@ -26,6 +26,9 @@ public static class Perfil
 
     public static Task<IResult> SalvarPosicoes(Posicoes posicoes, ClaimsPrincipal logado, UserManager<Usuario> usuarios, FutMolequeDb db) =>
         AlterarAsync(logado, usuarios, db, usuario => usuario.Salvar(posicoes));
+
+    public static Task<IResult> SalvarAtributos(Atributos atributos, ClaimsPrincipal logado, UserManager<Usuario> usuarios, FutMolequeDb db) =>
+        AlterarAsync(logado, usuarios, db, usuario => usuario.Salvar(atributos));
 
     private static async Task<IResult> AlterarAsync(ClaimsPrincipal logado, UserManager<Usuario> usuarios, FutMolequeDb db, Action<Usuario> alterar)
     {

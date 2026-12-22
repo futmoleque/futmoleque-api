@@ -40,9 +40,12 @@ public static class Foto
         return TypedResults.Ok(usuario.ComoPerfil());
     }
 
-    public static async Task<IResult> Obter(ClaimsPrincipal logado, FutMolequeDb db, HttpResponse resposta, CancellationToken cancelamento)
+    public static Task<IResult> Obter(ClaimsPrincipal logado, FutMolequeDb db, HttpResponse resposta, CancellationToken cancelamento) =>
+        ResponderAsync(Perfil.IdDe(logado), db, resposta, cancelamento);
+
+    /// <summary>Os bytes da foto do usuário (404 sem foto). Quem pode ver é conferido por quem chama.</summary>
+    internal static async Task<IResult> ResponderAsync(Guid? id, FutMolequeDb db, HttpResponse resposta, CancellationToken cancelamento)
     {
-        var id = Perfil.IdDe(logado);
         var foto = await db.FotosDosUsuarios.AsNoTracking().FirstOrDefaultAsync(f => f.UsuarioId == id, cancelamento);
         if (foto is null)
             return TypedResults.NotFound();

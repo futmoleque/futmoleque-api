@@ -53,6 +53,9 @@ public class Usuario : IdentityUser<Guid>
     /// <summary>Para quem ainda não divide pelada com ele: nunca o e-mail, mesmo sem nome no cadastro.</summary>
     public string NomePublico => Apelido ?? PrimeiroNome ?? "Jogador";
 
+    /// <summary>O nome do cadastro, para as listas de jogadores; quem ainda não tem nome fica com o público (nunca o e-mail).</summary>
+    public string NomeCompleto => Nome ?? NomePublico;
+
     private string? PrimeiroNome => Nome?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
 
     /// <summary>A cidade é obrigatória no passo 1: com ela, o passo foi salvo.</summary>

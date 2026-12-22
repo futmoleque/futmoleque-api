@@ -63,7 +63,8 @@ public static class Resultados
         var jogadores = participantes
             .Select(p => new Resultado.Participante(
                 p.UsuarioId, p.Usuario.NomeDeExibicao, p.Usuario.PosicaoPrincipal,
-                estatisticas.GetValueOrDefault(p.UsuarioId) ?? new Estatisticas(0, 0, 0, 0), recebidas.GetValueOrDefault(p.UsuarioId)))
+                estatisticas.GetValueOrDefault(p.UsuarioId) ?? new Estatisticas(0, 0, 0, 0), recebidas.GetValueOrDefault(p.UsuarioId),
+                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm))
             .ToList();
         var rankings = Resultado.Rankings(jogadores);
         var meu = jogadores.FirstOrDefault(j => j.UsuarioId == eu);

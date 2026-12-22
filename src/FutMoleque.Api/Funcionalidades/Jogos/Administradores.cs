@@ -112,11 +112,44 @@ public static class Administradores
         if (await JogadorComCadastroAsync(db, corpo.UsuarioId!.Value, cancelamento) is not { } usuario)
             return Problemas.Campo(nameof(corpo.UsuarioId), JogadorInvalido);
 
-        var jogador = jogo.AdicionarDeNovo(usuario.Id, jogo.Mensal?.MembroDe(usuario.Id)?.OrigemNoJogo ?? OrigemNoJogo.Convidado, agora);
+        var jogador = jogo.AdicionarDeNovo(usuario.Id, jogo.OrigemDe(usuario.Id), agora);
         jogo.Ajustar(jogador, RespostaDePresenca.Vou, agora);
         await Solicitacoes.FecharAsync(db, TipoDeJogo.Avulso, jogo.Id, usuario.Id, cancelamento);
         await db.SaveChangesAsync(cancelamento);
         await db.Entry(jogador).Reference(j => j.Usuario).LoadAsync(cancelamento);
+        return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));
+    }
+
+    /// <summary>
+    /// Antes do início: convida vários de uma vez, tudo ou nada. Entram pendentes (inclusive quem um admin tinha tirado) e
+    /// respondem do lado deles; quem já está no jogo fica como está.
+    /// </summary>
+    public static async Task<IResult> ConvidarParaOJogo(
+        Guid id, ConvidadosRequisicao corpo, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
+    {
+        var eu = Logado.Id(logado);
+        if (await RotasDoJogo.BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
+            return TypedResults.NotFound();
+        if (!jogo.AdministradoPor(eu))
+            return Problemas.SoAdmin();
+        var agora = relogio.GetUtcNow();
+        if (jogo.Cancelado)
+            return Problemas.Conflito("O jogo foi cancelado.");
+        if (agora >= jogo.Inicio)
+            return Problemas.Conflito("O jogo já começou: os convites fecham no início.");
+
+        var novos = corpo.UsuarioIds.Distinct().Where(usuarioId => jogo.JogadorDe(usuarioId) is null).ToList();
+        // Carregados no contexto, os usuários já aparecem nos jogadores novos da resposta.
+        var usuarios = await db.Users.Where(Usuario.ComCadastroCompleto).Where(u => novos.Contains(u.Id)).ToListAsync(cancelamento);
+        if (usuarios.Count < novos.Count)
+            return Problemas.Campo(nameof(corpo.UsuarioIds), "Algum desses jogadores não existe ou ainda não completou o cadastro.");
+
+        foreach (var usuario in usuarios)
+        {
+            jogo.AdicionarDeNovo(usuario.Id, jogo.OrigemDe(usuario.Id), agora);
+            await Solicitacoes.FecharAsync(db, TipoDeJogo.Avulso, jogo.Id, usuario.Id, cancelamento);
+        }
+        await db.SaveChangesAsync(cancelamento);
         return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));
     }
 

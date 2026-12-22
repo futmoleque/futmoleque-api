@@ -7,6 +7,9 @@ namespace FutMoleque.Api.Testes;
 /// <summary>Resultado publicado (Issue #58): notas, rankings, destaques e números da partida.</summary>
 public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica)
 {
+    /// <summary>Destaque como a API devolve para um NovoJogador (sem foto).</summary>
+    private static Destaque Destaque(JogadorDeTeste jogador, decimal valor) => new(jogador.Id, jogador.Nome, valor, "Jogador de Teste", Posicao.MEI, null);
+
     [Fact]
     public async Task Resultado_com_medias_rankings_destaques_e_numeros()
     {
@@ -41,8 +44,8 @@ public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
         Assert.Equal(resultado.Rankings.Nota.Select(l => l.UsuarioId), resultado.Rankings.Desarmes.Select(l => l.UsuarioId));
 
         Assert.Equal(new Destaques(
-            new Destaque(p3.Id, p3.Nome, 10.0m), new Destaque(p3.Id, p3.Nome, 2), null, new Destaque(p4.Id, p4.Nome, 1), null,
-            new Destaque(p4.Id, p4.Nome, 3.0m)), resultado.Destaques);
+            Destaque(p3, 10.0m), Destaque(p3, 2), null, Destaque(p4, 1), null,
+            Destaque(p4, 3.0m)), resultado.Destaques);
 
         Assert.Equal((2, 4, 1), (resultado.Avaliacoes, resultado.Participantes, resultado.NaoForam));
         Assert.Equal(new[] { p3.Nome, p4.Nome }.Order(StringComparer.CurrentCultureIgnoreCase), resultado.QuemNaoAvaliou);
@@ -67,7 +70,7 @@ public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
         var resultado = await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", a);
 
         Assert.Equal([a.Id, c.Id], resultado.Rankings.Nota.Select(l => l.UsuarioId));
-        Assert.Equal(new Destaque(a.Id, a.Nome, 10.0m), resultado.Destaques.MelhorDaPartida);
+        Assert.Equal(Destaque(a, 10.0m), resultado.Destaques.MelhorDaPartida);
         Assert.Null(resultado.Destaques.BolaBucha);
         Assert.Null(resultado.Destaques.Artilheiro);
         Assert.Null((await Ler<ResultadoResposta>(HttpMethod.Get, $"/jogos/{jogo.Id}/resultado", b)).MeuResultado!.Nota);

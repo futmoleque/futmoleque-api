@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
@@ -17,6 +19,15 @@ public static class PartidaEndpoints
             .WithSummary("Busca por apelido ou nome (3 letras ou mais; menos que isso, lista vazia), até 10, só cadastro completo.")
             .Produces<JogadorEncontrado[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        app.MapGet("/jogadores/{usuarioId:guid}/foto", FotoDoJogador.Obter)
+            .RequireAuthorization()
+            .WithTags("Jogadores")
+            .WithName("ObterFotoDoJogador")
+            .WithSummary("Bytes da foto de quem divide jogo ou mensal comigo (ou a minha). 404 sem foto ou para quem não divide.")
+            .Produces<Stream>(StatusCodes.Status200OK, "image/jpeg", "image/png", "image/webp")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         MapAdministracaoDoMensal(app.MapGroup("/mensais").WithTags("Mensais").RequireAuthorization());
         MapAdministracaoDoJogo(app.MapGroup("/jogos").WithTags("Jogos").RequireAuthorization());
@@ -53,6 +64,14 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        mensais.MapGet("/{id:guid}/ranking", (Guid id, [Range(2000, 2100, ErrorMessage = "Ano inválido.")] int? ano) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+            .WithName("ObterRankingDoAno")
+            .WithSummary("Do mensal. Soma os jogos com ranking publicado que começaram no ano (padrão: o atual); a nota é a média.")
+            .Produces<RankingDoAno>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static void MapAdministracaoDoJogo(RouteGroupBuilder jogos)
@@ -71,6 +90,17 @@ public static class PartidaEndpoints
             .AddEndpointFilter<RefazerSeMudou>()
             .WithName("AdicionarJogador")
             .WithSummary("Só admin. Antes do início entra confirmado (lotado: na espera); durante o jogo entra confirmado sem limite. 409 cancelado ou já terminou.")
+            .Produces<JogoResposta>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        jogos.MapPost("/{id:guid}/convidados", Administradores.ConvidarParaOJogo)
+            .AddEndpointFilter<RefazerSeMudou>()
+            .WithName("ConvidarJogadores")
+            .WithSummary("Só admin, antes do início. Convida de 1 a 20 de uma vez (tudo ou nada); entram pendentes. Quem já está fica como está.")
             .Produces<JogoResposta>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -132,6 +162,22 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        jogos.MapPost("/{id:guid}/avaliacao/nao-fui", (Guid id) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+            .WithName("NaoFuiAoJogo")
+            .WithSummary("Só participante, com a avaliação aberta. Sai dos participantes e apaga as notas que deu e recebeu. Sem volta.")
+            .Produces<AvaliacaoResposta>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        jogos.MapGet("/{id:guid}/organizador/avaliacoes", (Guid id) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+            .WithName("ObterAvaliacoesDoOrganizador")
+            .WithSummary("O que acharam dos jogos publicados de quem organiza este. Comentários sem o nome de quem escreveu.")
+            .Produces<AvaliacoesDoOrganizador>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         jogos.MapPost("/{id:guid}/avaliacao/encerrar", Avaliacoes.Encerrar)
             .WithName("EncerrarAvaliacao")

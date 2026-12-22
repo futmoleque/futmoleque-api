@@ -191,7 +191,7 @@ public class SemContaTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica
         var mensal = await CriarMensal(admin, Dados(new DateOnly(2027, 3, 5), "21:00", 60));
         var jogos = await JogosDoMensal(admin, mensal.Id);
         Guid? ze = null;
-        foreach (var (jogo, nome, estrelas) in new[] { (jogos[0], "Zé", 5), (jogos[1], "ze", 2) })
+        foreach (var (jogo, nome, estrelas) in new[] { (jogos[0], "Zé", 5m), (jogos[1], "ze", 2m) })
         {
             admin = (await Andar(jogo.Inicio.AddMinutes(5), admin))[0];
             await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{jogo.Id}/jogadores/{admin.Id}/presenca", admin, new PresencaRequisicao(RespostaDePresenca.Vou));

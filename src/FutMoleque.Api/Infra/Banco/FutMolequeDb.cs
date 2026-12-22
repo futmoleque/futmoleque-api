@@ -180,7 +180,8 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
         });
         modelo.Entity<NotaDoJogo>(nota =>
         {
-            nota.ToTable("jogo_nota", tabela => tabela.HasCheckConstraint("ck_jogo_nota_estrelas", "estrelas BETWEEN 1 AND 5"));
+            nota.ToTable("jogo_nota", tabela => tabela.HasCheckConstraint("ck_jogo_nota_estrelas", "estrelas BETWEEN 0.5 AND 5 AND estrelas * 2 = trunc(estrelas * 2)"));
+            nota.Property(n => n.Estrelas).HasPrecision(2, 1);
             nota.HasKey(n => new { n.JogoId, n.AvaliadorId, n.AvaliadoId });
             nota.HasOne<Jogo>().WithMany().HasForeignKey(n => n.JogoId).OnDelete(DeleteBehavior.Cascade);
             nota.HasOne<Usuario>().WithMany().HasForeignKey(n => n.AvaliadorId).OnDelete(DeleteBehavior.Cascade);

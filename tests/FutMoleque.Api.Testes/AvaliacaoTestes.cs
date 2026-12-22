@@ -191,6 +191,21 @@ public class AvaliacaoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
     }
 
     [Fact]
+    public async Task Meia_estrela_volta_como_foi_dada_e_entra_na_media()
+    {
+        var (jogo, confirmados) = await AvulsoComConfirmados(3);
+        var (a, b, c) = await NaVotacao(jogo.Id, jogo.Fim, confirmados) is [var x, var y, var z] ? (x, y, z) : default;
+
+        var minhas = (await Avaliar(jogo, a, (b, 3.5m), (c, 0.5m))).MinhasNotas;
+        Assert.Equal([new MinhaNota(b.Id, 3.5m), new MinhaNota(c.Id, 0.5m)], minhas.OrderByDescending(n => n.Estrelas));
+        await Avaliar(jogo, c, (b, 4), (a, 5));
+
+        // b: (3,5 + 4) / 2 x 2 = 7,5; c: 0,5 x 2 = 1.
+        var notas = (await Publicar(jogo.Id, a)).Rankings.Nota.ToDictionary(l => l.UsuarioId, l => l.Valor);
+        Assert.Equal((10m, 7.5m, 1m), (notas[a.Id], notas[b.Id], notas[c.Id]));
+    }
+
+    [Fact]
     public async Task Participante_sozinho_avalia_so_mandando_as_estatisticas()
     {
         var (jogo, confirmados) = await AvulsoComConfirmados(1);

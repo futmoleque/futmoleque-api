@@ -205,7 +205,7 @@ public static class PartidaEndpoints
         jogos.MapPut("/{id:guid}/avaliacao", Avaliacoes.Avaliar)
             .AddEndpointFilter<RefazerSeMudou>()
             .WithName("Avaliar")
-            .WithSummary("Só participante, com a avaliação aberta: as próprias estatísticas e notas de 1 a 5 estrelas aos outros. Pode reenviar.")
+            .WithSummary("Só participante, com a avaliação aberta: as próprias estatísticas e notas de meia a 5 estrelas (de meia em meia) aos outros. Pode reenviar.")
             .Produces<AvaliacaoResposta>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)

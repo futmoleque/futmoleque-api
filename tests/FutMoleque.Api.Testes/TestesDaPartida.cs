@@ -75,13 +75,13 @@ public abstract class TestesDaPartida(FabricaComRelogio fabrica) : TestesDeJogos
     protected static EstatisticasRequisicao Numeros(int gols = 0, int assistencias = 0, int defesas = 0, int desarmes = 0) =>
         new(gols, assistencias, defesas, desarmes);
 
-    protected static AvaliacaoRequisicao Corpo(EstatisticasRequisicao estatisticas, params (JogadorDeTeste Avaliado, int Estrelas)[] notas) =>
+    protected static AvaliacaoRequisicao Corpo(EstatisticasRequisicao estatisticas, params (JogadorDeTeste Avaliado, decimal Estrelas)[] notas) =>
         new(estatisticas, [.. notas.Select(n => new NotaRequisicao(n.Avaliado.Id, n.Estrelas))]);
 
-    protected Task<HttpResponseMessage> EnviarAvaliacao(JogoResposta jogo, JogadorDeTeste quem, params (JogadorDeTeste Avaliado, int Estrelas)[] notas) =>
+    protected Task<HttpResponseMessage> EnviarAvaliacao(JogoResposta jogo, JogadorDeTeste quem, params (JogadorDeTeste Avaliado, decimal Estrelas)[] notas) =>
         Enviar(HttpMethod.Put, $"/jogos/{jogo.Id}/avaliacao", quem, Corpo(Numeros(), notas));
 
-    protected Task<AvaliacaoResposta> Avaliar(JogoResposta jogo, JogadorDeTeste quem, params (JogadorDeTeste Avaliado, int Estrelas)[] notas) =>
+    protected Task<AvaliacaoResposta> Avaliar(JogoResposta jogo, JogadorDeTeste quem, params (JogadorDeTeste Avaliado, decimal Estrelas)[] notas) =>
         Ler<AvaliacaoResposta>(HttpMethod.Put, $"/jogos/{jogo.Id}/avaliacao", quem, Corpo(Numeros(), notas));
 
     protected Task<AvaliacaoResposta> VerAvaliacao(JogoResposta jogo, JogadorDeTeste quem) =>

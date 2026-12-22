@@ -6,7 +6,7 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
 /// Avaliação da partida (Issues #58 e #80): fechado o lançamento das estatísticas, a votação abre por 24 h; cada participante confere as
-/// próprias estatísticas e dá de 1 a 5 estrelas a cada um dos outros. Um admin pode finalizar antes, depois que todos votaram.
+/// próprias estatísticas e dá de meia a 5 estrelas a cada um dos outros. Um admin pode finalizar antes, depois que todos votaram.
 /// Quem disse Vou e não foi sai pelo "Não fui"; a experiência do jogo avalia o organizador (Issue #70).
 /// Sigilo: a resposta só traz as notas e a experiência que quem pede deu; as dos outros nunca saem daqui, nem para admin.
 /// </summary>

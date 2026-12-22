@@ -13,8 +13,8 @@ public static class Resultado
         Guid UsuarioId, string Nome, Posicao? Posicao, Estatisticas Estatisticas, decimal? Nota, string NomeCompleto, DateTimeOffset? FotoAtualizadaEm,
         bool SemConta = false, CategoriaDaCartinha? CartaBase = null);
 
-    /// <summary>Média das notas recebidas (estrelas x 2, de 2 a 10), com uma casa. Sem notas: nula.</summary>
-    public static decimal? Nota(int somaDasEstrelas, int quantidade) =>
+    /// <summary>Média das notas recebidas (estrelas x 2, de 1 a 10), com uma casa. Sem notas: nula.</summary>
+    public static decimal? Nota(decimal somaDasEstrelas, int quantidade) =>
         quantidade == 0 ? null : Math.Round(somaDasEstrelas * 2m / quantidade, 1, MidpointRounding.AwayFromZero);
 
     /// <summary>

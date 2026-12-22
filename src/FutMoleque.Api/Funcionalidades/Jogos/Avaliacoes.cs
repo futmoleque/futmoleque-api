@@ -204,7 +204,7 @@ public static class Avaliacoes
         var participantes = RespostasDeJogos.ParticipantesEmOrdem(jogo).ToList();
 
         return new AvaliacaoResposta(
-            avaliacao.Fase, avaliacao.TerminaEm, avaliacao.PublicadaEm, souParticipante, avaliaram.Contains(eu),
+            avaliacao.Fase, avaliacao.VotacaoAbreEm, avaliacao.TerminaEm, avaliacao.PublicadaEm, souParticipante, avaliaram.Contains(eu),
             souParticipante ? await MinhasEstatisticasAsync(db, jogo.Id, eu, cancelamento) : null,
             minhasNotas,
             [.. participantes.Select(p => new ParticipanteDaAvaliacao(
@@ -213,7 +213,8 @@ public static class Avaliacoes
             avaliaram.Count,
             RespostasDeJogos.QuemNaoAvaliou(participantes, avaliaram),
             minhaExperiencia,
-            RespostasDeJogos.Avaliadores(jogo));
+            RespostasDeJogos.Avaliadores(jogo),
+            PodeEncerrar: avaliacao.Fase == FaseDaAvaliacao.Aberta && jogo.AdministradoPor(eu));
     }
 
     private static async Task<Estatisticas> MinhasEstatisticasAsync(FutMolequeDb db, Guid jogoId, Guid eu, CancellationToken cancelamento) =>

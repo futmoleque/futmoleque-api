@@ -86,7 +86,7 @@ public class SumulaTestes(FabricaComRelogio fabrica) : TestesDeJogos(fabrica), I
         var encerrado = await Ler<JogoResposta>(HttpMethod.Post, $"{rota}/encerrar", organizador);
 
         Assert.Equal((SituacaoDoJogo.Finalizado, agora, agora), (encerrado.Situacao, encerrado.EncerradoEm, encerrado.Fim));
-        Assert.Equal(new AvaliacaoDoJogo(FaseDaAvaliacao.Aberta, agora.AddHours(24), null), encerrado.Avaliacao);
+        Assert.Equal(new AvaliacaoDoJogo(FaseDaAvaliacao.Aberta, agora, agora.AddHours(24), null), encerrado.Avaliacao);
         Assert.Equal(60, encerrado.Dados.DuracaoMinutos); // o formulário segue com a duração marcada
         Assert.Equal(encerrado.EncerradoEm, (await Ler<JogoResposta>(HttpMethod.Get, rota, jogador)).EncerradoEm);
 

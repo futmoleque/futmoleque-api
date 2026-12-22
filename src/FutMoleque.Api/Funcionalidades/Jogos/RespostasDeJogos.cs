@@ -37,8 +37,8 @@ public static class RespostasDeJogos
     {
         var fase = jogo.FaseDaAvaliacaoEm(agora);
         if (fase == FaseDaAvaliacao.Aguardando)
-            return new AvaliacaoDoJogo(fase, null, null);
-        return new AvaliacaoDoJogo(fase, NoFuso(jogo, jogo.PrazoDaAvaliacao), jogo.RankingSaiuEm(agora) is { } saiu ? NoFuso(jogo, saiu) : null);
+            return new AvaliacaoDoJogo(fase, null, null, null);
+        return new AvaliacaoDoJogo(fase, jogo.FimEfetivoNoFuso, NoFuso(jogo, jogo.PrazoDaAvaliacao), jogo.RankingSaiuEm(agora) is { } saiu ? NoFuso(jogo, saiu) : null);
     }
 
     private static DateTimeOffset NoFuso(Jogo jogo, DateTimeOffset instante) => TimeZoneInfo.ConvertTime(instante, jogo.FusoHorario);

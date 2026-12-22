@@ -32,7 +32,7 @@ public class AvaliacaoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
 
         confirmados = await Andar(jogo.Fim.AddHours(24), confirmados);
         var publicada = (await Ler<JogoResposta>(HttpMethod.Get, rota, confirmados[1])).Avaliacao;
-        Assert.Equal(new AvaliacaoDoJogo(FaseDaAvaliacao.Publicada, jogo.Fim.AddHours(24), jogo.Fim.AddHours(24)), publicada);
+        Assert.Equal(new AvaliacaoDoJogo(FaseDaAvaliacao.Publicada, jogo.Fim, jogo.Fim.AddHours(24), jogo.Fim.AddHours(24)), publicada);
         var resultado = await Ler<ResultadoResposta>(HttpMethod.Get, $"{rota}/resultado", confirmados[1]);
         Assert.Equal(jogo.Fim.AddHours(24), resultado.PublicadaEm);
         Assert.Equal(10m, resultado.Destaques.MelhorDaPartida!.Valor);
@@ -96,7 +96,7 @@ public class AvaliacaoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
         var resultado = await Ler<ResultadoResposta>(HttpMethod.Post, $"{rota}/ranking/publicar", organizador);
 
         Assert.Equal(agora, resultado.PublicadaEm);
-        Assert.Equal(new AvaliacaoDoJogo(FaseDaAvaliacao.Publicada, jogo.Fim.AddHours(24), agora), (await Ler<JogoResposta>(HttpMethod.Get, rota, jogador)).Avaliacao);
+        Assert.Equal(new AvaliacaoDoJogo(FaseDaAvaliacao.Publicada, jogo.Fim, jogo.Fim.AddHours(24), agora), (await Ler<JogoResposta>(HttpMethod.Get, rota, jogador)).Avaliacao);
         Assert.Equal(resultado, await Ler<ResultadoResposta>(HttpMethod.Get, $"{rota}/resultado", organizador), new ResultadoIgual());
         Assert.Equal(HttpStatusCode.Conflict, await Status(HttpMethod.Post, $"{rota}/ranking/publicar", organizador));
         Assert.Equal(HttpStatusCode.Conflict, await Status(HttpMethod.Post, $"{rota}/avaliacao/encerrar", organizador));

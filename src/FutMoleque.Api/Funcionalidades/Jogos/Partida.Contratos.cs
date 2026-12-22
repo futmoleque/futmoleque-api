@@ -126,8 +126,11 @@ public record AvaliacoesDoOrganizador(string Nome, int Positivas, int Negativas,
 /// <summary>Um comentário, sem o autor. jogo: o nome do jogo; data: o dia do jogo.</summary>
 public record ComentarioDoOrganizador(bool Positiva, string Comentario, string Jogo, DateOnly Data);
 
-/// <summary>Fase da avaliação e prazos. terminaEm: fim do jogo + 24 h (nulo antes do fim). publicadaEm: quando o ranking saiu.</summary>
-public record AvaliacaoDoJogo(FaseDaAvaliacao Fase, DateTimeOffset? TerminaEm, DateTimeOffset? PublicadaEm);
+/// <summary>
+/// Fase e prazos. votacaoAbreEm: quando a votação abre ou abriu (nulo antes do fim do jogo). terminaEm: a votação + 24 h (nulo antes
+/// dela). publicadaEm: quando o ranking saiu.
+/// </summary>
+public record AvaliacaoDoJogo(FaseDaAvaliacao Fase, DateTimeOffset? VotacaoAbreEm, DateTimeOffset? TerminaEm, DateTimeOffset? PublicadaEm);
 
 /// <summary>Participante da avaliação (confirmado no fim do jogo). souEu marca quem está logado. semConta: recebe nota, mas não avalia.</summary>
 public record ParticipanteDaAvaliacao(Guid UsuarioId, string Nome, Posicao? Posicao, bool Avaliou, bool SouEu,
@@ -136,12 +139,13 @@ public record ParticipanteDaAvaliacao(Guid UsuarioId, string Nome, Posicao? Posi
 /// <summary>
 /// Avaliação vista por quem está logado. minhasEstatisticas, minhasNotas e minhaExperiencia só para participante.
 /// avaliadores: os participantes com conta, o total de "avaliacoes de avaliadores"; quem não tem conta não entra em quemNaoAvaliou.
+/// podeEncerrar: sou admin, a votação está aberta e todos os que têm conta votaram.
 /// Sigilo: nenhuma nota dada por outro vem aqui, nem para admin.
 /// </summary>
 public record AvaliacaoResposta(
-    FaseDaAvaliacao Fase, DateTimeOffset? TerminaEm, DateTimeOffset? PublicadaEm, bool SouParticipante, bool JaAvaliei,
+    FaseDaAvaliacao Fase, DateTimeOffset? VotacaoAbreEm, DateTimeOffset? TerminaEm, DateTimeOffset? PublicadaEm, bool SouParticipante, bool JaAvaliei,
     Estatisticas? MinhasEstatisticas, MinhaNota[] MinhasNotas, ParticipanteDaAvaliacao[] Participantes,
-    int Avaliacoes, string[] QuemNaoAvaliou, MinhaExperiencia? MinhaExperiencia, int Avaliadores);
+    int Avaliacoes, string[] QuemNaoAvaliou, MinhaExperiencia? MinhaExperiencia, int Avaliadores, bool PodeEncerrar);
 
 /// <summary>Uma linha de um ranking. valor: a nota (uma casa) ou a estatística. posicaoEmCampo: a posição principal.
 /// cartaBase: a categoria da cartinha do jogador (define a inform do melhor da partida); nula para quem não tem conta.</summary>
@@ -176,13 +180,15 @@ public record ResultadoResposta(
     int Avaliacoes, int Participantes, int NaoForam, string[] QuemNaoAvaliou, int Avaliadores);
 
 /// <summary>
-/// aguardando: antes do fim do jogo; aberta: do fim até 24 h depois; encerrada: um admin fechou antes (o ranking ainda não saiu);
-/// publicada: o ranking saiu (por um admin ou sozinho 24 h depois do fim). Calculada pelo relógio, sem tarefa agendada.
+/// aguardando: antes do fim do jogo; lancamento: os admins fecham as estatísticas (até 1 h 30 min depois do fim); aberta: a votação,
+/// por até 24 h; encerrada: um admin finalizou a votação (o ranking ainda não saiu); publicada: o ranking saiu (por um admin ou
+/// sozinho 24 h depois do início da votação). Calculada pelo relógio, sem tarefa agendada.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<FaseDaAvaliacao>))]
 public enum FaseDaAvaliacao
 {
     [JsonStringEnumMemberName("aguardando")] Aguardando,
+    [JsonStringEnumMemberName("lancamento")] Lancamento,
     [JsonStringEnumMemberName("aberta")] Aberta,
     [JsonStringEnumMemberName("encerrada")] Encerrada,
     [JsonStringEnumMemberName("publicada")] Publicada,

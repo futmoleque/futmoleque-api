@@ -75,6 +75,38 @@ public class RankingDoAnoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fab
         Assert.Equal((2026, 0, 0), await Ranking(mensal.Id, a, "?ano=2026") is var antes ? (antes.Ano, antes.Partidas, antes.Rankings.Gols.Length) : default);
     }
 
+    private Task<TotaisDoJogador> Totais(JogadorDeTeste quem, string filtro = "") =>
+        Ler<TotaisDoJogador>(HttpMethod.Get, $"/jogos/meus-totais{filtro}", quem);
+
+    [Fact]
+    public async Task Totais_somam_todos_os_jogos_terminados_ou_so_os_do_mensal_com_os_extras()
+    {
+        var (mensal, organizador, a, b) = await Mensal(DayOfWeek.Saturday, "10:00"); // 02/01/2027 em diante
+        var doMensal = $"?mensalId={mensal.Id}";
+        var nada = new TotaisDoJogador(0, new Estatisticas(0, 0, 0, 0));
+        Assert.Equal(nada, await Totais(a));
+
+        var jogos = await JogosDoMensal(organizador, mensal.Id);
+        var extra = await Ler<JogoResposta>(HttpMethod.Post, "/jogos", organizador,
+            new AvulsoRequisicao(mensal.Id, Dados(new DateOnly(2027, 1, 5), "20:00", 60)), HttpStatusCode.Created);
+        var doExtra = (await JogosDoMensal(organizador, mensal.Id)).Single(j => j.Id == extra.Id);
+        var solto = await Ler<JogoResposta>(HttpMethod.Post, "/jogos", a, new AvulsoRequisicao(null, Dados(new DateOnly(2027, 1, 7), "20:00", 60)), HttpStatusCode.Created);
+
+        await Jogar(jogos[0], true, (organizador, 1, [(a, 5)]), (a, 2, []));
+        await Jogar(doExtra, false, (organizador, 0, []), (a, 3, [])); // sem ranking ainda, já conta
+        Relogio.Agora = solto.Inicio.AddMinutes(-30);
+        await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{solto.Id}/presenca", await TokenNovo(a), new PresencaRequisicao(RespostaDePresenca.Vou));
+        a = (await Andar(solto.Fim.AddSeconds(-1), a))[0];
+        await Ler<EstatisticaDoJogador[]>(HttpMethod.Put, $"/jogos/{solto.Id}/estatisticas/{a.Id}", a, Numeros(4, 1, 2, 3));
+
+        Assert.Equal(new TotaisDoJogador(2, new Estatisticas(5, 0, 0, 0)), await Totais(a)); // o solto ainda rola
+        a = (await Andar(solto.Fim, a))[0];
+        Assert.Equal(new TotaisDoJogador(3, new Estatisticas(9, 1, 2, 3)), await Totais(a));
+        Assert.Equal(new TotaisDoJogador(2, new Estatisticas(5, 0, 0, 0)), await Totais(a, doMensal));
+        Assert.Equal(nada, await Totais(await TokenNovo(b), doMensal)); // não jogou nenhum
+        Assert.Equal(new TotaisDoJogador(2, new Estatisticas(1, 0, 0, 0)), await Totais(await TokenNovo(organizador)));
+    }
+
     [Fact]
     public async Task Virada_do_ano_vale_no_fuso_do_mensal()
     {

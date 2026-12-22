@@ -17,7 +17,7 @@ public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
         var naoVai = await Convidado(jogo, RespostaDePresenca.NaoVou);
         var pendente = await Convidado(jogo);
         var estranho = await NovoJogador();
-        var tokens = await Andar(jogo.Fim.AddMinutes(10), [.. confirmados, naoVai, pendente, estranho]);
+        var tokens = await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(10), [.. confirmados, naoVai, pendente, estranho]);
         var (p1, p2, p3, p4) = (tokens[0], tokens[1], tokens[2], tokens[3]);
         (naoVai, pendente, estranho) = (tokens[4], tokens[5], tokens[6]);
         var rota = $"/jogos/{jogo.Id}";
@@ -28,7 +28,7 @@ public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
         await Ler<AvaliacaoResposta>(HttpMethod.Put, $"{rota}/avaliacao", p3, Corpo(Numeros(gols: 2), (p1, 4), (p2, 5)));
         await Ler<EstatisticaDoJogador[]>(HttpMethod.Put, $"{rota}/estatisticas/{p2.Id}", p1, Numeros(gols: 2, desarmes: 0));
         await Ler<EstatisticaDoJogador[]>(HttpMethod.Put, $"{rota}/estatisticas/{p4.Id}", p1, Numeros(defesas: 1));
-        var resultado = await Ler<ResultadoResposta>(HttpMethod.Post, $"{rota}/ranking/publicar", p1);
+        var resultado = await Publicar(jogo.Id, p1);
 
         // Notas: p1 (5, 4) = 9,0; p2 (4, 5) = 9,0; p3 (5, 5) = 10,0; p4 (1, 2) = 3,0. Empate em 9,0: por nome.
         var empatados = new[] { p1, p2 }.OrderBy(j => j.Nome, StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -63,11 +63,11 @@ public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
     public async Task Sem_nota_fica_fora_do_ranking_da_nota_e_sem_bola_bucha_com_menos_de_3()
     {
         var (jogo, confirmados) = await AvulsoComConfirmados(3);
-        confirmados = await Andar(jogo.Fim.AddMinutes(10), confirmados);
+        confirmados = await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(10), confirmados);
         var (a, b, c) = (confirmados[0], confirmados[1], confirmados[2]);
         await Avaliar(jogo, b, (a, 5), (c, 3));
 
-        var resultado = await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", a);
+        var resultado = await Publicar(jogo.Id, a);
 
         Assert.Equal([a.Id, c.Id], resultado.Rankings.Nota.Select(l => l.UsuarioId));
         Assert.Equal(Destaque(a, 10.0m), resultado.Destaques.MelhorDaPartida);
@@ -81,7 +81,7 @@ public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
     public async Task Sem_nenhuma_nota_nao_tem_melhor_da_partida()
     {
         var (jogo, confirmados) = await AvulsoComConfirmados(2);
-        var organizador = (await Andar(jogo.Fim.AddHours(25), confirmados[0]))[0];
+        var organizador = (await NaVotacao(jogo.Id, jogo.Fim.AddHours(25), confirmados[0]))[0];
 
         var resultado = await Ler<ResultadoResposta>(HttpMethod.Get, $"/jogos/{jogo.Id}/resultado", organizador);
 

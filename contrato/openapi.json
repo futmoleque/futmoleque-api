@@ -1464,7 +1464,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Próximas peladas de quem está logado (agendadas ou em andamento), as que joguei ou administro em avaliação (aberta ou encerrada) e, por último, os rankings das últimas 24 h.",
+        "summary": "Próximas peladas de quem está logado (agendadas ou em andamento), as que joguei ou administro em lançamento ou avaliação (aberta ou encerrada) e, por último, os rankings das últimas 24 h.",
         "operationId": "ListarProximosJogos",
         "responses": {
           "200": {
@@ -3206,7 +3206,7 @@
         "tags": [
           "Partida"
         ],
-        "summary": "Só admin, do início do jogo até a publicação do ranking. Cada estatística de 0 a 30. Devolve a súmula.",
+        "summary": "Admin, para qualquer um, do início do jogo até o ranking sair; o jogador, só para si, com o jogo rolando e na votação. De 0 a 30.",
         "operationId": "LancarEstatisticas",
         "parameters": [
           {
@@ -3392,7 +3392,7 @@
         "tags": [
           "Partida"
         ],
-        "summary": "Só admin, com o jogo em andamento. O fim passa a ser agora e a avaliação abre. 409 se não está em andamento.",
+        "summary": "Só admin, com o jogo em andamento. O fim passa a ser agora e o lançamento das estatísticas começa. 409 se não está em andamento.",
         "operationId": "EncerrarPartida",
         "parameters": [
           {
@@ -3755,7 +3755,7 @@
         "tags": [
           "Partida"
         ],
-        "summary": "Só admin, com a avaliação aberta. Ninguém mais manda notas; os admins seguem editando as estatísticas.",
+        "summary": "Só admin, com a votação aberta e todos os que têm conta votando (409 antes). Ninguém mais manda notas; os admins seguem editando as estatísticas.",
         "operationId": "EncerrarAvaliacao",
         "parameters": [
           {
@@ -3832,7 +3832,7 @@
         "tags": [
           "Partida"
         ],
-        "summary": "Só admin, depois do fim do jogo. Fecha a avaliação e trava notas e estatísticas. 409 antes do fim ou já publicado.",
+        "summary": "Só admin, com a votação encerrada ou com todos votando. Trava notas e estatísticas. 409 antes disso ou já publicado.",
         "operationId": "PublicarRanking",
         "parameters": [
           {
@@ -3909,7 +3909,7 @@
         "tags": [
           "Partida"
         ],
-        "summary": "Rankings, destaques e números da partida. 409 enquanto o ranking não saiu (sai sozinho 24 h depois do fim).",
+        "summary": "Rankings, destaques e números da partida. 409 enquanto o ranking não saiu (sai sozinho 24 h depois do início da votação).",
         "operationId": "ObterResultado",
         "parameters": [
           {

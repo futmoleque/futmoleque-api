@@ -1,5 +1,6 @@
 using System.Net;
 using FutMoleque.Api.Funcionalidades.Jogos;
+using Microsoft.EntityFrameworkCore;
 
 namespace FutMoleque.Api.Testes;
 
@@ -43,6 +44,32 @@ public abstract class TestesDaPartida(FabricaComRelogio fabrica) : TestesDeJogos
     {
         Relogio.Agora = instante;
         return await Task.WhenAll(jogadores.Select(TokenNovo));
+    }
+
+    /// <summary>
+    /// Como o Andar, com as estatísticas já finalizadas no apito final: a votação abriu no fim do jogo. Para os testes que não são sobre o
+    /// lançamento (esses ficam em LancamentoTestes).
+    /// </summary>
+    protected async Task<JogadorDeTeste[]> NaVotacao(Guid jogoId, DateTimeOffset instante, params JogadorDeTeste[] jogadores)
+    {
+        await Banco(db => db.Jogos.Where(j => j.Id == jogoId)
+            .ExecuteUpdateAsync(j => j.SetProperty(x => x.VotacaoAbertaEm, x => x.EncerradoEm ?? x.Fim), Cancelamento));
+        return await Andar(instante, jogadores);
+    }
+
+    /// <summary>Votação finalizada sem esperar que todos votem (a trava fica em LancamentoTestes); devolve o que a pessoa vê.</summary>
+    protected async Task<AvaliacaoResposta> Finalizar(Guid jogoId, JogadorDeTeste quem)
+    {
+        await Banco(db => db.Jogos.Where(j => j.Id == jogoId && j.AvaliacaoEncerradaEm == null)
+            .ExecuteUpdateAsync(j => j.SetProperty(x => x.AvaliacaoEncerradaEm, Relogio.Agora.ToUniversalTime()), Cancelamento));
+        return await Ler<AvaliacaoResposta>(HttpMethod.Get, $"/jogos/{jogoId}/avaliacao", quem);
+    }
+
+    /// <summary>Um admin publica o ranking, com a votação finalizada antes se for preciso.</summary>
+    protected async Task<ResultadoResposta> Publicar(Guid jogoId, JogadorDeTeste admin)
+    {
+        await Finalizar(jogoId, admin);
+        return await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogoId}/ranking/publicar", admin);
     }
 
     protected static EstatisticasRequisicao Numeros(int gols = 0, int assistencias = 0, int defesas = 0, int desarmes = 0) =>

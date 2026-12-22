@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
-/// Publicar o ranking e ver o resultado (Issue #58). O ranking sai quando um admin publica (depois do fim) ou sozinho
-/// 24 h depois do fim; publicado, notas e estatísticas travam. Cálculo em Resultado.
+/// Publicar o ranking e ver o resultado (Issue #58). O ranking sai quando um admin publica (com todos votando) ou sozinho
+/// 24 h depois do início da votação; publicado, notas e estatísticas travam. Cálculo em Resultado.
 /// Sigilo: as notas só saem do banco somadas por jogador (soma e quantidade), nunca uma a uma.
 /// </summary>
 public static class Resultados
@@ -25,6 +25,10 @@ public static class Resultados
                 return Problemas.Conflito("O jogo foi cancelado.");
             case FaseDaAvaliacao.Aguardando:
                 return Problemas.Conflito("O ranking só sai depois do fim do jogo.");
+            case FaseDaAvaliacao.Lancamento:
+                return Problemas.Conflito("O ranking só sai depois da votação: finalize as estatísticas para ela abrir.");
+            case FaseDaAvaliacao.Aberta when await Avaliacoes.FaltaVotarAsync(db, jogo, cancelamento) is { } falta:
+                return falta;
             case FaseDaAvaliacao.Publicada:
                 return Problemas.Conflito("O ranking já foi publicado.");
         }
@@ -41,7 +45,7 @@ public static class Resultados
             return TypedResults.NotFound();
         var agora = relogio.GetUtcNow();
         if (jogo.FaseDaAvaliacaoEm(agora) != FaseDaAvaliacao.Publicada)
-            return Problemas.Conflito("O ranking ainda não saiu: sai quando um admin publicar ou 24 h depois do fim do jogo.");
+            return Problemas.Conflito("O ranking ainda não saiu: sai quando um admin publicar ou 24 h depois do início da votação.");
 
         return TypedResults.Ok(await RespostaAsync(db, jogo, eu, agora, cancelamento));
     }

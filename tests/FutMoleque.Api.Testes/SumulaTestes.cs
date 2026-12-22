@@ -35,7 +35,7 @@ public class SumulaTestes(FabricaComRelogio fabrica) : TestesDeJogos(fabrica), I
         Assert.Equal(sumula, await Ler<EstatisticaDoJogador[]>(HttpMethod.Get, rota, jogador));
         Assert.Equal(sumula, await Ler<EstatisticaDoJogador[]>(HttpMethod.Get, rota, pendente));
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await Enviar(HttpMethod.Put, $"{rota}/{jogador.Id}", jogador, Numeros(5, 5, 5, 5))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Enviar(HttpMethod.Put, $"{rota}/{organizador.Id}", jogador, Numeros(5, 5, 5, 5))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Enviar(HttpMethod.Get, rota, estranho)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Enviar(HttpMethod.Put, $"{rota}/{jogador.Id}", estranho, Numeros(1, 1, 1, 1))).StatusCode);
         await AssertCampoUsuarioId(await Enviar(HttpMethod.Put, $"{rota}/{pendente.Id}", organizador, Numeros(1, 0, 0, 0)));
@@ -70,7 +70,7 @@ public class SumulaTestes(FabricaComRelogio fabrica) : TestesDeJogos(fabrica), I
     }
 
     [Fact]
-    public async Task Encerrar_faz_de_agora_o_fim_congela_a_lista_e_abre_a_avaliacao()
+    public async Task Encerrar_faz_de_agora_o_fim_congela_a_lista_e_abre_o_lancamento()
     {
         var (jogo, organizador, jogador) = await AvulsoComDoisConfirmados();
         var estranho = await NovoJogador();
@@ -86,7 +86,7 @@ public class SumulaTestes(FabricaComRelogio fabrica) : TestesDeJogos(fabrica), I
         var encerrado = await Ler<JogoResposta>(HttpMethod.Post, $"{rota}/encerrar", organizador);
 
         Assert.Equal((SituacaoDoJogo.Finalizado, agora, agora), (encerrado.Situacao, encerrado.EncerradoEm, encerrado.Fim));
-        Assert.Equal(new AvaliacaoDoJogo(FaseDaAvaliacao.Aberta, agora, agora.AddHours(24), null), encerrado.Avaliacao);
+        Assert.Equal(new AvaliacaoDoJogo(FaseDaAvaliacao.Lancamento, agora.AddMinutes(90), null, null), encerrado.Avaliacao);
         Assert.Equal(60, encerrado.Dados.DuracaoMinutos); // o formulário segue com a duração marcada
         Assert.Equal(encerrado.EncerradoEm, (await Ler<JogoResposta>(HttpMethod.Get, rota, jogador)).EncerradoEm);
 
@@ -94,7 +94,7 @@ public class SumulaTestes(FabricaComRelogio fabrica) : TestesDeJogos(fabrica), I
         Assert.Equal(HttpStatusCode.Conflict, (await Enviar(HttpMethod.Post, $"{rota}/jogadores", organizador, new JogadorRequisicao(atrasado.Id))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await Enviar(HttpMethod.Delete, $"{rota}/jogadores/{jogador.Id}", organizador)).StatusCode);
         var paraAvaliar = Assert.Single(await Ler<JogoResumo[]>(HttpMethod.Get, "/jogos/proximos", organizador), j => j.Id == jogo.Id);
-        Assert.Equal((SituacaoDoJogo.Finalizado, FaseDaAvaliacao.Aberta), (paraAvaliar.Situacao, paraAvaliar.Avaliacao.Fase)); // "Avalie até ..."
+        Assert.Equal((SituacaoDoJogo.Finalizado, FaseDaAvaliacao.Lancamento), (paraAvaliar.Situacao, paraAvaliar.Avaliacao.Fase));
         await Ler<EstatisticaDoJogador[]>(HttpMethod.Put, $"{rota}/estatisticas/{jogador.Id}", organizador, Numeros(1, 0, 0, 0));
     }
 

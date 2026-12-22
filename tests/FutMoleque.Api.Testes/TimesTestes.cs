@@ -45,10 +45,10 @@ public class TimesTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica)
     {
         // 1ª partida: a e b recebem 5 estrelas; c e d recebem 1. Na 2ª, os mesmos quatro: cada time fica com um de cada.
         var (jogo, g) = await AvulsoComConfirmados(4);
-        g = await Andar(jogo.Fim.AddMinutes(5), g);
+        g = await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(5), g);
         await Avaliar(jogo, g[0], (g[1], 5), (g[2], 1), (g[3], 1));
         await Avaliar(jogo, g[1], (g[0], 5));
-        await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", g[0]);
+        await Publicar(jogo.Id, g[0]);
 
         var agora = Relogio.Agora;
         var novo = await Ler<JogoResposta>(HttpMethod.Post, "/jogos", g[0],
@@ -110,7 +110,7 @@ public class TimesTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica)
         Assert.Null(TimeDe(await Ver(jogo, admin), g[2]));
 
         // "Não fui", depois do fim.
-        tokens = await Andar(jogo.Fim.AddMinutes(5), g);
+        tokens = await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(5), g);
         Assert.Equal(2, TimeDe(await Ver(jogo, tokens[0]), g[4]));
         await Ler<AvaliacaoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/avaliacao/nao-fui", tokens[4]);
         visto = await Ver(jogo, tokens[0]);

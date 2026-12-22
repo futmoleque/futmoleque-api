@@ -69,7 +69,7 @@ public static class Presencas
 
 /// <summary>
 /// Próximas peladas da home (Issues #44 e #58): os jogos agendados e em andamento de quem está logado, mensais e avulsos,
-/// os que ele jogou ou administra com a avaliação aberta ou encerrada, sem o ranking publicado, e, por último, os que ele jogou com o ranking
+/// os que ele jogou ou administra no lançamento ou com a avaliação aberta ou encerrada, sem o ranking publicado, e, por último, os que ele jogou com o ranking
 /// publicado há menos de 24 h (o cartão "Ver resultados"). Cada grupo por início.
 /// </summary>
 public static class ProximasPeladas
@@ -81,24 +81,27 @@ public static class ProximasPeladas
         var meusMensais = await db.Mensais.Where(m => m.Membros.Any(membro => membro.UsuarioId == eu)).Select(m => m.Id).ToListAsync(cancelamento);
         await GeracaoDeJogos.GarantirAsync(db, meusMensais, agora, cancelamento);
 
-        // Em avaliação (aberta ou encerrada): fim efetivo já passou, há menos de 24 h, e nenhum admin publicou (Jogo.FaseDaAvaliacaoEm).
+        // Do lançamento à votação encerrada: o fim efetivo já passou, o prazo não, e nenhum admin publicou (Jogo.FaseDaAvaliacaoEm).
         // Só se alguém jogou: de quem jogou e dos admins (Jogo.AdministradoPor), mesmo sem terem jogado.
-        // Ranking recente: saiu há menos de 24 h (Jogo.RankingSaiuEm): publicado por admin, ou sozinho no fim efetivo + 24 h.
-        var prazoAberto = agora.AddHours(-24);
-        var saiuSozinhoDesde = agora.AddHours(-48);
+        // Ranking recente: saiu há menos de 24 h (Jogo.RankingSaiuEm): publicado por admin, ou sozinho no fim do prazo.
+        var umDiaAtras = agora.AddHours(-24);
+        var (votacaoVencida, fimVencido) = Jogo.LimitesDoPrazo(agora);
+        var (votacaoVencidaOntem, fimVencidoOntem) = Jogo.LimitesDoPrazo(umDiaAtras);
         var jogos = await db.Jogos.Include(j => j.Jogadores).Include(j => j.Mensal).ThenInclude(m => m!.Membros)
             .Where(Jogo.SemRemocaoDe(eu))
             .Where(j => j.Situacao == SituacaoDoJogo.Agendado)
             .Where(j => ((j.EncerradoEm ?? j.Fim) > agora
                     && (j.Jogadores.Any(x => x.UsuarioId == eu) || (j.MensalId != null && meusMensais.Contains(j.MensalId.Value))))
-                || ((j.EncerradoEm ?? j.Fim) <= agora && (j.EncerradoEm ?? j.Fim) > prazoAberto
+                || ((j.EncerradoEm ?? j.Fim) <= agora
+                    && (j.VotacaoAbertaEm != null ? j.VotacaoAbertaEm > votacaoVencida : (j.EncerradoEm ?? j.Fim) > fimVencido)
                     && j.RankingPublicadoEm == null
                     && j.Jogadores.Any(x => x.Resposta == RespostaDePresenca.Vou && !x.NaEspera
                         && (x.UsuarioId == eu || (j.Mensal != null
                             ? j.Mensal.Membros.Any(m => m.UsuarioId == eu && m.Papel != PapelNoMensal.Mensalista)
                             : j.Jogadores.Any(a => a.UsuarioId == eu && (a.Origem == OrigemNoJogo.Organizador || a.Administrador))))))
-                || ((j.RankingPublicadoEm != null ? j.RankingPublicadoEm > prazoAberto
-                        : (j.EncerradoEm ?? j.Fim) <= prazoAberto && (j.EncerradoEm ?? j.Fim) > saiuSozinhoDesde)
+                || ((j.RankingPublicadoEm != null ? j.RankingPublicadoEm > umDiaAtras
+                        : j.VotacaoAbertaEm != null ? j.VotacaoAbertaEm <= votacaoVencida && j.VotacaoAbertaEm > votacaoVencidaOntem
+                        : (j.EncerradoEm ?? j.Fim) <= fimVencido && (j.EncerradoEm ?? j.Fim) > fimVencidoOntem)
                     && j.Jogadores.Any(x => x.UsuarioId == eu && x.Resposta == RespostaDePresenca.Vou && !x.NaEspera)))
             .AsSplitQuery()
             .ToListAsync(cancelamento);

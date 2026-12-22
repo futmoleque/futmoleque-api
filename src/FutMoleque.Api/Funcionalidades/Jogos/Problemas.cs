@@ -36,4 +36,16 @@ public static class Problemas
         _ when jogo.FaseDaAvaliacaoEm(agora) == FaseDaAvaliacao.Publicada => Conflito(RankingPublicado),
         _ => null,
     };
+
+    /// <summary>
+    /// O jogador que não é admin marca as próprias estatísticas com o jogo rolando e com a votação aberta: no lançamento elas são dos
+    /// admins, e finalizada a votação não mudam mais por ele (409).
+    /// </summary>
+    public static IResult? MinhaSumulaFechada(Jogo jogo, DateTimeOffset agora) =>
+        SumulaFechada(jogo, agora) ?? jogo.FaseDaAvaliacaoEm(agora) switch
+        {
+            FaseDaAvaliacao.Lancamento => Conflito("Os admins estão fechando as estatísticas: você confere as suas quando a votação abrir."),
+            FaseDaAvaliacao.Encerrada => Conflito("A votação acabou: agora só um admin muda as estatísticas."),
+            _ => null,
+        };
 }

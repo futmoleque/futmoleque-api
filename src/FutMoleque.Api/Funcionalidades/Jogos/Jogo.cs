@@ -34,9 +34,14 @@ public class Jogo : ICaracteristicasDoJogo
     public DateTimeOffset Fim { get; private set; }
     /// <summary>Quando um admin encerrou a partida (nulo se não encerrou): a partir daí esse é o fim do jogo.</summary>
     public DateTimeOffset? EncerradoEm { get; private set; }
-    /// <summary>Quando um admin encerrou a avaliação antes das 24 h (nulo se não encerrou).</summary>
+    /// <summary>
+    /// Quando um admin finalizou as estatísticas e abriu a votação (nulo se não finalizou: ela abre sozinha 1 h 30 min depois do fim).
+    /// Nos jogos que terminaram antes desta regra, a migração gravou o fim.
+    /// </summary>
+    public DateTimeOffset? VotacaoAbertaEm { get; private set; }
+    /// <summary>Quando um admin finalizou a votação antes das 24 h (nulo se não finalizou).</summary>
     public DateTimeOffset? AvaliacaoEncerradaEm { get; private set; }
-    /// <summary>Quando um admin publicou o ranking (nulo se não publicou; 24 h depois do fim ele sai sozinho, sem gravar nada).</summary>
+    /// <summary>Quando um admin publicou o ranking (nulo se não publicou; no fim do prazo da votação ele sai sozinho, sem gravar nada).</summary>
     public DateTimeOffset? RankingPublicadoEm { get; private set; }
     /// <summary>No banco só agendado ou cancelado; a situação que vale (com emAndamento e finalizado) sai de SituacaoEm.</summary>
     public SituacaoDoJogo Situacao { get; private set; } = SituacaoDoJogo.Agendado;
@@ -61,8 +66,19 @@ public class Jogo : ICaracteristicasDoJogo
     /// <summary>Para as consultas: a mesma regra de FaseDaAvaliacaoEm para a fase publicada (por um admin ou no prazo).</summary>
     public static Expression<Func<Jogo, bool>> ComRankingPublicado(DateTimeOffset agora)
     {
-        var prazoVencido = agora.ToUniversalTime().AddHours(-24);
-        return j => j.Situacao == SituacaoDoJogo.Agendado && (j.RankingPublicadoEm != null || (j.EncerradoEm ?? j.Fim) <= prazoVencido);
+        var (votacao, fim) = LimitesDoPrazo(agora);
+        return j => j.Situacao == SituacaoDoJogo.Agendado
+            && (j.RankingPublicadoEm != null || (j.VotacaoAbertaEm != null ? j.VotacaoAbertaEm <= votacao : (j.EncerradoEm ?? j.Fim) <= fim));
+    }
+
+    /// <summary>
+    /// Para as consultas: o prazo da votação já venceu nesse instante se ela abriu até `Votacao` ou, quando nenhum admin a abriu, se o jogo
+    /// terminou até `Fim` (a mesma conta de PrazoDaAvaliacao).
+    /// </summary>
+    public static (DateTimeOffset Votacao, DateTimeOffset Fim) LimitesDoPrazo(DateTimeOffset instante)
+    {
+        var votacao = instante.ToUniversalTime() - DuracaoDaVotacao;
+        return (votacao, votacao - DuracaoDoLancamento);
     }
 
     /// <summary>Para as consultas: a mesma regra de OrganizadoPor.</summary>
@@ -72,6 +88,11 @@ public class Jogo : ICaracteristicasDoJogo
             : j.Jogadores.Any(x => x.UsuarioId == usuarioId && x.Origem == OrigemNoJogo.Organizador);
 
     public const int MaximoDeTimes = 6;
+
+    /// <summary>Depois do fim do jogo, até quando os admins fecham as estatísticas; passou disso, a votação abre sozinha.</summary>
+    public static readonly TimeSpan DuracaoDoLancamento = TimeSpan.FromMinutes(90);
+    /// <summary>Quanto dura a votação, a contar da abertura dela.</summary>
+    public static readonly TimeSpan DuracaoDaVotacao = TimeSpan.FromHours(24);
 
     public TimeZoneInfo FusoHorario => Agenda.FusoHorario(Fuso);
     public bool Cancelado => Situacao == SituacaoDoJogo.Cancelado;
@@ -85,22 +106,31 @@ public class Jogo : ICaracteristicasDoJogo
         : agora < Inicio ? SituacaoDoJogo.Agendado
         : agora < FimEfetivo ? SituacaoDoJogo.EmAndamento
         : SituacaoDoJogo.Finalizado;
-    /// <summary>Até quando a avaliação fica aberta: o fim efetivo + 24 h. Passou disso, o ranking sai sozinho.</summary>
-    public DateTimeOffset PrazoDaAvaliacao => FimEfetivo.AddHours(24);
+
+    /// <summary>Quando a votação abre: ao finalizarem as estatísticas, senão 1 h 30 min depois do fim efetivo.</summary>
+    public DateTimeOffset AberturaDaVotacao => VotacaoAbertaEm ?? FimEfetivo + DuracaoDoLancamento;
+
+    /// <summary>Até quando a votação fica aberta: 24 h depois de abrir. Passou disso, o ranking sai sozinho.</summary>
+    public DateTimeOffset PrazoDaAvaliacao => AberturaDaVotacao + DuracaoDaVotacao;
 
     /// <summary>
     /// Fase da avaliação pelo relógio, sem tarefa agendada: aguardando antes do fim (e no jogo cancelado); publicada quando
-    /// um admin publicou ou o prazo passou; encerrada quando um admin fechou antes; senão aberta.
+    /// um admin publicou ou o prazo passou; encerrada quando um admin finalizou a votação; lancamento até a votação abrir; senão aberta.
+    /// O que um admin já gravou vale antes do relógio: nada volta de fase.
     /// </summary>
     public FaseDaAvaliacao FaseDaAvaliacaoEm(DateTimeOffset agora) =>
         Cancelado || agora < FimEfetivo ? FaseDaAvaliacao.Aguardando
         : RankingPublicadoEm is not null || agora >= PrazoDaAvaliacao ? FaseDaAvaliacao.Publicada
         : AvaliacaoEncerradaEm is not null ? FaseDaAvaliacao.Encerrada
+        : agora < AberturaDaVotacao ? FaseDaAvaliacao.Lancamento
         : FaseDaAvaliacao.Aberta;
 
     /// <summary>Quando o ranking saiu: a publicação do admin, senão o prazo (saiu sozinho). Nulo enquanto não saiu.</summary>
     public DateTimeOffset? RankingSaiuEm(DateTimeOffset agora) =>
         FaseDaAvaliacaoEm(agora) == FaseDaAvaliacao.Publicada ? RankingPublicadoEm ?? PrazoDaAvaliacao : null;
+
+    /// <summary>Um admin finalizou as estatísticas (no lançamento): a votação abre agora, por 24 h.</summary>
+    public void AbrirVotacao(DateTimeOffset agora) => VotacaoAbertaEm = agora.ToUniversalTime();
 
     /// <summary>Um admin fechou a avaliação (aberta): ninguém mais manda notas; os admins seguem com as estatísticas.</summary>
     public void EncerrarAvaliacao(DateTimeOffset agora) => AvaliacaoEncerradaEm = agora.ToUniversalTime();
@@ -161,7 +191,7 @@ public class Jogo : ICaracteristicasDoJogo
 
     public void Cancelar() => Situacao = SituacaoDoJogo.Cancelado;
 
-    /// <summary>Um admin encerrou a partida (em andamento): o fim passa a ser agora e a avaliação abre.</summary>
+    /// <summary>Um admin encerrou a partida (em andamento): o fim passa a ser agora e o lançamento das estatísticas começa.</summary>
     public void Encerrar(DateTimeOffset agora) => EncerradoEm = agora.ToUniversalTime();
 
     /// <summary>

@@ -74,7 +74,7 @@ public class FotoDoJogadorTestes(FabricaComRelogio fabrica) : TestesDaPartida(fa
     {
         var (jogo, confirmados) = await AvulsoComConfirmados(2);
         await ComFoto(confirmados[1]);
-        confirmados = await Andar(jogo.Fim.AddMinutes(5), confirmados);
+        confirmados = await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(5), confirmados);
         var (organizador, jogador) = (confirmados[0], confirmados[1]);
         var rota = $"/jogos/{jogo.Id}";
         var esperado = ("Jogador de Teste", (DateTimeOffset?)EnviadaEm);
@@ -86,7 +86,7 @@ public class FotoDoJogadorTestes(FabricaComRelogio fabrica) : TestesDaPartida(fa
         var avaliacao = await Avaliar(jogo, organizador, (jogador, 5));
         var participante = avaliacao.Participantes.Single(p => p.UsuarioId == jogador.Id);
         Assert.Equal(esperado, (participante.NomeCompleto, participante.FotoAtualizadaEm));
-        var resultado = await Ler<ResultadoResposta>(HttpMethod.Post, $"{rota}/ranking/publicar", organizador);
+        var resultado = await Publicar(jogo.Id, organizador);
         Assert.Equal(esperado, (resultado.Rankings.Nota[0].NomeCompleto, resultado.Rankings.Nota[0].FotoAtualizadaEm));
         var melhor = resultado.Destaques.MelhorDaPartida!;
         Assert.Equal((esperado.Item1, esperado.Item2, Posicao.MEI), (melhor.NomeCompleto, melhor.FotoAtualizadaEm, melhor.PosicaoEmCampo!.Value));

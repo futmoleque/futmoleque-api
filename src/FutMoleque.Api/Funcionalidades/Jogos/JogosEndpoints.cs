@@ -90,7 +90,7 @@ public static class JogosEndpoints
 
         jogos.MapGet("/proximos", ProximasPeladas.Listar)
             .WithName("ListarProximosJogos")
-            .WithSummary("Próximas peladas de quem está logado (agendadas ou em andamento), as que joguei ou administro em avaliação (aberta ou encerrada) e, por último, os rankings das últimas 24 h.")
+            .WithSummary("Próximas peladas de quem está logado (agendadas ou em andamento), as que joguei ou administro em lançamento ou avaliação (aberta ou encerrada) e, por último, os rankings das últimas 24 h.")
             .Produces<JogoResumo[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 

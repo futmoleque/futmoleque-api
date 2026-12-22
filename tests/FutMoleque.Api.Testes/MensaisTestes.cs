@@ -11,7 +11,7 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
     public async Task Criar_mensal_gera_os_proximos_4_jogos_semanais()
     {
         var organizador = await NovoJogador();
-        var domingo = Proximo(DayOfWeek.Sunday);
+        var domingo = PrimeiroDoMensal(DayOfWeek.Sunday);
 
         var mensal = await CriarMensal(organizador, Dados(domingo));
 
@@ -22,7 +22,6 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
         Assert.Equal(1, mensal.Mensalistas);
         Assert.Matches("^[A-Z]{3}-[A-Z2-9]{4}$", mensal.CodigoConvite!);
         Assert.Equal(100m, mensal.PrecoMensal);
-        Assert.Equal(domingo, mensal.DataInicio);
         Assert.Equal(NoFuso(domingo, "08:30"), mensal.ProximoJogo!.Inicio);
         Assert.Empty(mensal.UltimosJogos);
 
@@ -56,17 +55,20 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
     }
 
     [Fact]
-    public async Task Mensal_que_comeca_daqui_a_semanas_gera_a_partir_do_primeiro_jogo()
+    public async Task Vagas_mudadas_num_jogo_ficam_quando_o_mensal_e_editado()
     {
         var organizador = await NovoJogador();
-        var primeiro = Proximo(DayOfWeek.Friday, semanasDepois: 6);
+        var domingo = PrimeiroDoMensal(DayOfWeek.Sunday);
+        var mensal = await CriarMensal(organizador, Dados(domingo, vagas: 14));
+        var primeiro = (await JogosDoMensal(organizador, mensal.Id))[0].Id;
+        await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{primeiro}", organizador, new JogoRequisicao(Dados(domingo, vagas: 18)));
 
-        var mensal = await CriarMensal(organizador, Dados(primeiro));
+        foreach (var vagas in new[] { 18, 20 }) // o mensal passa pelo mesmo número do jogo: ele segue próprio
+            await Ler<MensalResposta>(HttpMethod.Put, $"/mensais/{mensal.Id}", organizador, CorpoDoMensal(Dados(domingo, vagas: vagas, nome: "Pelada nova")));
 
         var jogos = await JogosDoMensal(organizador, mensal.Id);
-        Assert.Equal(primeiro, DateOnly.FromDateTime(jogos[0].Inicio.DateTime));
-        Assert.Equal(4, jogos.Length);
-        Assert.Equal(primeiro, mensal.DataInicio);
+        Assert.Equal([18, 20, 20, 20], jogos.Select(j => j.Vagas));
+        Assert.All(jogos, j => Assert.Equal("Pelada nova", j.Nome));
     }
 
     [Fact]
@@ -74,7 +76,7 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
     {
         var eu = await NovoJogador();
         var outro = await NovoJogador();
-        var sabado = Proximo(DayOfWeek.Saturday);
+        var sabado = PrimeiroDoMensal(DayOfWeek.Saturday);
         var meu = await CriarMensal(eu, Dados(sabado, nome: "Pelada do sábado"));
         await CriarMensal(outro, Dados(sabado, nome: "Pelada dos outros"));
 
@@ -82,7 +84,6 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
 
         var resumo = Assert.Single(mensais);
         Assert.Equal(meu.Id, resumo.Id);
-        Assert.Equal(sabado, resumo.DataInicio);
         var horario = Assert.Single(resumo.Horarios);
         Assert.Equal((DiaDaSemana.Sabado, "08:30"), (horario.DiaDaSemana, horario.HorarioInicio));
         Assert.Equal(PapelNoMensal.Organizador, resumo.MeuPapel);
@@ -119,12 +120,11 @@ public class MensaisTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
     {
         var organizador = await NovoJogador();
         var mensal = await CriarMensal(organizador, Dados(Proximo(DayOfWeek.Sunday)));
-        var sabado = Proximo(DayOfWeek.Saturday, semanasDepois: 1);
+        var sabado = PrimeiroDoMensal(DayOfWeek.Saturday);
 
         var editado = await Ler<MensalResposta>(HttpMethod.Put, $"/mensais/{mensal.Id}", organizador, CorpoDoMensal(Dados(sabado), null));
 
         Assert.Equal(DiaDaSemana.Sabado, Assert.Single(editado.Horarios).DiaDaSemana);
-        Assert.Equal(sabado, editado.DataInicio);
         var jogos = await JogosDoMensal(organizador, mensal.Id);
         Assert.Equal(Enumerable.Range(0, 4).Select(s => NoFuso(sabado.AddDays(7 * s), "08:30")), jogos.Select(j => j.Inicio));
         Assert.Equal(4, await Banco(db => db.Jogos.CountAsync(j => j.MensalId == mensal.Id, Cancelamento)));

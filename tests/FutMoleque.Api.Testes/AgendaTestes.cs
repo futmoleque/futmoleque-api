@@ -6,12 +6,12 @@ namespace FutMoleque.Api.Testes;
 /// <summary>Contas de data e horário do mensal, sem banco (horário de Brasília, UTC-3).</summary>
 public class AgendaTestes
 {
-    /// <summary>Mensal de domingo, a partir de 06/12/2026, no horário e duração pedidos.</summary>
-    private static Mensal Domingo(string horario = "08:30", int duracao = 120, DateOnly? inicio = null)
+    /// <summary>Mensal de domingo, no horário e duração pedidos.</summary>
+    private static Mensal Domingo(string horario = "08:30", int duracao = 120)
     {
         var mensal = new Mensal();
         mensal.Salvar(new MensalRequisicao(
-            "Pelada", "Final 614", inicio ?? new DateOnly(2026, 12, 6), duracao, 6, Piso.Society, 14, null, null, null,
+            "Pelada", "Final 614", duracao, 6, Piso.Society, 14, null, null, null,
             [new HorarioRequisicao(null, DiaDaSemana.Domingo, horario)]));
         return mensal;
     }
@@ -28,28 +28,12 @@ public class AgendaTestes
     }
 
     [Fact]
-    public void Jogo_de_hoje_que_ainda_esta_rolando_conta_e_o_que_acabou_nao()
+    public void Jogo_de_hoje_so_conta_antes_do_inicio()
     {
         var mensal = Domingo();
 
-        Assert.Equal(new DateOnly(2026, 12, 20), Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 20, 10, 29))[0]);
-        Assert.Equal(new DateOnly(2026, 12, 27), Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 20, 10, 30))[0]);
-    }
-
-    [Fact]
-    public void Jogo_de_ontem_que_passa_da_meia_noite_conta_ate_acabar()
-    {
-        var mensal = Domingo("23:00", 120); // domingo 23:00 até segunda 01:00
-
-        Assert.Equal(new DateOnly(2026, 12, 20), Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 21, 0, 30))[0]);
-    }
-
-    [Fact]
-    public void Nada_e_gerado_antes_da_data_do_primeiro_jogo()
-    {
-        var mensal = Domingo(inicio: new DateOnly(2027, 2, 7));
-
-        Assert.Equal(new DateOnly(2027, 2, 7), Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 16, 12))[0]);
+        Assert.Equal(new DateOnly(2026, 12, 20), Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 20, 8, 29))[0]);
+        Assert.Equal(new DateOnly(2026, 12, 27), Agenda.ProximasDatas(mensal, mensal.Horarios[0], Brasilia(2026, 12, 20, 8, 30))[0]);
     }
 
     [Theory]
@@ -59,10 +43,9 @@ public class AgendaTestes
     [InlineData(20, 6, 30, 120, false)] // encostado no começo
     [InlineData(27, 9, 0, 45, true)] // semana que vem (ainda não gerada)
     [InlineData(21, 8, 30, 120, false)] // segunda: não é dia do mensal
-    [InlineData(13, 8, 30, 120, false)] // antes da data do 1º jogo
     public void Datas_que_cruzam_seguem_a_regra_do_mensal(int dia, int hora, int minuto, int duracao, bool cruza)
     {
-        var mensal = Domingo(inicio: new DateOnly(2026, 12, 20));
+        var mensal = Domingo();
         var inicio = Brasilia(2026, 12, dia, hora, minuto);
 
         var datas = Agenda.DatasQueCruzam(mensal, mensal.Horarios[0], new Intervalo(inicio, inicio.AddMinutes(duracao)));

@@ -22,6 +22,8 @@ public class Jogo : ICaracteristicasDoJogo
     public int JogadoresPorLado { get; set; }
     public Piso Piso { get; set; }
     public int Vagas { get; set; }
+    /// <summary>Só no jogo do tipo mensal: um admin mudou as vagas só deste, então editar o mensal não mexe nelas.</summary>
+    public bool VagasProprias { get; private set; }
     public decimal? PrecoAvulso { get; set; }
     public Intensidade? Intensidade { get; set; }
     public string Fuso { get; init; } = Mensal.FusoPadrao;
@@ -128,6 +130,8 @@ public class Jogo : ICaracteristicasDoJogo
     /// <summary>Editar o jogo (ou criar o avulso): os campos, a data, o horário e a duração.</summary>
     public void Salvar(DadosDoJogo dados)
     {
+        if (Tipo == TipoDeJogo.Mensal && dados.Vagas != Vagas)
+            VagasProprias = dados.Vagas != Mensal?.Vagas;
         this.Copiar(dados);
         Programar(IntervaloDe(dados));
         PreencherVagas();
@@ -138,10 +142,15 @@ public class Jogo : ICaracteristicasDoJogo
     /// <summary>Um admin encerrou a partida (em andamento): o fim passa a ser agora e a avaliação abre.</summary>
     public void Encerrar(DateTimeOffset agora) => EncerradoEm = agora.ToUniversalTime();
 
-    /// <summary>O mensal foi editado: o jogo da semana passa a ter os dados e o horário novos.</summary>
+    /// <summary>
+    /// O mensal foi editado: o jogo da semana passa a ter os dados e o horário novos. As vagas são por jogo: se um admin
+    /// mudou as deste, elas ficam.
+    /// </summary>
     public void SeguirMensal(Mensal mensal, MensalHorario horario)
     {
+        var vagas = VagasProprias ? Vagas : mensal.Vagas;
         this.Copiar(mensal);
+        Vagas = vagas;
         Programar(mensal.IntervaloEm(horario, Ocorrencia!.Value));
         PreencherVagas();
     }

@@ -8,9 +8,8 @@ public static class RespostasDeJogos
         Mensal mensal, Guid eu, Jogo? proximo, IEnumerable<Jogo> ultimos, IReadOnlySet<Guid> jogosQueAvaliei, DateTimeOffset agora)
     {
         var souAdministrador = mensal.AdministradoPor(eu);
-        var hoje = Agenda.DataNoFuso(agora, mensal.FusoHorario);
         return new MensalResposta(
-            mensal.Id, mensal.Nome, mensal.Local, mensal.DataInicio > hoje ? mensal.DataInicio : hoje, mensal.DuracaoMinutos,
+            mensal.Id, mensal.Nome, mensal.Local, mensal.DuracaoMinutos,
             mensal.JogadoresPorLado, mensal.Piso, mensal.Vagas, mensal.PrecoAvulso, mensal.PrecoMensal, mensal.Intensidade,
             Horarios(mensal), mensal.Fuso, Organizador(mensal), mensal.MembroDe(eu)!.Papel, souAdministrador, mensal.Membros.Count,
             souAdministrador ? mensal.CodigoConvite : null,
@@ -20,7 +19,7 @@ public static class RespostasDeJogos
 
     /// <summary>proximo: o próximo jogo, que ainda não terminou (ninguém avaliou).</summary>
     public static MensalResumo ResumoDoMensal(Mensal mensal, Guid eu, Jogo? proximo, DateTimeOffset agora) => new(
-        mensal.Id, mensal.Nome, mensal.Local, mensal.DataInicio, Horarios(mensal), mensal.DuracaoMinutos,
+        mensal.Id, mensal.Nome, mensal.Local, Horarios(mensal), mensal.DuracaoMinutos,
         mensal.MembroDe(eu)!.Papel, mensal.Membros.Count, proximo is null ? null : Resumo(proximo, eu, agora, jaAvaliei: false));
 
     /// <summary>Os horários do mensal por dia da semana (domingo primeiro) e hora.</summary>

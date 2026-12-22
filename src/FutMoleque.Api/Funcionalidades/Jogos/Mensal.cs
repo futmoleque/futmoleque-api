@@ -42,7 +42,7 @@ public static class CaracteristicasDoJogo
 
 /// <summary>
 /// A pelada fixa: de 1 a 7 jogos por semana, cada um num dia da semana e horário (o grupo das regras de negócio).
-/// Todos com a mesma duração; os horários valem no fuso do mensal. Nenhum jogo é gerado antes de DataInicio.
+/// Todos com a mesma duração; os horários valem no fuso do mensal. Vale pelos dias da semana, sem data de início.
 /// </summary>
 public class Mensal : ICaracteristicasDoJogo
 {
@@ -54,12 +54,12 @@ public class Mensal : ICaracteristicasDoJogo
     public int DuracaoMinutos { get; private set; }
     public int JogadoresPorLado { get; set; }
     public Piso Piso { get; set; }
+    /// <summary>O padrão dos jogos do mensal; cada jogo pode ter outro número.</summary>
     public int Vagas { get; set; }
     public decimal? PrecoAvulso { get; set; }
     public decimal? PrecoMensal { get; set; }
     public Intensidade? Intensidade { get; set; }
     public string Fuso { get; init; } = FusoPadrao;
-    public DateOnly DataInicio { get; private set; }
     public string CodigoConvite { get; set; } = "";
 
     public List<Membro> Membros { get; } = [];
@@ -82,7 +82,6 @@ public class Mensal : ICaracteristicasDoJogo
     {
         this.Copiar(corpo);
         PrecoMensal = corpo.PrecoMensal;
-        DataInicio = corpo.DataInicio!.Value;
         DuracaoMinutos = corpo.DuracaoMinutos!.Value;
         SalvarHorarios(corpo.Horarios);
     }
@@ -122,8 +121,8 @@ public class Mensal : ICaracteristicasDoJogo
     public Intervalo IntervaloEm(MensalHorario horario, DateOnly data) =>
         Agenda.Intervalo(data, horario.HorarioInicio, DuracaoMinutos, FusoHorario);
 
-    /// <summary>A data de cada jogo do horário pela regra: o dia da semana dele, a partir de DataInicio.</summary>
-    public bool TemJogoEm(MensalHorario horario, DateOnly data) => data >= DataInicio && (int)data.DayOfWeek == (int)horario.DiaSemanaId;
+    /// <summary>A data de cada jogo do horário pela regra: o dia da semana dele.</summary>
+    public bool TemJogoEm(MensalHorario horario, DateOnly data) => (int)data.DayOfWeek == (int)horario.DiaSemanaId;
 
     public Membro? MembroDe(Guid usuarioId) => Membros.FirstOrDefault(m => m.UsuarioId == usuarioId);
 

@@ -14,6 +14,7 @@ public class HorariosDoMensalTestes(FabricaDaApi fabrica) : TestesDeJogos(fabric
     {
         var organizador = await NovoJogador();
         var sabado = Proximo(DayOfWeek.Saturday);
+        var primeiro = new Dictionary<string, DateOnly> { ["20:00"] = PrimeiroDoMensal(DayOfWeek.Saturday, "20:00"), ["21:00"] = PrimeiroDoMensal(DayOfWeek.Saturday, "21:00") };
 
         var mensal = await CriarMensal(organizador, CorpoDoMensal(Dados(sabado, duracao: 60), 100m,
             Horario(DayOfWeek.Saturday, "21:00"), Horario(DayOfWeek.Wednesday, "19:00"), Horario(DayOfWeek.Saturday, "20:00")));
@@ -23,11 +24,10 @@ public class HorariosDoMensalTestes(FabricaDaApi fabrica) : TestesDeJogos(fabric
             mensal.Horarios.Select(h => (h.DiaDaSemana, h.HorarioInicio)));
         var jogos = await JogosDoMensal(organizador, mensal.Id);
         Assert.Equal(12, jogos.Length);
-        foreach (var horario in new[] { "20:00", "21:00" })
-            Assert.Equal(Enumerable.Range(0, 4).Select(s => NoFuso(sabado.AddDays(7 * s), horario)),
+        foreach (var (horario, data) in primeiro)
+            Assert.Equal(Enumerable.Range(0, 4).Select(s => NoFuso(data.AddDays(7 * s), horario)),
                 jogos.Where(j => j.Inicio.DayOfWeek == DayOfWeek.Saturday && j.Inicio.ToString("HH:mm") == horario).Select(j => j.Inicio));
         Assert.Equal(4, jogos.Count(j => j.Inicio.DayOfWeek == DayOfWeek.Wednesday));
-        Assert.All(jogos.Where(j => j.Inicio.DayOfWeek == DayOfWeek.Wednesday), j => Assert.True(DateOnly.FromDateTime(j.Inicio.DateTime) >= sabado));
     }
 
     [Fact]
@@ -72,9 +72,6 @@ public class HorariosDoMensalTestes(FabricaDaApi fabrica) : TestesDeJogos(fabric
         var erros = await Erros(await Enviar(HttpMethod.Post, "/mensais", organizador, invalido));
         Assert.Contains(erros.Keys, chave => chave.Equals("Horarios[0].DiaDaSemana", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(erros.Keys, chave => chave.Equals("Horarios[0].HorarioInicio", StringComparison.OrdinalIgnoreCase));
-
-        var noPassado = CorpoDoMensal(dados) with { DataInicio = Hoje.AddDays(-1) };
-        Assert.Contains("DataInicio", (await Erros(await Enviar(HttpMethod.Post, "/mensais", organizador, noPassado))).Keys);
     }
 
     [Fact]

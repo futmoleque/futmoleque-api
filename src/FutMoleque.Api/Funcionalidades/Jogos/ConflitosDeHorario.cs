@@ -10,7 +10,7 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 /// </summary>
 public static class ConflitosDeHorario
 {
-    public static async Task<bool> ExisteAsync(FutMolequeDb db, Mensal mensal, Intervalo intervalo, Guid jogoId, CancellationToken cancelamento)
+    public static async Task<bool> ExisteAsync(FutMolequeDb db, Mensal mensal, Intervalo intervalo, Guid jogoId, DateTimeOffset agora, CancellationToken cancelamento)
     {
         var inicio = intervalo.Inicio.ToUniversalTime();
         var fim = intervalo.Fim.ToUniversalTime();
@@ -22,12 +22,13 @@ public static class ConflitosDeHorario
             return true;
 
         var pelaRegra = mensal.Horarios
-            .SelectMany(h => Agenda.DatasQueCruzam(mensal, h, intervalo).Select(d => (HorarioId: h.Id, Data: d)))
+            .SelectMany(h => Agenda.DatasQueCruzam(mensal, h, intervalo).Where(d => mensal.IntervaloEm(h, d).Inicio > agora).Select(d => (HorarioId: h.Id, Data: d)))
             .ToList();
         if (pelaRegra.Count == 0)
             return false;
 
-        // O jogo já gerado foi conferido acima (agendado) ou foi cancelado (libera); só o que falta gerar conta pela regra.
+        // O jogo já gerado foi conferido acima (agendado) ou foi cancelado (libera); só o que falta gerar conta pela regra,
+        // e o que já começou sem ter sido gerado (mensal criado no meio do horário) não será mais.
         var horarioIds = pelaRegra.Select(p => p.HorarioId).Distinct().ToList();
         var datas = pelaRegra.Select(p => p.Data).Distinct().ToList();
         var gerados = (await db.Jogos

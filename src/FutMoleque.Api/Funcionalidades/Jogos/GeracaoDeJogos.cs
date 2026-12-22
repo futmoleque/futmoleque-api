@@ -30,7 +30,8 @@ public static class GeracaoDeJogos
 
     /// <summary>
     /// O mensal foi editado: os jogos futuros da semana que seguem a regra nova recebem os dados e o horário novos;
-    /// os que caíram fora dela (o horário saiu, mudou de dia ou o mensal passou a começar depois) saem.
+    /// os que caíram fora dela (o horário saiu ou mudou de dia) saem.
+    /// Fica como está o jogo que, pela regra, já teria começado (remarcado para depois ou com o horário novo já passado hoje).
     /// Salva o mensal junto e depois a geração cria os que faltam.
     /// </summary>
     public static async Task ReprogramarAsync(FutMolequeDb db, Mensal mensal, DateTimeOffset agora, CancellationToken cancelamento)
@@ -44,7 +45,7 @@ public static class GeracaoDeJogos
             var horario = mensal.Horarios.FirstOrDefault(h => h.Id == jogo.MensalHorarioId);
             if (horario is null || !mensal.TemJogoEm(horario, jogo.Ocorrencia!.Value))
                 db.Jogos.Remove(jogo);
-            else if (!jogo.Cancelado)
+            else if (!jogo.Cancelado && mensal.IntervaloEm(horario, jogo.Ocorrencia.Value).Inicio > agora)
                 jogo.SeguirMensal(mensal, horario);
         }
         await db.SaveChangesAsync(cancelamento);

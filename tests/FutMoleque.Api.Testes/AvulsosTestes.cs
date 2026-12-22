@@ -109,7 +109,7 @@ public class AvulsosTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
     public async Task Jogo_do_mensal_cancelado_libera_o_horario()
     {
         var organizador = await NovoJogador();
-        var domingo = Proximo(DayOfWeek.Sunday);
+        var domingo = PrimeiroDoMensal(DayOfWeek.Sunday);
         var mensal = await CriarMensal(organizador, Dados(domingo));
 
         Assert.Equal(HttpStatusCode.NoContent, (await Enviar(HttpMethod.Post, $"/jogos/{(await JogosDoMensal(organizador, mensal.Id))[0].Id}/cancelar", organizador)).StatusCode);
@@ -150,7 +150,7 @@ public class AvulsosTestes(FabricaDaApi fabrica) : TestesDeJogos(fabrica)
     public async Task Editar_um_jogo_do_mensal_mexe_so_nele()
     {
         var organizador = await NovoJogador();
-        var domingo = Proximo(DayOfWeek.Sunday);
+        var domingo = PrimeiroDoMensal(DayOfWeek.Sunday);
         var mensal = await CriarMensal(organizador, Dados(domingo));
 
         var editado = await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{(await JogosDoMensal(organizador, mensal.Id))[0].Id}", organizador,

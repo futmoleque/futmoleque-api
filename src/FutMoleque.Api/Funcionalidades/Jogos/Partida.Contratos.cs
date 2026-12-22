@@ -55,7 +55,7 @@ public record ExperienciaRequisicao(
     [property: Required(ErrorMessage = "Escolha Positiva ou Negativa.")]
     bool? Positiva,
     [property: StringLength(280, ErrorMessage = "O comentário vai até 280 caracteres.")]
-    string? Comentario);
+    string? Comentario = null);
 
 /// <summary>
 /// A avaliação de um participante: as próprias estatísticas, as notas que ele dá aos outros e, se quiser, a experiência

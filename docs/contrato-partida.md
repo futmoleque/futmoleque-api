@@ -136,7 +136,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   Devolve a `AvaliacaoResposta` de quem encerrou.
 - `/jogos/proximos` traz também:
   - o jogo que eu joguei (participante: confirmado, fora da espera e não removido) ou administro, mesmo sem ter jogado, com a
-    avaliação `aberta` (com `jaAvaliei`) ou `encerrada` por um admin e ainda não publicada;
+    avaliação `aberta` (com `jaAvaliei`) ou `encerrada` por um admin e ainda não publicada. Jogo sem nenhum confirmado não aparece;
   - o que eu joguei, com a avaliação `publicada` há menos de 24 h (cartão "Ver resultados"). Conta de `avaliacao.publicadaEm`: a hora
     em que um admin publicou ou, se saiu sozinho, o fim efetivo + 24 h. Exemplo: sem admin, ele aparece de fim + 24 h a
     fim + 48 h.

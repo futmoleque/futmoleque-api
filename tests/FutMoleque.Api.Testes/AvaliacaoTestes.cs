@@ -198,7 +198,7 @@ public class AvaliacaoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
     }
 
     [Fact]
-    public async Task Proximas_peladas_mostram_a_avaliacao_aberta_a_quem_jogou()
+    public async Task Proximas_peladas_mostram_a_avaliacao_a_quem_jogou_ate_publicar()
     {
         var (jogo, confirmados) = await AvulsoComConfirmados(2);
         var naoVai = await Convidado(jogo, RespostaDePresenca.NaoVou);
@@ -215,7 +215,55 @@ public class AvaliacaoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
         Assert.False((await Cartao(organizador))!.JaAvaliei);
 
         await Ler<AvaliacaoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/avaliacao/encerrar", organizador);
-        Assert.Null(await Cartao(jogador));
+        Assert.Equal((FaseDaAvaliacao.Encerrada, true), ((await Cartao(jogador))!.Avaliacao.Fase, (await Cartao(jogador))!.JaAvaliei));
+        Assert.Equal(FaseDaAvaliacao.Encerrada, (await Cartao(organizador))!.Avaliacao.Fase);
+        Assert.Null(await Cartao(naoVai));
+
+        // Encerrada, o ranking sai sozinho no prazo e o cartão passa a ser o do resultado.
+        jogador = (await Andar(jogo.Fim.AddHours(24), jogador))[0];
+        Assert.Equal(FaseDaAvaliacao.Publicada, (await Cartao(jogador))!.Avaliacao.Fase);
+    }
+
+    [Fact]
+    public async Task Admin_que_nao_jogou_ve_o_jogo_em_avaliacao_mas_nao_o_resultado_nas_proximas()
+    {
+        var (jogo, confirmados) = await AvulsoComConfirmados(2);
+        var adminDeFora = await Convidado(jogo, RespostaDePresenca.NaoVou);
+        await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{jogo.Id}/administradores", confirmados[0], new AdministradoresRequisicao([adminDeFora.Id]));
+        var tokens = await Andar(jogo.Fim.AddHours(1), adminDeFora, confirmados[1]);
+        (adminDeFora, var jogador) = (tokens[0], tokens[1]);
+
+        var doAdmin = await Cartao(adminDeFora);
+        Assert.Equal((FaseDaAvaliacao.Aberta, true, false), (doAdmin!.Avaliacao.Fase, doAdmin.SouAdministrador, doAdmin.SouParticipante));
+        var doJogador = await Cartao(jogador);
+        Assert.Equal((false, true), (doJogador!.SouAdministrador, doJogador.SouParticipante));
+
+        await Ler<AvaliacaoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/avaliacao/encerrar", adminDeFora);
+        Assert.Equal(FaseDaAvaliacao.Encerrada, (await Cartao(adminDeFora))!.Avaliacao.Fase);
+        await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", adminDeFora);
+        Assert.Null(await Cartao(adminDeFora));
+        Assert.NotNull(await Cartao(jogador));
+    }
+
+    [Fact]
+    public async Task Admin_do_mensal_que_nao_jogou_ve_o_jogo_em_avaliacao_so_se_alguem_jogou()
+    {
+        Relogio.Agora = DateTimeOffset.UtcNow;
+        var organizador = await NovoJogador();
+        var mensalista = await NovoJogador();
+        var outro = await NovoJogador();
+        var mensal = await CriarMensal(organizador, Dados(Proximo(DayOfWeek.Friday), "21:00", 60));
+        foreach (var membro in new[] { mensalista, outro })
+            await Ler<ConviteAceito>(HttpMethod.Post, $"/convites/{mensal.CodigoConvite}/entrar", membro);
+        var jogos = await JogosDoMensal(organizador, mensal.Id);
+        await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{jogos[0].Id}/presenca", mensalista, new PresencaRequisicao(RespostaDePresenca.Vou));
+
+        var tokens = await Andar(jogos[0].Fim.AddHours(1), organizador, mensalista, outro);
+        Assert.True((await Cartao(tokens[0]))!.SouAdministrador);
+        Assert.NotNull(await Cartao(tokens[1]));
+        Assert.Null(await Cartao(tokens[2]));
+
+        organizador = (await Andar(jogos[1].Fim.AddHours(1), organizador))[0]; // no segundo ninguém confirmou
         Assert.Null(await Cartao(organizador));
     }
 

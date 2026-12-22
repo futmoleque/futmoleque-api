@@ -82,6 +82,7 @@ public static class ProximasPeladas
         await GeracaoDeJogos.GarantirAsync(db, meusMensais, agora, cancelamento);
 
         // Em avaliação (aberta ou encerrada): fim efetivo já passou, há menos de 24 h, e nenhum admin publicou (Jogo.FaseDaAvaliacaoEm).
+        // Só se alguém jogou: de quem jogou e dos admins (Jogo.AdministradoPor), mesmo sem terem jogado.
         // Ranking recente: saiu há menos de 24 h (Jogo.RankingSaiuEm): publicado por admin, ou sozinho no fim efetivo + 24 h.
         var prazoAberto = agora.AddHours(-24);
         var saiuSozinhoDesde = agora.AddHours(-48);
@@ -92,10 +93,10 @@ public static class ProximasPeladas
                     && (j.Jogadores.Any(x => x.UsuarioId == eu) || (j.MensalId != null && meusMensais.Contains(j.MensalId.Value))))
                 || ((j.EncerradoEm ?? j.Fim) <= agora && (j.EncerradoEm ?? j.Fim) > prazoAberto
                     && j.RankingPublicadoEm == null
-                    && (j.Jogadores.Any(x => x.UsuarioId == eu
-                            && ((x.Resposta == RespostaDePresenca.Vou && !x.NaEspera)
-                                || (j.MensalId == null && (x.Origem == OrigemNoJogo.Organizador || x.Administrador))))
-                        || (j.Mensal != null && j.Mensal.Membros.Any(m => m.UsuarioId == eu && m.Papel != PapelNoMensal.Mensalista))))
+                    && j.Jogadores.Any(x => x.Resposta == RespostaDePresenca.Vou && !x.NaEspera
+                        && (x.UsuarioId == eu || (j.Mensal != null
+                            ? j.Mensal.Membros.Any(m => m.UsuarioId == eu && m.Papel != PapelNoMensal.Mensalista)
+                            : j.Jogadores.Any(a => a.UsuarioId == eu && (a.Origem == OrigemNoJogo.Organizador || a.Administrador))))))
                 || ((j.RankingPublicadoEm != null ? j.RankingPublicadoEm > prazoAberto
                         : (j.EncerradoEm ?? j.Fim) <= prazoAberto && (j.EncerradoEm ?? j.Fim) > saiuSozinhoDesde)
                     && j.Jogadores.Any(x => x.UsuarioId == eu && x.Resposta == RespostaDePresenca.Vou && !x.NaEspera)))

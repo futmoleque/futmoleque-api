@@ -4815,8 +4815,7 @@
       },
       "ExperienciaRequisicao": {
         "required": [
-          "positiva",
-          "comentario"
+          "positiva"
         ],
         "type": "object",
         "properties": {

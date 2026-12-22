@@ -120,7 +120,7 @@ public static class CartasDoInicio
     }
 
     /// <summary>Os jogos em que a pessoa está confirmada, fora os cancelados.</summary>
-    private static IQueryable<Jogo> MeusJogos(FutMolequeDb db, Guid eu) =>
+    internal static IQueryable<Jogo> MeusJogos(FutMolequeDb db, Guid eu) =>
         db.Jogos.Where(j => j.Situacao != SituacaoDoJogo.Cancelado
             && j.Jogadores.Any(x => x.UsuarioId == eu && x.Resposta == RespostaDePresenca.Vou && !x.NaEspera && x.RemovidoEm == null));
 

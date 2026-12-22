@@ -100,6 +100,12 @@ public static class JogosEndpoints
             .Produces<CartaDoInicio>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        jogos.MapGet("/meus-totais", MeusTotais.Obter)
+            .WithName("ObterMeusTotais")
+            .WithSummary("Quantos jogos já joguei e a soma dos meus números neles; com mensalId, só os daquele mensal, com os extras.")
+            .Produces<TotaisDoJogador>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
         jogos.MapGet("/{id:guid}", RotasDoJogo.Obter)
             .WithName("ObterJogo")
             .WithSummary("Página do jogo, com os jogadores convidados e a presença de cada um.")

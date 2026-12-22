@@ -1534,6 +1534,52 @@
         ]
       }
     },
+    "/jogos/meus-totais": {
+      "get": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Quantos jogos já joguei e a soma dos meus números neles; com mensalId, só os daquele mensal, com os extras.",
+        "operationId": "ObterMeusTotais",
+        "parameters": [
+          {
+            "name": "mensalId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotaisDoJogador"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/jogos/{id}": {
       "get": {
         "tags": [
@@ -7281,6 +7327,26 @@
           "mensal",
           "avulso"
         ]
+      },
+      "TotaisDoJogador": {
+        "required": [
+          "partidas",
+          "estatisticas"
+        ],
+        "type": "object",
+        "properties": {
+          "partidas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estatisticas": {
+            "$ref": "#/components/schemas/Estatisticas"
+          }
+        }
       }
     },
     "securitySchemes": {

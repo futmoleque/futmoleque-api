@@ -40,6 +40,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 | `POST /jogos/{id}/avaliacao/encerrar` | | admin | 200 `AvaliacaoResposta` · 403 · 404 · 409 não está aberta |
 | `POST /jogos/{id}/ranking/publicar` | | admin | 200 `ResultadoResposta` · 403 · 404 · 409 antes do fim ou já publicado |
 | `GET /jogos/minha-carta` | | logado | 200 `CartaDoInicio` |
+| `GET /jogos/meus-totais` | `?mensalId=` (opcional) | logado | 200 `TotaisDoJogador` |
 | `GET /jogos/{id}/resultado` | | do jogo | 200 `ResultadoResposta` · 404 · 409 ainda não publicado |
 
 ## Rotas que mudam
@@ -209,6 +210,8 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
     prêmio, `valeAte` é quando o primeiro deles acaba e a carta muda. Melhor em dois mensais: um `melhorDoMes` de cada.
   - `premios`: `[{ premio, origem, valor }]`, com `origem` = nome do jogo ou do mensal. `nota` e `estatisticas`: da partida ou do mês.
     `base`: `premios` vazio e o resto nulo.
+- **Totais do jogador** (`GET /jogos/meus-totais`): `{ partidas, estatisticas }` de quem está logado nos jogos já **terminados** em que
+  estava confirmado (fora cancelados), sem esperar o ranking. Com `mensalId`, só os daquele mensal, com os avulsos dele.
 - `meuResultado` (`{ nota, estatisticas }`, só para participante; nulo para os outros), `avaliacoes`, `participantes`,
   `naoForam` (jogadores do jogo que responderam "não vou"; removidos não contam) e `quemNaoAvaliou` (nomes, por nome).
   `publicadaEm`.

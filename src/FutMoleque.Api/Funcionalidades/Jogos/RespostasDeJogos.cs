@@ -51,8 +51,11 @@ public static class RespostasDeJogos
     public static string[] QuemNaoAvaliou(IEnumerable<JogadorDoJogo> participantes, IReadOnlySet<Guid> avaliaram) =>
         [.. participantes.Where(p => !avaliaram.Contains(p.UsuarioId)).Select(p => p.Usuario.NomeDeExibicao)];
 
-    /// <summary>Página do jogo. O código do convite só vai para os admins de um avulso solto.</summary>
-    public static JogoResposta Jogo(Jogo jogo, Guid eu, DateTimeOffset agora)
+    /// <summary>
+    /// Página do jogo. O código do convite só vai para os admins de um avulso solto. avaliacoes: quantas o organizador tem
+    /// (RotasDoJogo.RespostaAsync conta no banco).
+    /// </summary>
+    public static JogoResposta Jogo(Jogo jogo, Guid eu, DateTimeOffset agora, int avaliacoes)
     {
         var souAdministrador = jogo.AdministradoPor(eu);
         var organizador = jogo.QuemOrganiza();
@@ -66,7 +69,7 @@ public static class RespostasDeJogos
                 .ThenBy(j => j.Resposta == RespostaDePresenca.Vou ? j.RespondidoEm : null)
                 .ThenBy(j => j.Usuario.NomeDeExibicao, StringComparer.CurrentCultureIgnoreCase)
                 .Select(j => Jogador(jogo, j))],
-            new OrganizadorDoJogo(organizador.Id, organizador.NomeDeExibicao, Avaliacoes: 0), // Issue #70
+            new OrganizadorDoJogo(organizador.Id, organizador.NomeDeExibicao, avaliacoes),
             jogo.Mensal?.PrecoMensal);
     }
 

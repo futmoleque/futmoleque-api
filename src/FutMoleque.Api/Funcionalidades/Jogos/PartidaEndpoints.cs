@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
@@ -65,7 +63,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        mensais.MapGet("/{id:guid}/ranking", (Guid id, [Range(2000, 2100, ErrorMessage = "Ano inválido.")] int? ano) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+        mensais.MapGet("/{id:guid}/ranking", RankingDoMensal.Obter)
             .WithName("ObterRankingDoAno")
             .WithSummary("Do mensal. Soma os jogos com ranking publicado que começaram no ano (padrão: o atual); a nota é a média.")
             .Produces<RankingDoAno>()
@@ -128,6 +126,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         jogos.MapPut("/{id:guid}/estatisticas/{usuarioId:guid}", Sumula.Lancar)
+            .AddEndpointFilter<RefazerSeMudou>()
             .WithName("LancarEstatisticas")
             .WithSummary("Só admin, do início do jogo até a publicação do ranking. Cada estatística de 0 a 30. Devolve a súmula.")
             .Produces<EstatisticaDoJogador[]>()
@@ -154,6 +153,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         jogos.MapPut("/{id:guid}/avaliacao", Avaliacoes.Avaliar)
+            .AddEndpointFilter<RefazerSeMudou>()
             .WithName("Avaliar")
             .WithSummary("Só participante, com a avaliação aberta: as próprias estatísticas e notas de 1 a 5 estrelas aos outros. Pode reenviar.")
             .Produces<AvaliacaoResposta>()
@@ -163,7 +163,8 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPost("/{id:guid}/avaliacao/nao-fui", (Guid id) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+        jogos.MapPost("/{id:guid}/avaliacao/nao-fui", Avaliacoes.NaoFui)
+            .AddEndpointFilter<RefazerSeMudou>()
             .WithName("NaoFuiAoJogo")
             .WithSummary("Só participante, com a avaliação aberta. Sai dos participantes e apaga as notas que deu e recebeu. Sem volta.")
             .Produces<AvaliacaoResposta>()
@@ -172,7 +173,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapGet("/{id:guid}/organizador/avaliacoes", (Guid id) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+        jogos.MapGet("/{id:guid}/organizador/avaliacoes", Organizadores.Avaliacoes)
             .WithName("ObterAvaliacoesDoOrganizador")
             .WithSummary("O que acharam dos jogos publicados de quem organiza este. Comentários sem o nome de quem escreveu.")
             .Produces<AvaliacoesDoOrganizador>()

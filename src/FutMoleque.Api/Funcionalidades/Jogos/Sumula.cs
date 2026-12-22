@@ -60,7 +60,7 @@ public static class Sumula
 
         jogo.Encerrar(agora);
         await db.SaveChangesAsync(cancelamento);
-        return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));
+        return TypedResults.Ok(await RotasDoJogo.RespostaAsync(db, jogo, eu, agora, cancelamento));
     }
 
     /// <summary>Os confirmados agora (fora da espera), por nome de exibição; quem não tem lançamento sai com tudo 0.</summary>

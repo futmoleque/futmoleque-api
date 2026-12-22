@@ -22,6 +22,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
     public DbSet<DiaSemana> DiasDaSemana => Set<DiaSemana>();
     public DbSet<EstatisticaDoJogo> EstatisticasDosJogos => Set<EstatisticaDoJogo>();
     public DbSet<NotaDoJogo> NotasDosJogos => Set<NotaDoJogo>();
+    public DbSet<ExperienciaDoJogo> ExperienciasDosJogos => Set<ExperienciaDoJogo>();
     public DbSet<Solicitacao> Solicitacoes => Set<Solicitacao>();
     public DbSet<AvaliacaoEnviada> AvaliacoesEnviadas => Set<AvaliacaoEnviada>();
 
@@ -180,6 +181,15 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             nota.HasOne<Usuario>().WithMany().HasForeignKey(n => n.AvaliadoId).OnDelete(DeleteBehavior.Cascade);
             nota.HasIndex(n => n.AvaliadorId);
             nota.HasIndex(n => n.AvaliadoId);
+        });
+        modelo.Entity<ExperienciaDoJogo>(experiencia =>
+        {
+            experiencia.ToTable("jogo_experiencia");
+            experiencia.HasKey(e => new { e.JogoId, e.UsuarioId });
+            experiencia.Property(e => e.Comentario).HasMaxLength(ExperienciaDoJogo.TamanhoDoComentario);
+            experiencia.HasOne<Jogo>().WithMany().HasForeignKey(e => e.JogoId).OnDelete(DeleteBehavior.Cascade);
+            experiencia.HasOne<Usuario>().WithMany().HasForeignKey(e => e.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            experiencia.HasIndex(e => e.UsuarioId);
         });
         modelo.Entity<Solicitacao>(solicitacao =>
         {

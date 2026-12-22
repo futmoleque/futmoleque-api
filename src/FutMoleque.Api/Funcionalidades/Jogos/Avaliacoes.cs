@@ -7,7 +7,8 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 /// <summary>
 /// Avaliação da partida (Issue #58): do fim do jogo até 24 h depois, cada participante manda as próprias estatísticas e
 /// dá de 1 a 5 estrelas a cada um dos outros; um admin pode encerrar antes.
-/// Sigilo: a resposta só traz as notas que quem pede deu; as dos outros nunca saem daqui, nem para admin.
+/// Quem disse Vou e não foi sai pelo "Não fui"; a experiência do jogo avalia o organizador (Issue #70).
+/// Sigilo: a resposta só traz as notas e a experiência que quem pede deu; as dos outros nunca saem daqui, nem para admin.
 /// </summary>
 public static class Avaliacoes
 {
@@ -28,19 +29,48 @@ public static class Avaliacoes
         if (await RotasDoJogo.BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
             return TypedResults.NotFound();
         if (!jogo.ParticipouDe(eu))
-            return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Acesso negado", detail: "Só quem jogou a partida avalia.");
+            return SoQuemJogou();
         var agora = relogio.GetUtcNow();
         if (AvaliacaoFechada(jogo, agora) is { } fechada)
             return fechada;
-        if (ErrosDasNotas(jogo, eu, corpo.Notas) is { Count: > 0 } erros)
+        if (Erros(jogo, eu, corpo) is { Count: > 0 } erros)
             return TypedResults.ValidationProblem(erros);
 
         await GravarEstatisticasAsync(db, jogo.Id, eu, corpo.Estatisticas, cancelamento);
         await GravarNotasAsync(db, jogo.Id, eu, corpo.Notas, cancelamento);
+        if (corpo.Experiencia is { } experiencia)
+            await GravarExperienciaAsync(db, jogo.Id, eu, experiencia, cancelamento);
         await RegistrarEnvioAsync(db, jogo.Id, eu, agora, cancelamento);
         await db.SaveChangesAsync(cancelamento);
         return TypedResults.Ok(await RespostaAsync(db, jogo, eu, agora, cancelamento));
     }
+
+    /// <summary>
+    /// Disse Vou e não foi: sai dos participantes, e as notas que deu e recebeu, as estatísticas, a experiência e o envio dele
+    /// são apagados. Sem volta pelo app.
+    /// </summary>
+    public static async Task<IResult> NaoFui(Guid id, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
+    {
+        var eu = Logado.Id(logado);
+        if (await RotasDoJogo.BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
+            return TypedResults.NotFound();
+        if (!jogo.ParticipouDe(eu))
+            return SoQuemJogou();
+        var agora = relogio.GetUtcNow();
+        if (AvaliacaoFechada(jogo, agora) is { } fechada)
+            return fechada;
+
+        Jogo.MarcarQueNaoFoi(jogo.JogadorDe(eu)!, agora);
+        db.RemoveRange(await db.NotasDosJogos.Where(n => n.JogoId == id && (n.AvaliadorId == eu || n.AvaliadoId == eu)).ToListAsync(cancelamento));
+        db.RemoveRange(await db.EstatisticasDosJogos.Where(e => e.JogoId == id && e.UsuarioId == eu).ToListAsync(cancelamento));
+        db.RemoveRange(await db.ExperienciasDosJogos.Where(e => e.JogoId == id && e.UsuarioId == eu).ToListAsync(cancelamento));
+        db.RemoveRange(await db.AvaliacoesEnviadas.Where(a => a.JogoId == id && a.UsuarioId == eu).ToListAsync(cancelamento));
+        await db.SaveChangesAsync(cancelamento);
+        return TypedResults.Ok(await RespostaAsync(db, jogo, eu, agora, cancelamento));
+    }
+
+    private static IResult SoQuemJogou() =>
+        TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Acesso negado", detail: "Só quem jogou a partida avalia.");
 
     /// <summary>Só admin, com a avaliação aberta: ninguém mais manda notas (o ranking sai quando publicarem ou no prazo).</summary>
     public static async Task<IResult> Encerrar(Guid id, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
@@ -68,6 +98,15 @@ public static class Avaliacoes
         FaseDaAvaliacao.Publicada => Problemas.Conflito(Problemas.RankingPublicado),
         _ => null,
     };
+
+    /// <summary>Os erros das notas e da experiência: o organizador não avalia a si mesmo.</summary>
+    private static Dictionary<string, string[]> Erros(Jogo jogo, Guid eu, AvaliacaoRequisicao corpo)
+    {
+        var erros = ErrosDasNotas(jogo, eu, corpo.Notas);
+        if (corpo.Experiencia is not null && jogo.OrganizadoPor(eu))
+            erros[nameof(corpo.Experiencia)] = ["Quem organiza o jogo não avalia a própria organização."];
+        return erros;
+    }
 
     /// <summary>Nota só para outro participante, uma por jogador (400 em Notas[i].UsuarioId).</summary>
     private static Dictionary<string, string[]> ErrosDasNotas(Jogo jogo, Guid eu, NotaRequisicao[] notas)
@@ -123,6 +162,18 @@ public static class Avaliacoes
         }
     }
 
+    private static async Task GravarExperienciaAsync(
+        FutMolequeDb db, Guid jogoId, Guid eu, ExperienciaRequisicao corpo, CancellationToken cancelamento)
+    {
+        var experiencia = await db.ExperienciasDosJogos.FindAsync([jogoId, eu], cancelamento);
+        if (experiencia is null)
+        {
+            experiencia = new ExperienciaDoJogo { JogoId = jogoId, UsuarioId = eu };
+            db.ExperienciasDosJogos.Add(experiencia);
+        }
+        experiencia.Contar(corpo);
+    }
+
     private static async Task RegistrarEnvioAsync(FutMolequeDb db, Guid jogoId, Guid eu, DateTimeOffset agora, CancellationToken cancelamento)
     {
         var enviada = await db.AvaliacoesEnviadas.FindAsync([jogoId, eu], cancelamento);
@@ -146,6 +197,10 @@ public static class Avaliacoes
             .OrderBy(n => EF.Property<DateTimeOffset>(n, DatasDoRegistro.Criacao))
             .Select(n => new MinhaNota(n.AvaliadoId, n.Estrelas))
             .ToArrayAsync(cancelamento);
+        var minhaExperiencia = await db.ExperienciasDosJogos.AsNoTracking()
+            .Where(e => e.JogoId == jogo.Id && e.UsuarioId == eu)
+            .Select(e => new MinhaExperiencia(e.Positiva, e.Comentario))
+            .FirstOrDefaultAsync(cancelamento);
         var participantes = RespostasDeJogos.ParticipantesEmOrdem(jogo).ToList();
 
         return new AvaliacaoResposta(
@@ -157,7 +212,7 @@ public static class Avaliacoes
                 p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm))],
             avaliaram.Count,
             RespostasDeJogos.QuemNaoAvaliou(participantes, avaliaram),
-            MinhaExperiencia: null); // Issue #70
+            minhaExperiencia);
     }
 
     private static async Task<Estatisticas> MinhasEstatisticasAsync(FutMolequeDb db, Guid jogoId, Guid eu, CancellationToken cancelamento) =>

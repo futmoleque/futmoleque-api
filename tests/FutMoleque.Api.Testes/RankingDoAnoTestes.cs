@@ -1,0 +1,107 @@
+using System.Net;
+using FutMoleque.Api.Funcionalidades.Jogos;
+
+namespace FutMoleque.Api.Testes;
+
+/// <summary>Ranking do ano do mensal (Issue #70): médias, somas, virada do ano no fuso, extras e quem saiu.</summary>
+public class RankingDoAnoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica)
+{
+    // Quarta, 30/12/2026, às 12h de Brasília: o horário de quinta às 23:30 cai em 31/12, já 2027 em UTC.
+    private static readonly DateTimeOffset Comeco = new(2026, 12, 30, 12, 0, 0, TimeSpan.FromHours(-3));
+
+    private async Task<JogadorDeTeste[]> Renovar(params JogadorDeTeste[] jogadores) => await Task.WhenAll(jogadores.Select(TokenNovo));
+
+    private Task<RankingDoAno> Ranking(Guid mensalId, JogadorDeTeste quem, string filtro = "") =>
+        Ler<RankingDoAno>(HttpMethod.Get, $"/mensais/{mensalId}/ranking{filtro}", quem);
+
+    private async Task<(MensalResposta Mensal, JogadorDeTeste Organizador, JogadorDeTeste A, JogadorDeTeste B)> Mensal(DayOfWeek dia, string horario)
+    {
+        Relogio.Agora = Comeco;
+        var jogadores = await Renovar(await NovoJogador(), await NovoJogador(), await NovoJogador());
+        var data = new DateOnly(2026, 12, 31);
+        while (data.DayOfWeek != dia)
+            data = data.AddDays(1);
+        var mensal = await CriarMensal(jogadores[0], Dados(data, horario, 60));
+        foreach (var membro in jogadores.Skip(1))
+            await Ler<ConviteAceito>(HttpMethod.Post, $"/convites/{mensal.CodigoConvite}/entrar", membro);
+        return (mensal, jogadores[0], jogadores[1], jogadores[2]);
+    }
+
+    /// <summary>Todos confirmam antes, o relógio vai para depois do fim e cada um manda os gols e as notas.</summary>
+    private async Task Jogar(JogoResumo jogo, bool publicar, params (JogadorDeTeste Quem, int Gols, (JogadorDeTeste, int)[] Notas)[] avaliacoes)
+    {
+        Relogio.Agora = jogo.Inicio.AddMinutes(-30);
+        foreach (var (quem, _, _) in avaliacoes)
+            await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{jogo.Id}/presenca", await TokenNovo(quem), new PresencaRequisicao(RespostaDePresenca.Vou));
+        Relogio.Agora = jogo.Fim.AddMinutes(5);
+        foreach (var (quem, gols, notas) in avaliacoes)
+            await Ler<AvaliacaoResposta>(HttpMethod.Put, $"/jogos/{jogo.Id}/avaliacao", await TokenNovo(quem), Corpo(Numeros(gols), notas));
+        if (publicar)
+            await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", await TokenNovo(avaliacoes[0].Quem));
+    }
+
+    [Fact]
+    public async Task Media_das_notas_soma_dos_numeros_extras_quem_saiu_e_so_publicados()
+    {
+        var (mensal, organizador, a, b) = await Mensal(DayOfWeek.Saturday, "10:00"); // 02/01/2027 em diante
+        var jogos = await JogosDoMensal(organizador, mensal.Id);
+        var extra = await Ler<JogoResposta>(HttpMethod.Post, "/jogos", organizador,
+            new AvulsoRequisicao(mensal.Id, Dados(new DateOnly(2027, 1, 5), "20:00", 60)), HttpStatusCode.Created);
+        var doExtra = (await JogosDoMensal(organizador, mensal.Id)).Single(j => j.Id == extra.Id);
+
+        // Notas por partida: A = 10,0 e 7,0 (média 8,5); B = 4,0 só na 1ª (na 2ª não jogou).
+        await Jogar(jogos[0], true, (organizador, 1, [(a, 5), (b, 2)]), (a, 2, []), (b, 0, []));
+        await Jogar(doExtra, true, (organizador, 0, [(a, 3)]), (a, 3, []), (b, 0, [(a, 4)]));
+
+        // B sai do mensal e continua no ranking.
+        organizador = await TokenNovo(organizador);
+        Assert.Equal(HttpStatusCode.NoContent, await Status(HttpMethod.Delete, $"/mensais/{mensal.Id}/membros/{b.Id}", organizador));
+        await Jogar(jogos[1], false, (organizador, 5, [(a, 1)]), (a, 5, []));
+
+        a = await TokenNovo(a);
+        var ranking = await Ranking(mensal.Id, a);
+        Assert.Equal((2027, 2), (ranking.Ano, ranking.Partidas)); // o 3º ainda não saiu
+        Assert.Equal([(1, a.Id, 8.5m), (2, b.Id, 4.0m)], ranking.Rankings.Nota.Select(l => (l.Posicao, l.UsuarioId, l.Valor)));
+        Assert.Equal([(a.Id, 5m), (organizador.Id, 1m), (b.Id, 0m)], ranking.Rankings.Gols.Select(l => (l.UsuarioId, l.Valor)));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(HttpMethod.Get, $"/mensais/{mensal.Id}/ranking", await TokenNovo(b)));
+
+        // 24 h depois do fim, o 3º sai sozinho e entra na conta: A = (10 + 7 + 2) / 3 = 6,3.
+        a = (await Andar(jogos[1].Fim.AddHours(24), a))[0];
+        ranking = await Ranking(mensal.Id, a);
+        Assert.Equal(3, ranking.Partidas);
+        Assert.Equal(6.3m, ranking.Rankings.Nota.Single(l => l.UsuarioId == a.Id).Valor);
+        Assert.Equal(10, ranking.Rankings.Gols[0].Valor);
+        Assert.Equal((2026, 0, 0), await Ranking(mensal.Id, a, "?ano=2026") is var antes ? (antes.Ano, antes.Partidas, antes.Rankings.Gols.Length) : default);
+    }
+
+    [Fact]
+    public async Task Virada_do_ano_vale_no_fuso_do_mensal()
+    {
+        var (mensal, organizador, a, _) = await Mensal(DayOfWeek.Thursday, "23:30"); // 31/12/2026 23:30 = 01/01/2027 02:30 UTC
+        var jogo = (await JogosDoMensal(organizador, mensal.Id))[0];
+        Assert.Equal(new DateTime(2026, 12, 31, 23, 30, 0), jogo.Inicio.DateTime);
+        await Jogar(jogo, true, (organizador, 1, [(a, 5)]), (a, 2, []));
+
+        a = await TokenNovo(a);
+        var padrao = await Ranking(mensal.Id, a); // já é 01/01/2027 em Brasília
+        Assert.Equal((2027, 0), (padrao.Ano, padrao.Partidas));
+        Assert.Empty(padrao.Rankings.Nota);
+        var de2026 = await Ranking(mensal.Id, a, "?ano=2026");
+        Assert.Equal((2026, 1), (de2026.Ano, de2026.Partidas));
+        Assert.Equal(a.Id, de2026.Rankings.Gols[0].UsuarioId);
+
+        // Antes da virada em Brasília (já 2027 em UTC), o padrão ainda é 2026.
+        a = (await Andar(new DateTimeOffset(2026, 12, 31, 23, 59, 0, TimeSpan.FromHours(-3)), a))[0];
+        Assert.Equal(2026, (await Ranking(mensal.Id, a)).Ano);
+    }
+
+    [Theory]
+    [InlineData("1999")]
+    [InlineData("2101")]
+    [InlineData("abc")]
+    public async Task Ano_invalido_responde_400(string ano)
+    {
+        Relogio.Agora = DateTimeOffset.UtcNow;
+        Assert.Equal(HttpStatusCode.BadRequest, await Status(HttpMethod.Get, $"/mensais/{Guid.NewGuid()}/ranking?ano={ano}", await NovoJogador()));
+    }
+}

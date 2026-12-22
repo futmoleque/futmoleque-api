@@ -54,7 +54,7 @@ public record NotaRequisicao(
 public record ExperienciaRequisicao(
     [property: Required(ErrorMessage = "Escolha Positiva ou Negativa.")]
     bool? Positiva,
-    [property: StringLength(280, ErrorMessage = "O comentário vai até 280 caracteres.")]
+    [property: StringLength(ExperienciaDoJogo.TamanhoDoComentario, ErrorMessage = "O comentário vai até 280 caracteres.")]
     string? Comentario = null);
 
 /// <summary>

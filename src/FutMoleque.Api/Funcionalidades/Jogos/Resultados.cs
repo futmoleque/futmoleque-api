@@ -49,23 +49,8 @@ public static class Resultados
     private static async Task<ResultadoResposta> RespostaAsync(FutMolequeDb db, Jogo jogo, Guid eu, DateTimeOffset agora, CancellationToken cancelamento)
     {
         var participantes = RespostasDeJogos.ParticipantesEmOrdem(jogo).ToList();
-        var ids = participantes.Select(p => p.UsuarioId).ToList();
-        var estatisticas = await db.EstatisticasDosJogos.AsNoTracking()
-            .Where(e => e.JogoId == jogo.Id)
-            .ToDictionaryAsync(e => e.UsuarioId, e => new Estatisticas(e.Gols, e.Assistencias, e.Defesas, e.Desarmes), cancelamento);
-        var recebidas = await db.NotasDosJogos.AsNoTracking()
-            .Where(n => n.JogoId == jogo.Id && ids.Contains(n.AvaliadorId))
-            .GroupBy(n => n.AvaliadoId)
-            .Select(g => new { AvaliadoId = g.Key, Soma = g.Sum(n => n.Estrelas), Quantidade = g.Count() })
-            .ToDictionaryAsync(r => r.AvaliadoId, r => Resultado.Nota(r.Soma, r.Quantidade), cancelamento);
+        var jogadores = (await ParticipantesAsync(db, [jogo], cancelamento))[jogo.Id];
         var avaliaram = await QuemAvaliou.DoJogoAsync(db, jogo, cancelamento);
-
-        var jogadores = participantes
-            .Select(p => new Resultado.Participante(
-                p.UsuarioId, p.Usuario.NomeDeExibicao, p.Usuario.PosicaoPrincipal,
-                estatisticas.GetValueOrDefault(p.UsuarioId) ?? new Estatisticas(0, 0, 0, 0), recebidas.GetValueOrDefault(p.UsuarioId),
-                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm))
-            .ToList();
         var rankings = Resultado.Rankings(jogadores);
         var meu = jogadores.FirstOrDefault(j => j.UsuarioId == eu);
 
@@ -74,5 +59,31 @@ public static class Resultados
             meu is null ? null : new MeuResultado(meu.Nota, meu.Estatisticas),
             avaliaram.Count, participantes.Count, jogo.Ativos.Count(j => j.Resposta == RespostaDePresenca.NaoVou),
             RespostasDeJogos.QuemNaoAvaliou(participantes, avaliaram));
+    }
+
+    /// <summary>
+    /// Os participantes de cada jogo (com os jogadores e usuários carregados), com as estatísticas e a nota da partida, em duas
+    /// consultas. Só contam as notas dadas por participantes.
+    /// </summary>
+    internal static async Task<Dictionary<Guid, List<Resultado.Participante>>> ParticipantesAsync(
+        FutMolequeDb db, IReadOnlyCollection<Jogo> jogos, CancellationToken cancelamento)
+    {
+        var ids = jogos.Select(j => j.Id).ToList();
+        var estatisticas = await db.EstatisticasDosJogos.AsNoTracking()
+            .Where(e => ids.Contains(e.JogoId))
+            .ToDictionaryAsync(e => (e.JogoId, e.UsuarioId), e => new Estatisticas(e.Gols, e.Assistencias, e.Defesas, e.Desarmes), cancelamento);
+        var notas = await db.NotasDosJogos.AsNoTracking()
+            .Where(n => ids.Contains(n.JogoId) && db.Set<JogadorDoJogo>().Any(j => j.JogoId == n.JogoId && j.UsuarioId == n.AvaliadorId
+                && j.Resposta == RespostaDePresenca.Vou && !j.NaEspera && j.RemovidoEm == null))
+            .GroupBy(n => new { n.JogoId, n.AvaliadoId })
+            .Select(g => new { g.Key.JogoId, g.Key.AvaliadoId, Soma = g.Sum(n => n.Estrelas), Quantidade = g.Count() })
+            .ToDictionaryAsync(r => (r.JogoId, r.AvaliadoId), r => Resultado.Nota(r.Soma, r.Quantidade), cancelamento);
+
+        return jogos.ToDictionary(j => j.Id, j => j.Participantes
+            .Select(p => new Resultado.Participante(
+                p.UsuarioId, p.Usuario.NomeDeExibicao, p.Usuario.PosicaoPrincipal,
+                estatisticas.GetValueOrDefault((j.Id, p.UsuarioId)) ?? new Estatisticas(0, 0, 0, 0), notas.GetValueOrDefault((j.Id, p.UsuarioId)),
+                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm))
+            .ToList());
     }
 }

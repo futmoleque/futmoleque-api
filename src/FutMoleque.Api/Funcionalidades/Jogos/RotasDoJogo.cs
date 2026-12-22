@@ -35,14 +35,14 @@ public static class RotasDoJogo
         db.Jogos.Add(jogo);
         await db.SaveChangesAsync(cancelamento);
         var criado = (await BuscarAsync(db, jogo.Id, usuario.Id, cancelamento))!;
-        return TypedResults.Created($"/jogos/{jogo.Id}", RespostasDeJogos.Jogo(criado, usuario.Id, agora));
+        return TypedResults.Created($"/jogos/{jogo.Id}", await RespostaAsync(db, criado, usuario.Id, agora, cancelamento));
     }
 
     public static async Task<IResult> Obter(Guid id, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
     {
         var eu = Logado.Id(logado);
         return await BuscarAsync(db, id, eu, cancelamento) is { } jogo
-            ? TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, relogio.GetUtcNow()))
+            ? TypedResults.Ok(await RespostaAsync(db, jogo, eu, relogio.GetUtcNow(), cancelamento))
             : TypedResults.NotFound();
     }
 
@@ -62,7 +62,7 @@ public static class RotasDoJogo
 
         jogo.Salvar(corpo.Jogo);
         await db.SaveChangesAsync(cancelamento);
-        return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));
+        return TypedResults.Ok(await RespostaAsync(db, jogo, eu, agora, cancelamento));
     }
 
     public static async Task<IResult> Cancelar(Guid id, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
@@ -81,6 +81,10 @@ public static class RotasDoJogo
         await db.SaveChangesAsync(cancelamento);
         return TypedResults.NoContent();
     }
+
+    /// <summary>A página do jogo, com quantas avaliações o organizador tem.</summary>
+    internal static async Task<JogoResposta> RespostaAsync(FutMolequeDb db, Jogo jogo, Guid eu, DateTimeOffset agora, CancellationToken cancelamento) =>
+        RespostasDeJogos.Jogo(jogo, eu, agora, await Organizadores.ContarAsync(db, jogo.QuemOrganiza().Id, agora, cancelamento));
 
     /// <summary>
     /// O jogo com os jogadores (todas as linhas) e o mensal (com os membros e os usuários deles), só se quem pede for convidado dele ou membro do

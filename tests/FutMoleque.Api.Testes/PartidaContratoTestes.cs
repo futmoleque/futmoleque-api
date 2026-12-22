@@ -30,6 +30,11 @@ public class PartidaContratoTestes(FabricaDaApi fabrica) : IClassFixture<Fabrica
     [InlineData("POST", "/jogos/{id}/avaliacao/encerrar")]
     [InlineData("POST", "/jogos/{id}/ranking/publicar")]
     [InlineData("GET", "/jogos/{id}/resultado")]
+    [InlineData("POST", "/jogos/{id}/convidados")]
+    [InlineData("GET", "/jogadores/{id}/foto")]
+    [InlineData("POST", "/jogos/{id}/avaliacao/nao-fui")]
+    [InlineData("GET", "/jogos/{id}/organizador/avaliacoes")]
+    [InlineData("GET", "/mensais/{id}/ranking")]
     public async Task Rotas_da_partida_exigem_login(string metodo, string rota)
     {
         var requisicao = new HttpRequestMessage(new HttpMethod(metodo), rota.Replace("{id}", Qualquer.ToString()));

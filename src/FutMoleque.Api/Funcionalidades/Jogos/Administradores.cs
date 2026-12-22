@@ -45,7 +45,7 @@ public static class Administradores
 
         jogo.DefinirAdministradores(corpo.UsuarioIds);
         await db.SaveChangesAsync(cancelamento);
-        return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, relogio.GetUtcNow()));
+        return TypedResults.Ok(await RotasDoJogo.RespostaAsync(db, jogo, eu, relogio.GetUtcNow(), cancelamento));
     }
 
     /// <summary>Vira mensalista e convidado dos jogos do mensal que ainda não começaram. Quem já é do mensal fica como está.</summary>
@@ -117,7 +117,7 @@ public static class Administradores
         await Solicitacoes.FecharAsync(db, TipoDeJogo.Avulso, jogo.Id, usuario.Id, cancelamento);
         await db.SaveChangesAsync(cancelamento);
         await db.Entry(jogador).Reference(j => j.Usuario).LoadAsync(cancelamento);
-        return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));
+        return TypedResults.Ok(await RotasDoJogo.RespostaAsync(db, jogo, eu, agora, cancelamento));
     }
 
     /// <summary>
@@ -150,7 +150,7 @@ public static class Administradores
             await Solicitacoes.FecharAsync(db, TipoDeJogo.Avulso, jogo.Id, usuario.Id, cancelamento);
         }
         await db.SaveChangesAsync(cancelamento);
-        return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));
+        return TypedResults.Ok(await RotasDoJogo.RespostaAsync(db, jogo, eu, agora, cancelamento));
     }
 
     /// <summary>

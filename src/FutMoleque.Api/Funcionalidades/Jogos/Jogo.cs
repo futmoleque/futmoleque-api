@@ -58,6 +58,19 @@ public class Jogo : ICaracteristicasDoJogo
         j => !j.Jogadores.Any(x => x.UsuarioId == usuarioId && x.RemovidoEm != null)
             && (j.Jogadores.Any(x => x.UsuarioId == usuarioId) || (j.Mensal != null && j.Mensal.Membros.Any(m => m.UsuarioId == usuarioId)));
 
+    /// <summary>Para as consultas: a mesma regra de FaseDaAvaliacaoEm para a fase publicada (por um admin ou no prazo).</summary>
+    public static Expression<Func<Jogo, bool>> ComRankingPublicado(DateTimeOffset agora)
+    {
+        var prazoVencido = agora.ToUniversalTime().AddHours(-24);
+        return j => j.Situacao == SituacaoDoJogo.Agendado && (j.RankingPublicadoEm != null || (j.EncerradoEm ?? j.Fim) <= prazoVencido);
+    }
+
+    /// <summary>Para as consultas: a mesma regra de OrganizadoPor.</summary>
+    public static Expression<Func<Jogo, bool>> OrganizadosPor(Guid usuarioId) =>
+        j => j.Mensal != null
+            ? j.Mensal.Membros.Any(m => m.UsuarioId == usuarioId && m.Papel == PapelNoMensal.Organizador)
+            : j.Jogadores.Any(x => x.UsuarioId == usuarioId && x.Origem == OrigemNoJogo.Organizador);
+
     public TimeZoneInfo FusoHorario => Agenda.FusoHorario(Fuso);
     public bool Cancelado => Situacao == SituacaoDoJogo.Cancelado;
 
@@ -267,6 +280,16 @@ public class Jogo : ICaracteristicasDoJogo
         jogador.Resposta = RespostaDePresenca.Vou;
         jogador.RespondidoEm = agora;
         jogador.NaEspera = false;
+    }
+
+    /// <summary>
+    /// Disse Vou e não foi (depois do fim, com a avaliação aberta): deixa de ser participante. A espera não anda, porque o jogo
+    /// já acabou.
+    /// </summary>
+    public static void MarcarQueNaoFoi(JogadorDoJogo jogador, DateTimeOffset agora)
+    {
+        jogador.Resposta = RespostaDePresenca.NaoVou;
+        jogador.RespondidoEm = agora;
     }
 
     /// <summary>

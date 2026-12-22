@@ -16,6 +16,21 @@ public static class Resultado
     public static decimal? Nota(int somaDasEstrelas, int quantidade) =>
         quantidade == 0 ? null : Math.Round(somaDasEstrelas * 2m / quantidade, 1, MidpointRounding.AwayFromZero);
 
+    /// <summary>
+    /// Junta as partidas do ano, uma linha por jogador: a nota é a média das notas das partidas em que ele teve nota (uma casa) e
+    /// as estatísticas somam.
+    /// </summary>
+    public static IReadOnlyCollection<Participante> DoAno(IEnumerable<IReadOnlyCollection<Participante>> partidas) =>
+    [
+        .. partidas.SelectMany(p => p).GroupBy(p => p.UsuarioId).Select(dele => dele.First() with
+        {
+            Estatisticas = new Estatisticas(
+                dele.Sum(p => p.Estatisticas.Gols), dele.Sum(p => p.Estatisticas.Assistencias),
+                dele.Sum(p => p.Estatisticas.Defesas), dele.Sum(p => p.Estatisticas.Desarmes)),
+            Nota = dele.Average(p => p.Nota) is { } media ? Math.Round(media, 1, MidpointRounding.AwayFromZero) : null,
+        }),
+    ];
+
     /// <summary>Nota só com quem recebeu nota; gols, assistências, defesas e desarmes com todos.</summary>
     public static Rankings Rankings(IReadOnlyCollection<Participante> participantes) => new(
         Ranking(participantes.Where(p => p.Nota is not null), p => p.Nota!.Value),

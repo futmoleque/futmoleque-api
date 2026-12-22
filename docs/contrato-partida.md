@@ -41,6 +41,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 | `POST /jogos/{id}/ranking/publicar` | | admin | 200 `ResultadoResposta` · 403 · 404 · 409 antes do fim ou já publicado |
 | `GET /jogos/minha-carta` | | logado | 200 `CartaDoInicio` |
 | `GET /jogos/meus-totais` | `?mensalId=` (opcional) | logado | 200 `TotaisDoJogador` |
+| `GET /jogos/anteriores` | `?soAvulsos=true&pagina=1` (opcionais) | logado | 200 `{ jogos, temMais }` · 400 página menor que 1 |
 | `GET /jogos/{id}/resultado` | | do jogo | 200 `ResultadoResposta` · 404 · 409 ainda não publicado |
 
 ## Rotas que mudam
@@ -212,6 +213,9 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
     `base`: `premios` vazio e o resto nulo.
 - **Totais do jogador** (`GET /jogos/meus-totais`): `{ partidas, estatisticas }` de quem está logado nos jogos já **terminados** em que
   estava confirmado (fora cancelados), sem esperar o ranking. Com `mensalId`, só os daquele mensal, com os avulsos dele.
+- **Jogos anteriores** (`GET /jogos/anteriores`): os mesmos jogos dos totais, do mais recente ao mais antigo, 20 por página, sem prazo para
+  sumir. Cada item: `{ jogo, minhasEstatisticas, minhaNota }`, com `jogo` = `JogoResumo`; `minhaNota` só depois do ranking (nula sem
+  notas). Com `soAvulsos`, sem os jogos fixos dos mensais. Quem só administrou, sem jogar, não os vê aqui.
 - `meuResultado` (`{ nota, estatisticas }`, só para participante; nulo para os outros), `avaliacoes`, `participantes`,
   `naoForam` (jogadores do jogo que responderam "não vou"; removidos não contam) e `quemNaoAvaliou` (nomes, por nome).
   `publicadaEm`.

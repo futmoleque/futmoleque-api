@@ -94,6 +94,13 @@ public static class JogosEndpoints
             .Produces<JogoResumo[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        jogos.MapGet("/anteriores", JogosAnteriores.Listar)
+            .WithName("ListarJogosAnteriores")
+            .WithSummary("Os jogos terminados em que eu estava confirmado, do mais recente ao mais antigo, 20 por página, com os meus números e a minha nota.")
+            .Produces<PaginaDeJogosAnteriores>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
         jogos.MapGet("/minha-carta", CartasDoInicio.Obter)
             .WithName("ObterMinhaCarta")
             .WithSummary("A carta da tela inicial: a base, a inform com os prêmios da última partida, a Bola Bucha ou a de melhor do mês. Vale 7 dias ou até o próximo jogo.")

@@ -159,6 +159,7 @@ public static class JogosEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         convites.MapPost("/{codigo}/entrar", Convites.Entrar)
+            .AddEndpointFilter<RefazerSeMudou>()
             .WithName("EntrarPeloConvite")
             .WithSummary("Entra no mensal (vira mensalista) ou no avulso (vira convidado). Entrar de novo não duplica.")
             .Produces<ConviteAceito>()

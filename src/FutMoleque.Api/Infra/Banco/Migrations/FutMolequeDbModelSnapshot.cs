@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222141519_TiraDataInicioDoMensal";
+    public override string LastMigrationId => "20261222141812_AdicionaSolicitacao";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -523,6 +523,14 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(60)")
                     .HasColumnName("nome");
 
+                b.Property<string>("NomeNormalizado")
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("nome_normalizado")
+                    .HasComputedColumnSql("upper(translate(nome, 'áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ', 'aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN'))", true);
+
                 b.Property<DateOnly?>("Ocorrencia")
                     .HasColumnType("date")
                     .HasColumnName("ocorrencia");
@@ -675,6 +683,14 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(60)")
                     .HasColumnName("nome");
 
+                b.Property<string>("NomeNormalizado")
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("nome_normalizado")
+                    .HasComputedColumnSql("upper(translate(nome, 'áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ', 'aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN'))", true);
+
                 b.Property<string>("Piso")
                     .IsRequired()
                     .HasMaxLength(10)
@@ -785,6 +801,71 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.ToTable("jogo_nota", t =>
                     {
                         t.HasCheckConstraint("ck_jogo_nota_estrelas", "estrelas BETWEEN 1 AND 5");
+                    });
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Solicitacao", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<Guid?>("JogoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("jogo_id");
+
+                b.Property<Guid?>("MensalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mensal_id");
+
+                b.Property<Guid?>("RespondidaPorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("respondida_por_id");
+
+                b.Property<string>("Situacao")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("situacao");
+
+                b.Property<Guid>("UsuarioId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("usuario_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_solicitacao");
+
+                b.HasIndex("RespondidaPorId")
+                    .HasDatabaseName("ix_solicitacao_respondida_por_id");
+
+                b.HasIndex("UsuarioId")
+                    .HasDatabaseName("ix_solicitacao_usuario_id");
+
+                b.HasIndex("JogoId", "UsuarioId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_solicitacao_jogo_id_usuario_id")
+                    .HasFilter("situacao = 'Pendente'");
+
+                b.HasIndex("MensalId", "UsuarioId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_solicitacao_mensal_id_usuario_id")
+                    .HasFilter("situacao = 'Pendente'");
+
+                b.ToTable("solicitacao", t =>
+                    {
+                        t.HasCheckConstraint("ck_solicitacao_pelada", "(mensal_id IS NULL) <> (jogo_id IS NULL)");
                     });
             });
 
@@ -1186,6 +1267,40 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_jogo_nota_jogo_id");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Solicitacao", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Jogo", "Jogo")
+                    .WithMany()
+                    .HasForeignKey("JogoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_solicitacao_jogo_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Mensal", "Mensal")
+                    .WithMany()
+                    .HasForeignKey("MensalId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_solicitacao_mensal_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Contas.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("RespondidaPorId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_solicitacao_respondida_por_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Contas.Usuario", "Usuario")
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_solicitacao_usuario_id");
+
+                b.Navigation("Jogo");
+
+                b.Navigation("Mensal");
+
+                b.Navigation("Usuario");
             });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Localidades.Cidade", b =>

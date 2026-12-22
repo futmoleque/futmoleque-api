@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using FutMoleque.Api.Infra.Banco;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace FutMoleque.Api.Funcionalidades.Jogos;
 
@@ -82,19 +81,13 @@ public static class Convites
         else if (await AvulsoDoCodigoAsync(db, codigo, usuario.Id, cancelamento) is { } jogo)
         {
             jogo.Convidar(usuario.Id, OrigemNoJogo.Convidado, agora);
+            await Solicitacoes.FecharAsync(db, TipoDeJogo.Avulso, jogo.Id, usuario.Id, cancelamento);
             aceito = new ConviteAceito(TipoDeJogo.Avulso, jogo.Id);
         }
         else
             return TypedResults.NotFound();
 
-        try
-        {
-            await db.SaveChangesAsync(cancelamento);
-        }
-        catch (DbUpdateException erro) when (erro.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            // Dois cliques ao mesmo tempo: o outro já colocou a pessoa dentro.
-        }
+        await db.SaveChangesAsync(cancelamento); // dois cliques ao mesmo tempo: ver RefazerSeMudou
         return TypedResults.Ok(aceito);
     }
 
@@ -108,6 +101,7 @@ public static class Convites
             .ToListAsync(cancelamento);
         foreach (var jogo in futuros)
             jogo.Convidar(usuarioId, membro.OrigemNoJogo, agora);
+        await Solicitacoes.FecharAsync(db, TipoDeJogo.Mensal, mensal.Id, usuarioId, cancelamento);
     }
 
     private static Task<Mensal?> MensalDoCodigoAsync(FutMolequeDb db, string codigo, CancellationToken cancelamento) =>

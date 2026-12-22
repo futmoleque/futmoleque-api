@@ -50,6 +50,9 @@ public class Usuario : IdentityUser<Guid>
     /// <summary>Nome no JWT: o apelido, senão o primeiro nome; o e-mail só antes do passo 1.</summary>
     public string NomeDeExibicao => Apelido ?? PrimeiroNome ?? Email!;
 
+    /// <summary>Para quem ainda não divide pelada com ele: nunca o e-mail, mesmo sem nome no cadastro.</summary>
+    public string NomePublico => Apelido ?? PrimeiroNome ?? "Jogador";
+
     private string? PrimeiroNome => Nome?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
 
     /// <summary>A cidade é obrigatória no passo 1: com ela, o passo foi salvo.</summary>
@@ -75,7 +78,7 @@ public class Usuario : IdentityUser<Guid>
     public static string NormalizarParaBusca(string texto)
     {
         var semAcento = texto.Trim().Normalize(NormalizationForm.FormD)
-            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark);
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark && !char.IsControl(c));
         return new string([.. semAcento]).Normalize(NormalizationForm.FormC).ToUpperInvariant();
     }
 

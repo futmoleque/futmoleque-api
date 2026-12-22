@@ -36,6 +36,14 @@ public static class RankingDoMensal
         return TypedResults.Ok(new RankingDoAno(pedido, partidas.Count, Resultado.Rankings(Resultado.DoAno(partidas)), mes));
     }
 
+    /// <summary>O último mês que já terminou, no fuso do mensal: do começo dele ao começo do mês atual.</summary>
+    internal static (DateTimeOffset Desde, DateTimeOffset Ate) MesPassado(DateTimeOffset agora, TimeZoneInfo fuso)
+    {
+        var hoje = Agenda.DataNoFuso(agora, fuso);
+        var esteMes = new DateOnly(hoje.Year, hoje.Month, 1);
+        return (InicioDoDia(esteMes.AddMonths(-1), fuso), InicioDoDia(esteMes, fuso));
+    }
+
     private static DateTimeOffset InicioDoDia(DateOnly dia, TimeZoneInfo fuso) =>
         Agenda.Intervalo(dia, TimeOnly.MinValue, 0, fuso).Inicio.ToUniversalTime();
 }

@@ -4,7 +4,7 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
 /// A carta da tela inicial de quem está logado (Issue #82). premios: tudo o que vai escrito embaixo, na ordem. nota e estatisticas: as da
-/// partida ou do mês. valeAte: quando volta à base (7 dias ou o próximo jogo). Na base, premios vazio e o resto nulo.
+/// partida ou do mês. valeAte: quando a carta muda (7 dias ou o próximo jogo). Na base, premios vazio e o resto nulo.
 /// </summary>
 public record CartaDoInicio(
     TipoDaCartaDoInicio Tipo, PremioDoJogador[] Premios, decimal? Nota, Estatisticas? Estatisticas, DateTimeOffset? ValeAte);

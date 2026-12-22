@@ -94,7 +94,7 @@ public static class JogosEndpoints
             .Produces<JogoResumo[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        jogos.MapGet("/minha-carta", () => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+        jogos.MapGet("/minha-carta", CartasDoInicio.Obter)
             .WithName("ObterMinhaCarta")
             .WithSummary("A carta da tela inicial: a base, a inform com os prêmios da última partida, a Bola Bucha ou a de melhor do mês. Vale 7 dias ou até o próximo jogo.")
             .Produces<CartaDoInicio>()

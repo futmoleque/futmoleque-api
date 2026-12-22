@@ -204,8 +204,9 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
     começa depois de o ranking sair), o que vier primeiro: `valeAte`. No instante `valeAte` já é a base.
   - `inform`: um ou mais destaques na mesma partida (`melhorDaPartida`, `artilheiro`, `garcom`, `paredao`, `xerife`), todos em `premios`.
     `bolaBucha`: só ela em `premios`, mesmo que a pessoa tenha outro destaque. Mais de uma partida valendo: a que saiu por último.
-  - `mes`: 1º da nota no ranking do mês de um mensal, com o mês terminado e todos os jogos dele com ranking; vale a contar daí. Vem antes
-    das cartas da partida; `premios` traz `melhorDoMes` e, depois, os da inform que ainda vale (a Bola Bucha não entra).
+  - `mes`: 1º da nota no ranking do mês passado de um mensal, com o mês terminado e todos os jogos dele com ranking; vale a contar daí. Vem antes
+    das cartas da partida; `premios` traz `melhorDoMes` e, depois, os da inform que ainda vale (a Bola Bucha não entra). Com mais de um
+    prêmio, `valeAte` é quando o primeiro deles acaba e a carta muda. Melhor em dois mensais: um `melhorDoMes` de cada.
   - `premios`: `[{ premio, origem, valor }]`, com `origem` = nome do jogo ou do mensal. `nota` e `estatisticas`: da partida ou do mês.
     `base`: `premios` vazio e o resto nulo.
 - `meuResultado` (`{ nota, estatisticas }`, só para participante; nulo para os outros), `avaliacoes`, `participantes`,

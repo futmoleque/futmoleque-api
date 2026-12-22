@@ -8,7 +8,7 @@ namespace FutMoleque.Api.Testes;
 public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica)
 {
     /// <summary>Destaque como a API devolve para um NovoJogador (sem foto).</summary>
-    private static Destaque Destaque(JogadorDeTeste jogador, decimal valor) => new(jogador.Id, jogador.Nome, valor, "Jogador de Teste", Posicao.MEI, null);
+    private static Destaque Destaque(JogadorDeTeste jogador, decimal valor) => new(jogador.Id, jogador.Nome, valor, "Jogador de Teste", Posicao.MEI, null, false);
 
     [Fact]
     public async Task Resultado_com_medias_rankings_destaques_e_numeros()

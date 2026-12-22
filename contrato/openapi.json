@@ -2643,6 +2643,365 @@
         ]
       }
     },
+    "/jogos/{id}/sem-conta": {
+      "post": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só admin, até o fim do jogo. Põe em campo quem não está no app; lotado antes do início, na espera. O mesmo nome no mensal é a mesma pessoa.",
+        "operationId": "InserirJogadorSemConta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JogadorSemContaRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só admin. Quem não tem conta e está em outros jogos deste mensal, mas não neste. No avulso solto, vazia.",
+        "operationId": "SugerirJogadoresSemConta",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JogadorSemConta"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/times/sortear": {
+      "post": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só admin, até o fim do jogo. Divide os confirmados em times equilibrados, sem gravar.",
+        "operationId": "SortearTimes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SorteioRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesSorteados"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/times": {
+      "put": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só admin, até o fim do jogo. Substitui os times (só confirmados); lista vazia desfaz.",
+        "operationId": "SalvarTimes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimesRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/jogos/{id}/jogadores/{usuarioId}": {
       "delete": {
         "tags": [
@@ -3885,7 +4244,8 @@
           "participantes",
           "avaliacoes",
           "quemNaoAvaliou",
-          "minhaExperiencia"
+          "minhaExperiencia",
+          "avaliadores"
         ],
         "type": "object",
         "properties": {
@@ -3957,6 +4317,14 @@
                 "$ref": "#/components/schemas/MinhaExperiencia"
               }
             ]
+          },
+          "avaliadores": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4481,7 +4849,8 @@
           "valor",
           "nomeCompleto",
           "posicaoEmCampo",
-          "fotoAtualizadaEm"
+          "fotoAtualizadaEm",
+          "semConta"
         ],
         "type": "object",
         "properties": {
@@ -4519,6 +4888,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "semConta": {
+            "type": "boolean"
           }
         }
       },
@@ -4647,7 +5019,9 @@
           "desarmes",
           "avaliou",
           "nomeCompleto",
-          "fotoAtualizadaEm"
+          "fotoAtualizadaEm",
+          "semConta",
+          "time"
         ],
         "type": "object",
         "properties": {
@@ -4712,6 +5086,18 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "semConta": {
+            "type": "boolean"
+          },
+          "time": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4994,7 +5380,9 @@
           "posicaoNaEspera",
           "administrador",
           "nomeCompleto",
-          "fotoAtualizadaEm"
+          "fotoAtualizadaEm",
+          "semConta",
+          "time"
         ],
         "type": "object",
         "properties": {
@@ -5042,6 +5430,18 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "semConta": {
+            "type": "boolean"
+          },
+          "time": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5057,6 +5457,51 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "JogadorSemConta": {
+        "required": [
+          "usuarioId",
+          "nome",
+          "posicao"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "posicao": {
+            "$ref": "#/components/schemas/Posicao"
+          }
+        }
+      },
+      "JogadorSemContaRequisicao": {
+        "required": [
+          "nome",
+          "posicao"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "maxLength": 40,
+            "minLength": 2,
+            "pattern": "^\\P{Cc}+$",
+            "type": "string"
+          },
+          "posicao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
           }
         }
       },
@@ -5285,7 +5730,8 @@
           "posicaoEmCampo",
           "valor",
           "nomeCompleto",
-          "fotoAtualizadaEm"
+          "fotoAtualizadaEm",
+          "semConta"
         ],
         "type": "object",
         "properties": {
@@ -5331,6 +5777,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "semConta": {
+            "type": "boolean"
           }
         }
       },
@@ -5876,7 +6325,8 @@
           "avaliou",
           "souEu",
           "nomeCompleto",
-          "fotoAtualizadaEm"
+          "fotoAtualizadaEm",
+          "semConta"
         ],
         "type": "object",
         "properties": {
@@ -5912,6 +6362,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "semConta": {
+            "type": "boolean"
           }
         }
       },
@@ -6307,7 +6760,8 @@
           "avaliacoes",
           "participantes",
           "naoForam",
-          "quemNaoAvaliou"
+          "quemNaoAvaliou",
+          "avaliadores"
         ],
         "type": "object",
         "properties": {
@@ -6360,6 +6814,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "avaliadores": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -6442,9 +6904,97 @@
           }
         }
       },
+      "SorteioRequisicao": {
+        "required": [
+          "quantidade"
+        ],
+        "type": "object",
+        "properties": {
+          "quantidade": {
+            "maximum": 6,
+            "minimum": 2,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "Stream": {
         "type": "string",
         "format": "binary"
+      },
+      "TimeRequisicao": {
+        "required": [
+          "jogadores"
+        ],
+        "type": "object",
+        "properties": {
+          "jogadores": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "TimeSorteado": {
+        "required": [
+          "numero",
+          "jogadores"
+        ],
+        "type": "object",
+        "properties": {
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "jogadores": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "TimesRequisicao": {
+        "required": [
+          "times"
+        ],
+        "type": "object",
+        "properties": {
+          "times": {
+            "maxItems": 6,
+            "minItems": 0,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeRequisicao"
+            }
+          }
+        }
+      },
+      "TimesSorteados": {
+        "required": [
+          "times"
+        ],
+        "type": "object",
+        "properties": {
+          "times": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeSorteado"
+            }
+          }
+        }
       },
       "TipoDeJogo": {
         "enum": [

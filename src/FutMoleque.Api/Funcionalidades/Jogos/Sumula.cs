@@ -80,5 +80,5 @@ public static class Sumula
     private static EstatisticaDoJogador Linha(JogadorDoJogo jogador, EstatisticaDoJogo? estatistica, bool avaliou) => new(
         jogador.UsuarioId, jogador.Usuario.NomeDeExibicao, jogador.Usuario.PosicaoPrincipal,
         estatistica?.Gols ?? 0, estatistica?.Assistencias ?? 0, estatistica?.Defesas ?? 0, estatistica?.Desarmes ?? 0,
-        avaliou, jogador.Usuario.NomeCompleto, jogador.Usuario.FotoAtualizadaEm);
+        avaliou, jogador.Usuario.NomeCompleto, jogador.Usuario.FotoAtualizadaEm, jogador.Usuario.SemConta, Time: null);
 }

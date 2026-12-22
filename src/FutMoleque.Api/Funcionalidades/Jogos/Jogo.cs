@@ -71,6 +71,8 @@ public class Jogo : ICaracteristicasDoJogo
             ? j.Mensal.Membros.Any(m => m.UsuarioId == usuarioId && m.Papel == PapelNoMensal.Organizador)
             : j.Jogadores.Any(x => x.UsuarioId == usuarioId && x.Origem == OrigemNoJogo.Organizador);
 
+    public const int MaximoDeTimes = 6;
+
     public TimeZoneInfo FusoHorario => Agenda.FusoHorario(Fuso);
     public bool Cancelado => Situacao == SituacaoDoJogo.Cancelado;
 

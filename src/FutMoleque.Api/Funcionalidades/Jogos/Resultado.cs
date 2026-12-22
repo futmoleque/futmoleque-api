@@ -10,7 +10,8 @@ public static class Resultado
 {
     /// <summary>Um participante com as estatísticas e a nota da partida (nula sem notas recebidas).</summary>
     public record Participante(
-        Guid UsuarioId, string Nome, Posicao? Posicao, Estatisticas Estatisticas, decimal? Nota, string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
+        Guid UsuarioId, string Nome, Posicao? Posicao, Estatisticas Estatisticas, decimal? Nota, string NomeCompleto, DateTimeOffset? FotoAtualizadaEm,
+        bool SemConta = false);
 
     /// <summary>Média das notas recebidas (estrelas x 2, de 2 a 10), com uma casa. Sem notas: nula.</summary>
     public static decimal? Nota(int somaDasEstrelas, int quantidade) =>
@@ -62,7 +63,7 @@ public static class Resultado
             .OrderByDescending(valor)
             .ThenByDescending(p => p.Nota ?? decimal.MinValue)
             .ThenBy(p => p.Nome, StringComparer.CurrentCultureIgnoreCase)
-            .Select((p, i) => new LinhaDoRanking(i + 1, p.UsuarioId, p.Nome, p.Posicao, valor(p), p.NomeCompleto, p.FotoAtualizadaEm)),
+            .Select((p, i) => new LinhaDoRanking(i + 1, p.UsuarioId, p.Nome, p.Posicao, valor(p), p.NomeCompleto, p.FotoAtualizadaEm, p.SemConta)),
     ];
 
     private static Destaque? PrimeiroComValor(LinhaDoRanking[] ranking) =>
@@ -70,5 +71,5 @@ public static class Resultado
 
     private static Destaque? Destaque(LinhaDoRanking? linha) =>
         linha is null ? null : new Destaque(
-            linha.UsuarioId, linha.Nome, linha.Valor, linha.NomeCompleto, linha.PosicaoEmCampo, linha.FotoAtualizadaEm);
+            linha.UsuarioId, linha.Nome, linha.Valor, linha.NomeCompleto, linha.PosicaoEmCampo, linha.FotoAtualizadaEm, linha.SemConta);
 }

@@ -24,6 +24,48 @@ public record ConvidadosRequisicao(
     [property: Required(ErrorMessage = "Escolha os jogadores."), Length(1, 20, ErrorMessage = "Convide de 1 a 20 jogadores por vez.")]
     Guid[] UsuarioIds);
 
+/// <summary>
+/// Quem joga e não está no app (Issue #71): só o nome e a posição. O mesmo nome (sem diferença de acento e maiúsculas) no mesmo
+/// mensal é a mesma pessoa.
+/// </summary>
+public record JogadorSemContaRequisicao(
+    [property: Required(ErrorMessage = "Informe o nome."), StringLength(Usuario.MaximoDoNomeSemConta, MinimumLength = Usuario.MinimoDoNomeSemConta, ErrorMessage = "O nome precisa ter de 2 a 40 caracteres."),
+        RegularExpression(@"^\P{Cc}+$", ErrorMessage = "Nome inválido.")]
+    string Nome,
+    [property: Required(ErrorMessage = "Escolha a posição.")]
+    Posicao? Posicao) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexto)
+    {
+        if (Usuario.SemEspacosSobrando(Nome).Length < Usuario.MinimoDoNomeSemConta)
+            yield return new ValidationResult("O nome precisa ter de 2 a 40 caracteres.", [nameof(Nome)]);
+    }
+}
+
+/// <summary>Sugestão: alguém sem conta que está em outro jogo deste mensal e não está neste.</summary>
+public record JogadorSemConta(Guid UsuarioId, string Nome, Posicao Posicao);
+
+/// <summary>Em quantos times dividir os confirmados.</summary>
+public record SorteioRequisicao(
+    [property: Required(ErrorMessage = "Escolha quantos times."), Range(2, Jogo.MaximoDeTimes, ErrorMessage = "De 2 a 6 times.")]
+    int? Quantidade);
+
+/// <summary>O sorteio, sem gravar: quem confirma manda no PUT. Nunca traz a média usada para equilibrar.</summary>
+public record TimesSorteados(TimeSorteado[] Times);
+
+/// <summary>Um time do sorteio. numero: de 1 em diante (Time A, B, C...).</summary>
+public record TimeSorteado(int Numero, Guid[] Jogadores);
+
+/// <summary>Os times do jogo, na ordem (o 1º é o time 1). Substitui os que havia; lista vazia desfaz. Confirmado fora da lista fica sem time.</summary>
+public record TimesRequisicao(
+    [property: Required(ErrorMessage = "Informe os times."), Length(0, Jogo.MaximoDeTimes, ErrorMessage = "No máximo 6 times.")]
+    TimeRequisicao[] Times);
+
+/// <summary>Quem joga no time (só confirmados, cada um num time só).</summary>
+public record TimeRequisicao(
+    [property: Required(ErrorMessage = "Informe os jogadores do time.")]
+    Guid[] Jogadores);
+
 /// <summary>As quatro estatísticas de um jogador na partida, cada uma de 0 a 30.</summary>
 public record EstatisticasRequisicao(
     [property: Required(ErrorMessage = "Informe os gols."), Range(0, 30, ErrorMessage = "Os gols vão de 0 a 30.")]
@@ -38,10 +80,11 @@ public record EstatisticasRequisicao(
 /// <summary>Estatísticas como estão salvas (sem lançamento, tudo 0).</summary>
 public record Estatisticas(int Gols, int Assistencias, int Defesas, int Desarmes);
 
-/// <summary>Linha da súmula: um participante (confirmado) e as estatísticas dele. avaliou: mandou as notas de todos os outros.</summary>
+/// <summary>Linha da súmula: um participante (confirmado) e as estatísticas dele. avaliou: mandou as notas de todos os outros.
+/// time: de 1 a 6, nulo sem time.</summary>
 public record EstatisticaDoJogador(
     Guid UsuarioId, string Nome, Posicao? Posicao, int Gols, int Assistencias, int Defesas, int Desarmes, bool Avaliou,
-    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
+    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm, bool SemConta, int? Time);
 
 /// <summary>Nota de 1 a 5 estrelas para outro participante.</summary>
 public record NotaRequisicao(
@@ -86,22 +129,23 @@ public record ComentarioDoOrganizador(bool Positiva, string Comentario, string J
 /// <summary>Fase da avaliação e prazos. terminaEm: fim do jogo + 24 h (nulo antes do fim). publicadaEm: quando o ranking saiu.</summary>
 public record AvaliacaoDoJogo(FaseDaAvaliacao Fase, DateTimeOffset? TerminaEm, DateTimeOffset? PublicadaEm);
 
-/// <summary>Participante da avaliação (confirmado no fim do jogo). souEu marca quem está logado.</summary>
+/// <summary>Participante da avaliação (confirmado no fim do jogo). souEu marca quem está logado. semConta: recebe nota, mas não avalia.</summary>
 public record ParticipanteDaAvaliacao(Guid UsuarioId, string Nome, Posicao? Posicao, bool Avaliou, bool SouEu,
-    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
+    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm, bool SemConta);
 
 /// <summary>
 /// Avaliação vista por quem está logado. minhasEstatisticas, minhasNotas e minhaExperiencia só para participante.
+/// avaliadores: os participantes com conta, o total de "avaliacoes de avaliadores"; quem não tem conta não entra em quemNaoAvaliou.
 /// Sigilo: nenhuma nota dada por outro vem aqui, nem para admin.
 /// </summary>
 public record AvaliacaoResposta(
     FaseDaAvaliacao Fase, DateTimeOffset? TerminaEm, DateTimeOffset? PublicadaEm, bool SouParticipante, bool JaAvaliei,
     Estatisticas? MinhasEstatisticas, MinhaNota[] MinhasNotas, ParticipanteDaAvaliacao[] Participantes,
-    int Avaliacoes, string[] QuemNaoAvaliou, MinhaExperiencia? MinhaExperiencia);
+    int Avaliacoes, string[] QuemNaoAvaliou, MinhaExperiencia? MinhaExperiencia, int Avaliadores);
 
 /// <summary>Uma linha de um ranking. valor: a nota (uma casa) ou a estatística. posicaoEmCampo: a posição principal.</summary>
 public record LinhaDoRanking(int Posicao, Guid UsuarioId, string Nome, Posicao? PosicaoEmCampo, decimal Valor,
-    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
+    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm, bool SemConta);
 
 /// <summary>Os cinco rankings. Nota só com quem recebeu nota; os outros com todos os participantes.</summary>
 public record Rankings(
@@ -114,7 +158,7 @@ public record RankingDoAno(int Ano, int Partidas, Rankings Rankings);
 
 /// <summary>Um destaque da partida.</summary>
 public record Destaque(
-    Guid UsuarioId, string Nome, decimal Valor, string NomeCompleto, Posicao? PosicaoEmCampo, DateTimeOffset? FotoAtualizadaEm);
+    Guid UsuarioId, string Nome, decimal Valor, string NomeCompleto, Posicao? PosicaoEmCampo, DateTimeOffset? FotoAtualizadaEm, bool SemConta);
 
 /// <summary>Destaques; nulo quando ninguém tem (estatística zerada, sem notas, Bola Bucha com menos de 3 notas).</summary>
 public record Destaques(
@@ -123,10 +167,10 @@ public record Destaques(
 /// <summary>A nota (média das recebidas, uma casa; nula sem notas) e as estatísticas de quem está logado.</summary>
 public record MeuResultado(decimal? Nota, Estatisticas Estatisticas);
 
-/// <summary>Resultado publicado. meuResultado só para participante.</summary>
+/// <summary>Resultado publicado. meuResultado só para participante. avaliadores: os participantes com conta.</summary>
 public record ResultadoResposta(
     DateTimeOffset PublicadaEm, Rankings Rankings, Destaques Destaques, MeuResultado? MeuResultado,
-    int Avaliacoes, int Participantes, int NaoForam, string[] QuemNaoAvaliou);
+    int Avaliacoes, int Participantes, int NaoForam, string[] QuemNaoAvaliou, int Avaliadores);
 
 /// <summary>
 /// aguardando: antes do fim do jogo; aberta: do fim até 24 h depois; encerrada: um admin fechou antes (o ranking ainda não saiu);

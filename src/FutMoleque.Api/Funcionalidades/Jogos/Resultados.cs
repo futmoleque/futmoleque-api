@@ -58,7 +58,7 @@ public static class Resultados
             RespostasDeJogos.Avaliacao(jogo, agora).PublicadaEm!.Value, rankings, Resultado.Destaques(rankings),
             meu is null ? null : new MeuResultado(meu.Nota, meu.Estatisticas),
             avaliaram.Count, participantes.Count, jogo.Ativos.Count(j => j.Resposta == RespostaDePresenca.NaoVou),
-            RespostasDeJogos.QuemNaoAvaliou(participantes, avaliaram));
+            RespostasDeJogos.QuemNaoAvaliou(participantes, avaliaram), RespostasDeJogos.Avaliadores(jogo));
     }
 
     /// <summary>
@@ -83,7 +83,7 @@ public static class Resultados
             .Select(p => new Resultado.Participante(
                 p.UsuarioId, p.Usuario.NomeDeExibicao, p.Usuario.PosicaoPrincipal,
                 estatisticas.GetValueOrDefault((j.Id, p.UsuarioId)) ?? new Estatisticas(0, 0, 0, 0), notas.GetValueOrDefault((j.Id, p.UsuarioId)),
-                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm))
+                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm, p.Usuario.SemConta))
             .ToList());
     }
 }

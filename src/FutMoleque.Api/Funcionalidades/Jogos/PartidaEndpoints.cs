@@ -106,7 +106,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPost("/{id:guid}/sem-conta", (Guid id, JogadorSemContaRequisicao corpo) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+        jogos.MapPost("/{id:guid}/sem-conta", SemConta.Inserir)
             .AddEndpointFilter<RefazerSeMudou>()
             .WithName("InserirJogadorSemConta")
             .WithSummary("Só admin, até o fim do jogo. Põe em campo quem não está no app; lotado antes do início, na espera. O mesmo nome no mensal é a mesma pessoa.")
@@ -117,7 +117,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapGet("/{id:guid}/sem-conta", (Guid id) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+        jogos.MapGet("/{id:guid}/sem-conta", SemConta.Sugerir)
             .WithName("SugerirJogadoresSemConta")
             .WithSummary("Só admin. Quem não tem conta e está em outros jogos deste mensal, mas não neste. No avulso solto, vazia.")
             .Produces<JogadorSemConta[]>()

@@ -4,7 +4,7 @@ Fonte da verdade: [`contrato/openapi.json`](../contrato/openapi.json), gerado a 
 `src/FutMoleque.Api/Funcionalidades/Jogos` (Issue #55). Regras no plano da partida (`docs/plano-partida.md` da pasta do projeto).
 Implementação: #56 (administradores, busca, adicionar e remover jogador), #57 (súmula e encerrar partida) e
 #58 (avaliação, ranking e resultado). Fluxo dos vídeos: #69 (convidados, foto e dados novos nas respostas) e #70 (experiência,
-avaliações do organizador, "Não fui" e ranking do ano).
+avaliações do organizador, "Não fui" e ranking do ano), #71 (jogador sem conta) e #72 (separar times).
 
 Todas as rotas pedem o JWT. **Admin** = organizador ou administrador. No mensal os admins valem para o mensal e todos os
 jogos dele (inclusive os avulsos do mensal); no avulso solto, para o avulso. Quem não é do mensal ou do jogo recebe 404.
@@ -21,6 +21,8 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 | `PUT /jogos/{id}/administradores` | `{ usuarioIds }` | admin do avulso solto | 200 jogo · 400 não é do avulso · 403 · 404 · 409 jogo de mensal |
 | `POST /jogos/{id}/jogadores` | `{ usuarioId }` | admin | 200 jogo · 400 · 403 · 404 · 409 cancelado ou já terminou |
 | `POST /jogos/{id}/convidados` | `{ usuarioIds: [1 a 20] }` | admin | 200 jogo · 400 `UsuarioIds` · 403 · 404 · 409 o jogo começou ou foi cancelado |
+| `POST /jogos/{id}/sem-conta` | `{ nome, posicao }` | admin | 200 jogo · 400 `Nome`, `Posicao` · 403 · 404 · 409 já está no jogo, cancelado ou já terminou |
+| `GET /jogos/{id}/sem-conta` | | admin | 200 `[{ usuarioId, nome, posicao }]` · 403 · 404 |
 | `GET /jogadores/{usuarioId}/foto` | | quem divide jogo ou mensal com ele (ou ele mesmo) | 200 bytes · 404 |
 | `DELETE /jogos/{id}/jogadores/{usuarioId}` | | admin | 204 · 403 · 404 · 409 organizador, cancelado ou já terminou |
 | `GET /jogos/{id}/estatisticas` | | do jogo | 200 súmula `[EstatisticaDoJogador]` |
@@ -56,6 +58,8 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   jogos publicados) e `precoMensal` (só no jogo de mensal).
 - **Respostas com jogador (Issue #69):** `nomeCompleto` e `fotoAtualizadaEm` (nulo sem foto) em `JogadorNoJogo`, `MembroDoMensal`,
   `ParticipanteDaAvaliacao`, `EstatisticaDoJogador`, `LinhaDoRanking` e `Destaque` (este também `posicaoEmCampo`). A busca não traz foto.
+- **Sem conta (Issue #71):** `semConta` em `JogadorNoJogo`, `ParticipanteDaAvaliacao`, `EstatisticaDoJogador`, `LinhaDoRanking` e `Destaque`;
+  `avaliadores` (participantes com conta) em `AvaliacaoResposta` e `ResultadoResposta`: o total de "2 de 5 avaliaram".
 
 ## Regras
 
@@ -78,6 +82,15 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   pedido pendente de quem foi convidado para o avulso.
 - **Foto** (`GET /jogadores/{usuarioId}/foto`, Issue #69): os bytes, com `Cache-Control: private, no-cache`, para quem é do mesmo mensal ou vê
   um jogo em que a pessoa está. Estranho, pessoa tirada do jogo e quem não tem foto: 404. `fotoAtualizadaEm` muda a cada foto nova.
+- **Sem conta** (`/jogos/{id}/sem-conta`, Issue #71): uma linha de `usuario` só com nome (2 a 40, sem espaço sobrando) e posição, marcada
+  `sem_conta`, sem e-mail e sem senha (o banco confere). Não entra por nenhuma rota de conta, não recebe e-mail e não aparece na busca.
+  - É do mensal (e dos avulsos dele) ou só do avulso solto onde foi criada. Ali, o mesmo nome, sem diferença de acento e maiúsculas, é a
+    mesma pessoa: volta com o mesmo id e a posição mandada agora, e o ranking do ano soma. Em outra pelada é outra pessoa.
+  - Entra como convidado que disse Vou, com a regra de Adicionar. Já está no jogo com esse nome (mesmo com Não vou): 409. Tirada do
+    jogo, volta por esta rota. Presença, estatísticas e remover usam as rotas de sempre. Nome igual ao de quem tem conta pode.
+  - `GET`: quem está em outro jogo do mensal (sem ter sido tirado) e não neste, por nome; no avulso solto, vazia.
+  - Recebe notas e entra em rankings e destaques, mas não avalia: não vem em `quemNaoAvaliou` nem conta em `avaliadores`. Avaliou quem deu nota
+    a todos os outros, inclusive a ela. `nome` e `nomeCompleto` trazem o nome inteiro. Não pode ser admin nem mensalista (400).
 - **Remover:** do jogo, até o fim (a espera anda); do mensal, sai dos jogos que ainda não começaram e deixa de ver o
   mensal. O organizador não sai (409). Quem é tirado de um jogo fica marcado como removido nesse jogo
   (`jogo_jogador.removido_em`): some das listas e contagens, não vê o jogo em `/jogos/proximos` nem no mensal (próximo

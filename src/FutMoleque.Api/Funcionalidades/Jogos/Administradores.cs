@@ -42,6 +42,8 @@ public static class Administradores
             return Problemas.Conflito("O jogo do mensal usa os administradores do mensal.");
         if (corpo.UsuarioIds.Any(usuarioId => jogo.JogadorDe(usuarioId) is null))
             return Problemas.Campo(nameof(corpo.UsuarioIds), "Só quem é do avulso pode ser administrador.");
+        if (corpo.UsuarioIds.Any(usuarioId => jogo.JogadorDe(usuarioId)!.Usuario.SemConta))
+            return Problemas.Campo(nameof(corpo.UsuarioIds), "Quem não tem conta não pode ser administrador.");
 
         jogo.DefinirAdministradores(corpo.UsuarioIds);
         await db.SaveChangesAsync(cancelamento);

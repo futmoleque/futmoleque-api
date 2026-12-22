@@ -22,6 +22,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
     public DbSet<DiaSemana> DiasDaSemana => Set<DiaSemana>();
     public DbSet<EstatisticaDoJogo> EstatisticasDosJogos => Set<EstatisticaDoJogo>();
     public DbSet<NotaDoJogo> NotasDosJogos => Set<NotaDoJogo>();
+    public DbSet<Solicitacao> Solicitacoes => Set<Solicitacao>();
     public DbSet<AvaliacaoEnviada> AvaliacoesEnviadas => Set<AvaliacaoEnviada>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
@@ -180,6 +181,18 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             nota.HasIndex(n => n.AvaliadorId);
             nota.HasIndex(n => n.AvaliadoId);
         });
+        modelo.Entity<Solicitacao>(solicitacao =>
+        {
+            solicitacao.ToTable("solicitacao", tabela => tabela.HasCheckConstraint("ck_solicitacao_pelada", "(mensal_id IS NULL) <> (jogo_id IS NULL)"));
+            solicitacao.Property(s => s.Situacao).HasConversion<string>().HasMaxLength(10).IsConcurrencyToken(); // a primeira resposta vale
+            solicitacao.HasOne(s => s.Mensal).WithMany().HasForeignKey(s => s.MensalId).OnDelete(DeleteBehavior.Cascade);
+            solicitacao.HasOne(s => s.Jogo).WithMany().HasForeignKey(s => s.JogoId).OnDelete(DeleteBehavior.Cascade);
+            solicitacao.HasOne(s => s.Usuario).WithMany().HasForeignKey(s => s.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            solicitacao.HasOne<Usuario>().WithMany().HasForeignKey(s => s.RespondidaPorId).OnDelete(DeleteBehavior.SetNull);
+            // No máximo um pedido pendente por pessoa em cada pelada.
+            solicitacao.HasIndex(s => new { s.MensalId, s.UsuarioId }).IsUnique().HasFilter("situacao = 'Pendente'");
+            solicitacao.HasIndex(s => new { s.JogoId, s.UsuarioId }).IsUnique().HasFilter("situacao = 'Pendente'");
+        });
         modelo.Entity<AvaliacaoEnviada>(avaliacao =>
         {
             avaliacao.ToTable("jogo_avaliacao");
@@ -193,6 +206,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
     private static void CaracteristicasDoJogo<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> entidade) where T : class, ICaracteristicasDoJogo
     {
         entidade.Property(e => e.Nome).HasMaxLength(60);
+        entidade.Property<string>("NomeNormalizado").HasMaxLength(60).HasComputedColumnSql(NomeSemAcento, stored: true);
         entidade.Property(e => e.Local).HasMaxLength(80);
         entidade.Property(e => e.Piso).HasConversion<string>().HasMaxLength(10);
         entidade.Property(e => e.Intensidade).HasConversion<string>().HasMaxLength(10);

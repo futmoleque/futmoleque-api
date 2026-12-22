@@ -18,6 +18,8 @@ public class Jogo : ICaracteristicasDoJogo
     /// <summary>Só no jogo do tipo mensal: a data do jogo pela regra (única por horário). Não muda ao editar o jogo.</summary>
     public DateOnly? Ocorrencia { get; init; }
     public string Nome { get; set; } = "";
+    /// <summary>Calculado pelo banco (maiúsculas e sem acento), para a busca.</summary>
+    public string NomeNormalizado { get; private set; } = "";
     public string Local { get; set; } = "";
     public int JogadoresPorLado { get; set; }
     public Piso Piso { get; set; }

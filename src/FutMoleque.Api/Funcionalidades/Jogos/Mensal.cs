@@ -50,6 +50,8 @@ public class Mensal : ICaracteristicasDoJogo
 
     public Guid Id { get; init; } = Guid.CreateVersion7();
     public string Nome { get; set; } = "";
+    /// <summary>Calculado pelo banco (maiúsculas e sem acento), para a busca.</summary>
+    public string NomeNormalizado { get; private set; } = "";
     public string Local { get; set; } = "";
     public int DuracaoMinutos { get; private set; }
     public int JogadoresPorLado { get; set; }

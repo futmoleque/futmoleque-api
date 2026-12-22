@@ -3,7 +3,7 @@
 Fonte da verdade: [`contrato/openapi.json`](../contrato/openapi.json), gerado a partir de
 `src/FutMoleque.Api/Funcionalidades/Jogos` (Issue #41). Regras no plano de jogos (`docs/plano-jogos.md` da pasta do projeto).
 As rotas estão implementadas nas Issues #42 (mensal), #43 (avulso e conflito), #44 (convites, presença e próximas peladas)
-#49 (mensal com vários horários na semana) e #50 (início e fim automáticos).
+#49 (mensal com vários horários na semana), #50 (início e fim automáticos) e #65 (busca de peladas e solicitações).
 
 Todas as rotas pedem o JWT (`Authorization: Bearer`). Quem não é do mensal (ou convidado do avulso) recebe 404,
 para não revelar que ele existe. Erros seguem o Problem Details; validação traz `errors` por campo (ex.: `Jogo.Nome`).
@@ -29,6 +29,11 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 | `POST /jogos/{id}/convite` | | 200 `{ codigo }` · 403 · 404 · 409 jogo de mensal (usa o convite do mensal) |
 | `GET /convites/{codigo}` | | 200 prévia · 404 código que não existe ou foi trocado |
 | `POST /convites/{codigo}/entrar` | | 200 `{ tipo, id }` (para onde ir) · 404. Entrar de novo não duplica |
+| `GET /peladas?busca=` | | 200 `[PeladaEncontrada]` (até 10 mensais e 10 avulsos; menos de 3 letras: lista vazia) |
+| `POST /solicitacoes` | `{ tipo: mensal \| avulso, peladaId }` | 204 (pedir de novo não duplica) · 400 · 404 · 409 já está na pelada ou cadastro incompleto |
+| `GET /solicitacoes` | | 200 `[Solicitacao]` (as pendentes das peladas que administro, da mais antiga para a mais nova) |
+| `POST /solicitacoes/{id}/aceitar` | | 204 · 404 não é admin da pelada · 409 já respondida, ou o avulso começou ou foi cancelado |
+| `POST /solicitacoes/{id}/recusar` | | 204 · 404 não é admin da pelada · 409 já respondida |
 
 ## Dados do avulso e do jogo (`jogo`)
 
@@ -86,6 +91,9 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
   convidado; o administrador do mensal é mensalista), `resposta`, `posicaoNaEspera`, `administrador`.
 - **Prévia do convite:** `codigo`, `tipo`, `id`, `nome`, `local`, `organizador`, `horarios` (mensal; `diaDaSemana` e
   `horarioInicio` trazem o 1º deles) ou `inicio` (avulso), `participantes`, `jaParticipo`.
+- **PeladaEncontrada:** `tipo`, `id`, `nome`, `local`, `organizador`, `horarios` (só no mensal) ou `inicio` (só no avulso),
+  `participantes`, `participo` (já estou nela) e `jaPedi` (tenho um pedido pendente). Nunca traz o código do convite nem e-mail.
+- **Solicitacao:** `id`, `tipo`, `peladaId`, `nomeDaPelada`, `jogadorId`, `jogador` (apelido, senão o primeiro nome) e `posicao`.
 
 ## Regras que a API aplica (Issues #42 a #44)
 
@@ -117,3 +125,11 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
    A presença fecha no início (409 "O jogo já começou: a presença fecha no início."). Editar e cancelar só antes do início
    (409). Os admins seguem ajustando a presença depois do início, até o fim. `/jogos/proximos` e o `proximoJogo` do mensal trazem os
    agendados e os em andamento; o finalizado sai deles e vai para `ultimosJogos` do mensal.
+6. **Busca de peladas (Issue #65):** pelo nome (3 letras ou mais, sem diferença de maiúsculas e acento) ou pelo código do convite
+   inteiro. Acha todos os mensais e os avulsos soltos que ainda não começaram; o avulso de um mensal não aparece (entra-se pelo
+   mensal), nem o avulso de onde um admin tirou quem busca (para ele, pedir também responde 404).
+7. **Solicitações (Issue #65):** só quem tem o cadastro completo pede. Só os admins da pelada veem e respondem; para os outros é 404.
+   A primeira resposta vale: o pedido some para todos os admins e quem responder depois recebe 409
+   "Outro administrador já respondeu essa solicitação.". Aceito, vira mensalista (e convidado dos próximos jogos) ou convidado do
+   avulso, com a presença pendente, como quem entra pelo convite. Recusado, pode pedir de novo; quem pediu não é avisado. Quem
+   entra pelo convite ou é adicionado por um admin tem o pedido fechado. O pedido de um avulso que começou ou foi cancelado sai da lista.

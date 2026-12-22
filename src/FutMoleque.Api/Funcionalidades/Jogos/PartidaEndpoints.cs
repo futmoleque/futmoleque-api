@@ -36,6 +36,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         mensais.MapPost("/{id:guid}/membros", Administradores.AdicionarAoMensal)
+            .AddEndpointFilter<RefazerSeMudou>()
             .WithName("AdicionarMensalista")
             .WithSummary("Só admin. Adiciona como mensalista (entra nos jogos que ainda não começaram). Já membro: nada muda.")
             .Produces<MembroDoMensal[]>()
@@ -67,6 +68,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         jogos.MapPost("/{id:guid}/jogadores", Administradores.AdicionarAoJogo)
+            .AddEndpointFilter<RefazerSeMudou>()
             .WithName("AdicionarJogador")
             .WithSummary("Só admin. Antes do início entra confirmado (lotado: na espera); durante o jogo entra confirmado sem limite. 409 cancelado ou já terminou.")
             .Produces<JogoResposta>()

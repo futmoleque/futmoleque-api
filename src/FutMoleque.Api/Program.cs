@@ -48,5 +48,6 @@ app.MapContas();
 app.MapLocalidades();
 app.MapJogos();
 app.MapPartida();
+app.MapSolicitacoes();
 
 app.Run();

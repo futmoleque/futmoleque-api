@@ -114,6 +114,7 @@ public static class Administradores
 
         var jogador = jogo.AdicionarDeNovo(usuario.Id, jogo.Mensal?.MembroDe(usuario.Id)?.OrigemNoJogo ?? OrigemNoJogo.Convidado, agora);
         jogo.Ajustar(jogador, RespostaDePresenca.Vou, agora);
+        await Solicitacoes.FecharAsync(db, TipoDeJogo.Avulso, jogo.Id, usuario.Id, cancelamento);
         await db.SaveChangesAsync(cancelamento);
         await db.Entry(jogador).Reference(j => j.Usuario).LoadAsync(cancelamento);
         return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));

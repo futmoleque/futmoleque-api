@@ -77,6 +77,54 @@
         ]
       }
     },
+    "/peladas": {
+      "get": {
+        "tags": [
+          "Solicitações"
+        ],
+        "summary": "Mensais e avulsos soltos pelo nome (3 letras ou mais) ou pelo código do convite. Até 10 de cada.",
+        "operationId": "BuscarPeladas",
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PeladaEncontrada"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/contas/cadastro": {
       "post": {
         "tags": [
@@ -3047,6 +3095,232 @@
           }
         ]
       }
+    },
+    "/solicitacoes": {
+      "post": {
+        "tags": [
+          "Solicitações"
+        ],
+        "summary": "Pede para entrar; os admins respondem. Pedir de novo não duplica. 409 para quem já está na pelada.",
+        "operationId": "PedirParaEntrar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitacaoRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Solicitações"
+        ],
+        "summary": "As pendentes das peladas que eu administro. Respondida por um admin, some para todos.",
+        "operationId": "ListarSolicitacoes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SolicitacaoResposta"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/solicitacoes/{id}/aceitar": {
+      "post": {
+        "tags": [
+          "Solicitações"
+        ],
+        "summary": "Só admin. Entra como mensalista ou convidado do avulso. 409 se outro admin já respondeu.",
+        "operationId": "AceitarSolicitacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/solicitacoes/{id}/recusar": {
+      "post": {
+        "tags": [
+          "Solicitações"
+        ],
+        "summary": "Só admin. 409 se outro admin já respondeu.",
+        "operationId": "RecusarSolicitacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -5020,6 +5294,69 @@
           null
         ]
       },
+      "PeladaEncontrada": {
+        "required": [
+          "tipo",
+          "id",
+          "nome",
+          "local",
+          "organizador",
+          "horarios",
+          "inicio",
+          "participantes",
+          "participo",
+          "jaPedi"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeJogo"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "local": {
+            "type": "string"
+          },
+          "organizador": {
+            "type": "string"
+          },
+          "horarios": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HorarioDoMensal"
+            }
+          },
+          "inicio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "participantes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "participo": {
+            "type": "boolean"
+          },
+          "jaPedi": {
+            "type": "boolean"
+          }
+        }
+      },
       "PerfilResposta": {
         "required": [
           "id",
@@ -5358,6 +5695,77 @@
           "finalizado"
         ]
       },
+      "SolicitacaoRequisicao": {
+        "required": [
+          "tipo",
+          "peladaId"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TipoDeJogo"
+              }
+            ]
+          },
+          "peladaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "SolicitacaoResposta": {
+        "required": [
+          "id",
+          "tipo",
+          "peladaId",
+          "nomeDaPelada",
+          "jogadorId",
+          "jogador",
+          "posicao"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeJogo"
+          },
+          "peladaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nomeDaPelada": {
+            "type": "string"
+          },
+          "jogadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jogador": {
+            "type": "string"
+          },
+          "posicao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
+          }
+        }
+      },
       "Stream": {
         "type": "string",
         "format": "binary"
@@ -5399,6 +5807,9 @@
     },
     {
       "name": "Partida"
+    },
+    {
+      "name": "Solicitações"
     }
   ]
 }

@@ -143,22 +143,25 @@ public record AvaliacaoResposta(
     Estatisticas? MinhasEstatisticas, MinhaNota[] MinhasNotas, ParticipanteDaAvaliacao[] Participantes,
     int Avaliacoes, string[] QuemNaoAvaliou, MinhaExperiencia? MinhaExperiencia, int Avaliadores);
 
-/// <summary>Uma linha de um ranking. valor: a nota (uma casa) ou a estatística. posicaoEmCampo: a posição principal.</summary>
+/// <summary>Uma linha de um ranking. valor: a nota (uma casa) ou a estatística. posicaoEmCampo: a posição principal.
+/// cartaBase: a categoria da cartinha do jogador (define a inform do melhor da partida); nula para quem não tem conta.</summary>
 public record LinhaDoRanking(int Posicao, Guid UsuarioId, string Nome, Posicao? PosicaoEmCampo, decimal Valor,
-    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm, bool SemConta);
+    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm, bool SemConta, CategoriaDaCartinha? CartaBase);
 
 /// <summary>Os cinco rankings. Nota só com quem recebeu nota; os outros com todos os participantes.</summary>
 public record Rankings(
     LinhaDoRanking[] Nota, LinhaDoRanking[] Gols, LinhaDoRanking[] Assistencias, LinhaDoRanking[] Defesas, LinhaDoRanking[] Desarmes);
 
 /// <summary>
-/// Ranking do ano de um mensal: a nota é a média das notas das partidas e as outras listas somam. partidas: quantas contaram.
+/// Ranking do ano ou de um mês de um mensal: a nota é a média das notas das partidas e as outras listas somam. partidas: quantas
+/// contaram. mes: de 1 a 12, nulo no ranking do ano.
 /// </summary>
-public record RankingDoAno(int Ano, int Partidas, Rankings Rankings);
+public record RankingDoAno(int Ano, int Partidas, Rankings Rankings, int? Mes);
 
-/// <summary>Um destaque da partida.</summary>
+/// <summary>Um destaque da partida. cartaBase: como na linha do ranking.</summary>
 public record Destaque(
-    Guid UsuarioId, string Nome, decimal Valor, string NomeCompleto, Posicao? PosicaoEmCampo, DateTimeOffset? FotoAtualizadaEm, bool SemConta);
+    Guid UsuarioId, string Nome, decimal Valor, string NomeCompleto, Posicao? PosicaoEmCampo, DateTimeOffset? FotoAtualizadaEm, bool SemConta,
+    CategoriaDaCartinha? CartaBase);
 
 /// <summary>Destaques; nulo quando ninguém tem (estatística zerada, sem notas, Bola Bucha com menos de 3 notas).</summary>
 public record Destaques(

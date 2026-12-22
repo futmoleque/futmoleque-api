@@ -2276,7 +2276,7 @@
         "tags": [
           "Mensais"
         ],
-        "summary": "Do mensal. Soma os jogos com ranking publicado que começaram no ano (padrão: o atual); a nota é a média.",
+        "summary": "Do mensal. Soma os jogos com ranking publicado que começaram no ano (padrão: o atual) ou no mês; a nota é a média. 409 se o mês não terminou.",
         "operationId": "ObterRankingDoAno",
         "parameters": [
           {
@@ -2294,6 +2294,20 @@
             "schema": {
               "maximum": 2100,
               "minimum": 2000,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
               "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": [
                 "integer",
@@ -2336,6 +2350,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4850,7 +4874,8 @@
           "nomeCompleto",
           "posicaoEmCampo",
           "fotoAtualizadaEm",
-          "semConta"
+          "semConta",
+          "cartaBase"
         ],
         "type": "object",
         "properties": {
@@ -4891,6 +4916,16 @@
           },
           "semConta": {
             "type": "boolean"
+          },
+          "cartaBase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CategoriaDaCartinha"
+              }
+            ]
           }
         }
       },
@@ -5731,7 +5766,8 @@
           "valor",
           "nomeCompleto",
           "fotoAtualizadaEm",
-          "semConta"
+          "semConta",
+          "cartaBase"
         ],
         "type": "object",
         "properties": {
@@ -5780,6 +5816,16 @@
           },
           "semConta": {
             "type": "boolean"
+          },
+          "cartaBase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CategoriaDaCartinha"
+              }
+            ]
           }
         }
       },
@@ -6634,7 +6680,8 @@
         "required": [
           "ano",
           "partidas",
-          "rankings"
+          "rankings",
+          "mes"
         ],
         "type": "object",
         "properties": {
@@ -6656,6 +6703,15 @@
           },
           "rankings": {
             "$ref": "#/components/schemas/Rankings"
+          },
+          "mes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

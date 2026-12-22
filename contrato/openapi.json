@@ -1498,6 +1498,75 @@
         ]
       }
     },
+    "/jogos/anteriores": {
+      "get": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Os jogos terminados em que eu estava confirmado, do mais recente ao mais antigo, 20 por página, com os meus números e a minha nota.",
+        "operationId": "ListarJogosAnteriores",
+        "parameters": [
+          {
+            "name": "soAvulsos",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeJogosAnteriores"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/jogos/minha-carta": {
       "get": {
         "tags": [
@@ -5767,6 +5836,31 @@
           }
         }
       },
+      "JogoAnterior": {
+        "required": [
+          "jogo",
+          "minhasEstatisticas",
+          "minhaNota"
+        ],
+        "type": "object",
+        "properties": {
+          "jogo": {
+            "$ref": "#/components/schemas/JogoResumo"
+          },
+          "minhasEstatisticas": {
+            "$ref": "#/components/schemas/Estatisticas"
+          },
+          "minhaNota": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "JogoRequisicao": {
         "required": [
           "jogo"
@@ -6582,6 +6676,24 @@
           "mensalista",
           "convidado"
         ]
+      },
+      "PaginaDeJogosAnteriores": {
+        "required": [
+          "jogos",
+          "temMais"
+        ],
+        "type": "object",
+        "properties": {
+          "jogos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JogoAnterior"
+            }
+          },
+          "temMais": {
+            "type": "boolean"
+          }
+        }
       },
       "PapelNoMensal": {
         "enum": [

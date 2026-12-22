@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222154229_AdicionaExperienciaDoJogo";
+    public override string LastMigrationId => "20261222154808_AdicionaJogadorSemConta";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -142,6 +142,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("foto_atualizada_em");
 
+                b.Property<Guid?>("JogoDeOrigemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("jogo_de_origem_id");
+
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("boolean")
                     .HasColumnName("bloqueio_ativo");
@@ -149,6 +153,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("LockoutEnd")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("bloqueio_fim");
+
+                b.Property<Guid?>("MensalDeOrigemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mensal_de_origem_id");
 
                 b.Property<string>("Nome")
                     .HasMaxLength(100)
@@ -213,6 +221,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("carimbo_seguranca");
 
+                b.Property<bool>("SemConta")
+                    .HasColumnType("boolean")
+                    .HasColumnName("sem_conta");
+
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("boolean")
                     .HasColumnName("dois_fatores_ativo");
@@ -243,7 +255,18 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_usuario_nome_usuario_normalizado");
 
-                b.ToTable("usuario");
+                b.HasIndex("JogoDeOrigemId", "NomeNormalizado")
+                    .IsUnique()
+                    .HasDatabaseName("ix_usuario_jogo_de_origem_id_nome_normalizado");
+
+                b.HasIndex("MensalDeOrigemId", "NomeNormalizado")
+                    .IsUnique()
+                    .HasDatabaseName("ix_usuario_mensal_de_origem_id_nome_normalizado");
+
+                b.ToTable("usuario", t =>
+                    {
+                        t.HasCheckConstraint("ck_usuario_sem_conta", "num_nonnulls(mensal_de_origem_id, jogo_de_origem_id) = sem_conta::int AND (NOT sem_conta OR (email IS NULL AND senha_hash IS NULL AND nome IS NOT NULL))");
+                    });
             });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.AvaliacaoEnviada", b =>
@@ -1173,6 +1196,18 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasForeignKey("CidadeId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_usuario_cidade_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Jogo", null)
+                    .WithMany()
+                    .HasForeignKey("JogoDeOrigemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_usuario_jogo_de_origem_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Mensal", null)
+                    .WithMany()
+                    .HasForeignKey("MensalDeOrigemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_usuario_mensal_de_origem_id");
 
                 b.Navigation("Cidade");
             });

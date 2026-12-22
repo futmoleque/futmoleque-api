@@ -209,10 +209,11 @@ public static class Avaliacoes
             minhasNotas,
             [.. participantes.Select(p => new ParticipanteDaAvaliacao(
                 p.UsuarioId, p.Usuario.NomeDeExibicao, p.Usuario.PosicaoPrincipal, avaliaram.Contains(p.UsuarioId), p.UsuarioId == eu,
-                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm))],
+                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm, p.Usuario.SemConta))],
             avaliaram.Count,
             RespostasDeJogos.QuemNaoAvaliou(participantes, avaliaram),
-            minhaExperiencia);
+            minhaExperiencia,
+            RespostasDeJogos.Avaliadores(jogo));
     }
 
     private static async Task<Estatisticas> MinhasEstatisticasAsync(FutMolequeDb db, Guid jogoId, Guid eu, CancellationToken cancelamento) =>

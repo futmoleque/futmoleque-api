@@ -8,6 +8,19 @@ namespace FutMoleque.Api.Funcionalidades.Contas;
 
 public class Usuario : IdentityUser<Guid>
 {
+    public const int MinimoDoNomeSemConta = 2;
+    public const int MaximoDoNomeSemConta = 40;
+
+    /// <summary>
+    /// Joga, mas não está no app (Issue #71): um admin pôs só o nome e a posição. Sem e-mail e sem senha, nunca entra, nunca recebe
+    /// e-mail e não aparece na busca. É só da pelada onde foi criado (MensalDeOrigemId ou JogoDeOrigemId).
+    /// </summary>
+    public bool SemConta { get; private init; }
+    /// <summary>Só sem conta: o mensal dele. Nos jogos do mensal, o mesmo nome é a mesma pessoa.</summary>
+    public Guid? MensalDeOrigemId { get; private init; }
+    /// <summary>Só sem conta: o avulso solto dele.</summary>
+    public Guid? JogoDeOrigemId { get; private init; }
+
     public string? Nome { get; set; }
     public string? Apelido { get; set; }
     /// <summary>Apelido em maiúsculas e sem espaços nas pontas, com índice único: dois jogadores não têm o mesmo apelido.</summary>
@@ -47,8 +60,8 @@ public class Usuario : IdentityUser<Guid>
     /// <summary>Os atributos são salvos juntos: com a velocidade, o passo 4 foi salvo.</summary>
     private bool TemAtributos => Velocidade is not null;
 
-    /// <summary>Nome no JWT: o apelido, senão o primeiro nome; o e-mail só antes do passo 1.</summary>
-    public string NomeDeExibicao => Apelido ?? PrimeiroNome ?? Email!;
+    /// <summary>Nome no JWT: o apelido, senão o primeiro nome; o e-mail só antes do passo 1. Sem conta: o nome inteiro.</summary>
+    public string NomeDeExibicao => SemConta ? Nome! : Apelido ?? PrimeiroNome ?? Email!;
 
     /// <summary>Para quem ainda não divide pelada com ele: nunca o e-mail, mesmo sem nome no cadastro.</summary>
     public string NomePublico => Apelido ?? PrimeiroNome ?? "Jogador";
@@ -60,6 +73,22 @@ public class Usuario : IdentityUser<Guid>
 
     /// <summary>A cidade é obrigatória no passo 1: com ela, o passo foi salvo.</summary>
     private bool TemDados => CidadeId is not null;
+
+    /// <summary>Quem não tem conta, da pelada do jogo: a do mensal, ou só a do avulso solto.</summary>
+    public static Usuario NovoSemConta(string nome, Posicao posicao, Guid? mensalId, Guid jogoId) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        SemConta = true,
+        Nome = SemEspacosSobrando(nome),
+        PosicaoPrincipal = posicao,
+        MensalDeOrigemId = mensalId,
+        JogoDeOrigemId = mensalId is null ? jogoId : null,
+        NomeNaCarta = NomeNaCarta.Nome,
+    };
+
+    /// <summary>"  Zé   da Silva " vira "Zé da Silva".</summary>
+    public static string SemEspacosSobrando(string? nome) =>
+        string.Join(' ', (nome ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>Salva o passo 1. A cidade já foi conferida com a UF.</summary>
     public void Salvar(DadosPessoais dados, Cidade cidade)

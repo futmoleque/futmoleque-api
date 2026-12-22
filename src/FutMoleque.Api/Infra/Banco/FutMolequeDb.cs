@@ -32,7 +32,13 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
 
         modelo.Entity<Usuario>(usuario =>
         {
-            usuario.ToTable("usuario");
+            usuario.ToTable("usuario", tabela => tabela.HasCheckConstraint("ck_usuario_sem_conta",
+                "num_nonnulls(mensal_de_origem_id, jogo_de_origem_id) = sem_conta::int AND (NOT sem_conta OR (email IS NULL AND senha_hash IS NULL AND nome IS NOT NULL))"));
+            usuario.HasOne<Mensal>().WithMany().HasForeignKey(u => u.MensalDeOrigemId).OnDelete(DeleteBehavior.Cascade);
+            usuario.HasOne<Jogo>().WithMany().HasForeignKey(u => u.JogoDeOrigemId).OnDelete(DeleteBehavior.Cascade);
+            // Sem conta: o mesmo nome na mesma pelada é a mesma pessoa.
+            usuario.HasIndex(u => new { u.MensalDeOrigemId, u.NomeNormalizado }).IsUnique();
+            usuario.HasIndex(u => new { u.JogoDeOrigemId, u.NomeNormalizado }).IsUnique();
             usuario.Property(u => u.Nome).HasMaxLength(100);
             usuario.Property(u => u.Apelido).HasMaxLength(20);
             usuario.Property(u => u.ApelidoNormalizado).HasMaxLength(20);

@@ -47,9 +47,12 @@ public static class RespostasDeJogos
     public static IEnumerable<JogadorDoJogo> ParticipantesEmOrdem(Jogo jogo) =>
         jogo.Participantes.OrderBy(j => j.Usuario.NomeDeExibicao, StringComparer.CurrentCultureIgnoreCase);
 
-    /// <summary>Nomes de exibição dos participantes que ainda não avaliaram, na ordem recebida.</summary>
+    /// <summary>Os participantes que podem avaliar: quem não tem conta só recebe nota. Precisa dos usuários carregados.</summary>
+    public static int Avaliadores(Jogo jogo) => jogo.Participantes.Count(p => !p.Usuario.SemConta);
+
+    /// <summary>Nomes de exibição dos participantes com conta que ainda não avaliaram, na ordem recebida.</summary>
     public static string[] QuemNaoAvaliou(IEnumerable<JogadorDoJogo> participantes, IReadOnlySet<Guid> avaliaram) =>
-        [.. participantes.Where(p => !avaliaram.Contains(p.UsuarioId)).Select(p => p.Usuario.NomeDeExibicao)];
+        [.. participantes.Where(p => !p.Usuario.SemConta && !avaliaram.Contains(p.UsuarioId)).Select(p => p.Usuario.NomeDeExibicao)];
 
     /// <summary>
     /// Página do jogo. O código do convite só vai para os admins de um avulso solto. avaliacoes: quantas o organizador tem
@@ -85,7 +88,7 @@ public static class RespostasDeJogos
     private static JogadorNoJogo Jogador(Jogo jogo, JogadorDoJogo jogador) =>
         new(jogador.UsuarioId, jogador.Usuario.NomeDeExibicao, jogador.Usuario.PosicaoPrincipal, jogador.Origem, jogador.Resposta,
             jogo.PosicaoNaEspera(jogador), jogo.AdministradoPor(jogador.UsuarioId),
-            jogador.Usuario.NomeCompleto, jogador.Usuario.FotoAtualizadaEm);
+            jogador.Usuario.NomeCompleto, jogador.Usuario.FotoAtualizadaEm, jogador.Usuario.SemConta, Time: null);
 
     /// <summary>Confirmados (por ordem de resposta), a espera (pela posição), quem ainda não respondeu e por último quem não vai.</summary>
     private static int OrdemNaLista(JogadorDoJogo jogador) => jogador switch

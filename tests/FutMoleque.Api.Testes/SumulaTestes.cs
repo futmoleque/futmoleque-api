@@ -28,8 +28,8 @@ public class SumulaTestes(FabricaComRelogio fabrica) : TestesDeJogos(fabrica), I
         (organizador, jogador, pendente, estranho) = (tokens[0], tokens[1], tokens[2], tokens[3]);
         var sumula = await Ler<EstatisticaDoJogador[]>(HttpMethod.Put, $"{rota}/{jogador.Id}", organizador, Numeros(30, 0, 30, 0));
 
-        Assert.Equal(new EstatisticaDoJogador(jogador.Id, jogador.Nome, Posicao.MEI, 30, 0, 30, 0, false, "Jogador de Teste", null), sumula.Single(l => l.UsuarioId == jogador.Id));
-        Assert.Equal(new EstatisticaDoJogador(organizador.Id, organizador.Nome, Posicao.MEI, 0, 0, 0, 0, false, "Jogador de Teste", null), sumula.Single(l => l.UsuarioId == organizador.Id));
+        Assert.Equal(new EstatisticaDoJogador(jogador.Id, jogador.Nome, Posicao.MEI, 30, 0, 30, 0, false, "Jogador de Teste", null, false, null), sumula.Single(l => l.UsuarioId == jogador.Id));
+        Assert.Equal(new EstatisticaDoJogador(organizador.Id, organizador.Nome, Posicao.MEI, 0, 0, 0, 0, false, "Jogador de Teste", null, false, null), sumula.Single(l => l.UsuarioId == organizador.Id));
         Assert.Equal(2, sumula.Length);
         Assert.Equal(sumula.Select(l => l.Nome).Order(StringComparer.CurrentCultureIgnoreCase), sumula.Select(l => l.Nome));
         Assert.Equal(sumula, await Ler<EstatisticaDoJogador[]>(HttpMethod.Get, rota, jogador));

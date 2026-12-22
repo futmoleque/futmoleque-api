@@ -159,10 +159,11 @@ public record OrganizadorDoJogo(Guid Id, string Nome, int Avaliacoes);
 public record MinhaPresenca(RespostaDePresenca Resposta, int? PosicaoNaEspera);
 
 /// <summary>Jogador convidado para o jogo. Nome de exibição: apelido, senão o primeiro nome. administrador: admin do jogo (o organizador também).
-/// fotoAtualizadaEm: nulo sem foto (os bytes em GET /jogadores/{id}/foto).</summary>
+/// fotoAtualizadaEm: nulo sem foto (os bytes em GET /jogadores/{id}/foto). semConta: um admin inseriu, sem conta no app.
+/// time: de 1 a 6, nulo sem time.</summary>
 public record JogadorNoJogo(
     Guid Id, string Nome, Posicao? Posicao, OrigemNoJogo Origem, RespostaDePresenca Resposta, int? PosicaoNaEspera, bool Administrador,
-    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
+    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm, bool SemConta, int? Time);
 
 /// <summary>Mensalista. Nome de exibição: apelido, senão o primeiro nome. fotoAtualizadaEm: nulo sem foto.</summary>
 public record MembroDoMensal(Guid Id, string Nome, Posicao? Posicao, PapelNoMensal Papel, string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);

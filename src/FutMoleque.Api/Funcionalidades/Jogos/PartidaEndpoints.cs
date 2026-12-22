@@ -106,6 +106,45 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        jogos.MapPost("/{id:guid}/sem-conta", SemConta.Inserir)
+            .AddEndpointFilter<RefazerSeMudou>()
+            .WithName("InserirJogadorSemConta")
+            .WithSummary("Só admin, até o fim do jogo. Põe em campo quem não está no app; lotado antes do início, na espera. O mesmo nome no mensal é a mesma pessoa.")
+            .Produces<JogoResposta>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        jogos.MapGet("/{id:guid}/sem-conta", SemConta.Sugerir)
+            .WithName("SugerirJogadoresSemConta")
+            .WithSummary("Só admin. Quem não tem conta e está em outros jogos deste mensal, mas não neste. No avulso solto, vazia.")
+            .Produces<JogadorSemConta[]>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        jogos.MapPost("/{id:guid}/times/sortear", (Guid id, SorteioRequisicao corpo) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+            .WithName("SortearTimes")
+            .WithSummary("Só admin, até o fim do jogo. Divide os confirmados em times equilibrados, sem gravar.")
+            .Produces<TimesSorteados>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        jogos.MapPut("/{id:guid}/times", (Guid id, TimesRequisicao corpo) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+            .WithName("SalvarTimes")
+            .WithSummary("Só admin, até o fim do jogo. Substitui os times (só confirmados); lista vazia desfaz.")
+            .Produces<JogoResposta>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         jogos.MapDelete("/{id:guid}/jogadores/{usuarioId:guid}", Administradores.RemoverDoJogo)
             .WithName("RemoverJogador")
             .WithSummary("Só admin, até o fim do jogo. 409 para o organizador, jogo cancelado ou que já terminou.")

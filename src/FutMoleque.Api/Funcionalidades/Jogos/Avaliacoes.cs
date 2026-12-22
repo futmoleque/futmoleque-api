@@ -153,9 +153,11 @@ public static class Avaliacoes
             souParticipante ? await MinhasEstatisticasAsync(db, jogo.Id, eu, cancelamento) : null,
             minhasNotas,
             [.. participantes.Select(p => new ParticipanteDaAvaliacao(
-                p.UsuarioId, p.Usuario.NomeDeExibicao, p.Usuario.PosicaoPrincipal, avaliaram.Contains(p.UsuarioId), p.UsuarioId == eu))],
+                p.UsuarioId, p.Usuario.NomeDeExibicao, p.Usuario.PosicaoPrincipal, avaliaram.Contains(p.UsuarioId), p.UsuarioId == eu,
+                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm))],
             avaliaram.Count,
-            RespostasDeJogos.QuemNaoAvaliou(participantes, avaliaram));
+            RespostasDeJogos.QuemNaoAvaliou(participantes, avaliaram),
+            MinhaExperiencia: null); // Issue #70
     }
 
     private static async Task<Estatisticas> MinhasEstatisticasAsync(FutMolequeDb db, Guid jogoId, Guid eu, CancellationToken cancelamento) =>

@@ -128,6 +128,9 @@ public class Mensal : ICaracteristicasDoJogo
 
     public Membro? MembroDe(Guid usuarioId) => Membros.FirstOrDefault(m => m.UsuarioId == usuarioId);
 
+    /// <summary>Quem criou o mensal (o organizador mais antigo).</summary>
+    public Membro QuemOrganiza() => Membros.Where(m => m.Papel == PapelNoMensal.Organizador).OrderBy(m => m.EntrouEm).First();
+
     /// <summary>Organizador ou administrador: manda no mensal e em todos os jogos dele (inclusive os avulsos do mensal).</summary>
     public bool AdministradoPor(Guid usuarioId) => MembroDe(usuarioId)?.Administra == true;
 

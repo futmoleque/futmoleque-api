@@ -53,6 +53,11 @@ public class Jogo : ICaracteristicasDoJogo
     public static Expression<Func<Jogo, bool>> SemRemocaoDe(Guid usuarioId) =>
         j => !j.Jogadores.Any(x => x.UsuarioId == usuarioId && x.RemovidoEm != null);
 
+    /// <summary>Quem vê o jogo: os jogadores dele e os membros do mensal, menos quem um admin tirou.</summary>
+    public static Expression<Func<Jogo, bool>> VisivelPara(Guid usuarioId) =>
+        j => !j.Jogadores.Any(x => x.UsuarioId == usuarioId && x.RemovidoEm != null)
+            && (j.Jogadores.Any(x => x.UsuarioId == usuarioId) || (j.Mensal != null && j.Mensal.Membros.Any(m => m.UsuarioId == usuarioId)));
+
     public TimeZoneInfo FusoHorario => Agenda.FusoHorario(Fuso);
     public bool Cancelado => Situacao == SituacaoDoJogo.Cancelado;
 
@@ -177,6 +182,13 @@ public class Jogo : ICaracteristicasDoJogo
         Mensal is not null
             ? Mensal.AdministradoPor(usuarioId)
             : JogadorDe(usuarioId) is { } jogador && (jogador.Origem == OrigemNoJogo.Organizador || jogador.Administrador);
+
+    /// <summary>O organizador do mensal ou quem criou o avulso solto. Precisa dos membros e dos usuários carregados.</summary>
+    public Usuario QuemOrganiza() =>
+        Mensal is not null ? Mensal.QuemOrganiza().Usuario : Ativos.First(j => j.Origem == OrigemNoJogo.Organizador).Usuario;
+
+    /// <summary>Com que origem a pessoa entra no jogo: a dela no mensal, senão convidado.</summary>
+    public OrigemNoJogo OrigemDe(Guid usuarioId) => Mensal?.MembroDe(usuarioId)?.OrigemNoJogo ?? OrigemNoJogo.Convidado;
 
     /// <summary>Só no avulso solto: os escolhidos viram administradores e os outros deixam de ser (o organizador segue admin).</summary>
     public void DefinirAdministradores(IReadOnlyCollection<Guid> escolhidos)

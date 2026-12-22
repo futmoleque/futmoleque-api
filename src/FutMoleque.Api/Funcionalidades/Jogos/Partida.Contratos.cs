@@ -19,6 +19,11 @@ public record JogadorRequisicao(
     [property: Required(ErrorMessage = "Escolha o jogador.")]
     Guid? UsuarioId);
 
+/// <summary>Jogadores a convidar para o jogo, de uma vez.</summary>
+public record ConvidadosRequisicao(
+    [property: Required(ErrorMessage = "Escolha os jogadores."), Length(1, 20, ErrorMessage = "Convide de 1 a 20 jogadores por vez.")]
+    Guid[] UsuarioIds);
+
 /// <summary>As quatro estatísticas de um jogador na partida, cada uma de 0 a 30.</summary>
 public record EstatisticasRequisicao(
     [property: Required(ErrorMessage = "Informe os gols."), Range(0, 30, ErrorMessage = "Os gols vão de 0 a 30.")]
@@ -35,7 +40,8 @@ public record Estatisticas(int Gols, int Assistencias, int Defesas, int Desarmes
 
 /// <summary>Linha da súmula: um participante (confirmado) e as estatísticas dele. avaliou: mandou as notas de todos os outros.</summary>
 public record EstatisticaDoJogador(
-    Guid UsuarioId, string Nome, Posicao? Posicao, int Gols, int Assistencias, int Defesas, int Desarmes, bool Avaliou);
+    Guid UsuarioId, string Nome, Posicao? Posicao, int Gols, int Assistencias, int Defesas, int Desarmes, bool Avaliou,
+    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
 
 /// <summary>Nota de 1 a 5 estrelas para outro participante.</summary>
 public record NotaRequisicao(
@@ -44,40 +50,71 @@ public record NotaRequisicao(
     [property: Required(ErrorMessage = "Dê de 1 a 5 estrelas."), Range(1, 5, ErrorMessage = "Dê de 1 a 5 estrelas.")]
     int? Estrelas);
 
-/// <summary>A avaliação de um participante: as próprias estatísticas e as notas que ele dá aos outros.</summary>
+/// <summary>Como foi o jogo para quem jogou: avalia o organizador (que nunca sabe de quem veio).</summary>
+public record ExperienciaRequisicao(
+    [property: Required(ErrorMessage = "Escolha Positiva ou Negativa.")]
+    bool? Positiva,
+    [property: StringLength(280, ErrorMessage = "O comentário vai até 280 caracteres.")]
+    string? Comentario = null);
+
+/// <summary>
+/// A avaliação de um participante: as próprias estatísticas, as notas que ele dá aos outros e, se quiser, a experiência
+/// (sem ela, a gravada fica; o organizador não manda).
+/// </summary>
 public record AvaliacaoRequisicao(
     [property: Required(ErrorMessage = "Informe as suas estatísticas.")]
     EstatisticasRequisicao Estatisticas,
     [property: Required(ErrorMessage = "Informe as notas.")]
-    NotaRequisicao[] Notas);
+    NotaRequisicao[] Notas,
+    ExperienciaRequisicao? Experiencia = null);
 
 /// <summary>Uma nota que eu dei (nunca vem nota dada por outro).</summary>
 public record MinhaNota(Guid UsuarioId, int Estrelas);
+
+/// <summary>A experiência que eu mandei.</summary>
+public record MinhaExperiencia(bool Positiva, string? Comentario);
+
+/// <summary>
+/// O que acharam dos jogos que essa pessoa organizou (só os com ranking publicado). Comentários dos jogos mais novos primeiro, até
+/// 50. Sigilo: nunca diz quem escreveu.
+/// </summary>
+public record AvaliacoesDoOrganizador(string Nome, int Positivas, int Negativas, ComentarioDoOrganizador[] Comentarios);
+
+/// <summary>Um comentário, sem o autor. jogo: o nome do jogo; data: o dia do jogo.</summary>
+public record ComentarioDoOrganizador(bool Positiva, string Comentario, string Jogo, DateOnly Data);
 
 /// <summary>Fase da avaliação e prazos. terminaEm: fim do jogo + 24 h (nulo antes do fim). publicadaEm: quando o ranking saiu.</summary>
 public record AvaliacaoDoJogo(FaseDaAvaliacao Fase, DateTimeOffset? TerminaEm, DateTimeOffset? PublicadaEm);
 
 /// <summary>Participante da avaliação (confirmado no fim do jogo). souEu marca quem está logado.</summary>
-public record ParticipanteDaAvaliacao(Guid UsuarioId, string Nome, Posicao? Posicao, bool Avaliou, bool SouEu);
+public record ParticipanteDaAvaliacao(Guid UsuarioId, string Nome, Posicao? Posicao, bool Avaliou, bool SouEu,
+    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
 
 /// <summary>
-/// Avaliação vista por quem está logado. minhasEstatisticas e minhasNotas só para participante.
+/// Avaliação vista por quem está logado. minhasEstatisticas, minhasNotas e minhaExperiencia só para participante.
 /// Sigilo: nenhuma nota dada por outro vem aqui, nem para admin.
 /// </summary>
 public record AvaliacaoResposta(
     FaseDaAvaliacao Fase, DateTimeOffset? TerminaEm, DateTimeOffset? PublicadaEm, bool SouParticipante, bool JaAvaliei,
     Estatisticas? MinhasEstatisticas, MinhaNota[] MinhasNotas, ParticipanteDaAvaliacao[] Participantes,
-    int Avaliacoes, string[] QuemNaoAvaliou);
+    int Avaliacoes, string[] QuemNaoAvaliou, MinhaExperiencia? MinhaExperiencia);
 
 /// <summary>Uma linha de um ranking. valor: a nota (uma casa) ou a estatística. posicaoEmCampo: a posição principal.</summary>
-public record LinhaDoRanking(int Posicao, Guid UsuarioId, string Nome, Posicao? PosicaoEmCampo, decimal Valor);
+public record LinhaDoRanking(int Posicao, Guid UsuarioId, string Nome, Posicao? PosicaoEmCampo, decimal Valor,
+    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
 
 /// <summary>Os cinco rankings. Nota só com quem recebeu nota; os outros com todos os participantes.</summary>
 public record Rankings(
     LinhaDoRanking[] Nota, LinhaDoRanking[] Gols, LinhaDoRanking[] Assistencias, LinhaDoRanking[] Defesas, LinhaDoRanking[] Desarmes);
 
+/// <summary>
+/// Ranking do ano de um mensal: a nota é a média das notas das partidas e as outras listas somam. partidas: quantas contaram.
+/// </summary>
+public record RankingDoAno(int Ano, int Partidas, Rankings Rankings);
+
 /// <summary>Um destaque da partida.</summary>
-public record Destaque(Guid UsuarioId, string Nome, decimal Valor);
+public record Destaque(
+    Guid UsuarioId, string Nome, decimal Valor, string NomeCompleto, Posicao? PosicaoEmCampo, DateTimeOffset? FotoAtualizadaEm);
 
 /// <summary>Destaques; nulo quando ninguém tem (estatística zerada, sem notas, Bola Bucha com menos de 3 notas).</summary>
 public record Destaques(

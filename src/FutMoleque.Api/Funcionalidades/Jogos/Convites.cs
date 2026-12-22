@@ -45,7 +45,7 @@ public static class Convites
 
         if (await MensalDoCodigoAsync(db, codigo, cancelamento) is { } mensal)
         {
-            var organizador = mensal.Membros.Where(m => m.Papel == PapelNoMensal.Organizador).OrderBy(m => m.EntrouEm).First();
+            var organizador = mensal.QuemOrganiza();
             var horarios = RespostasDeJogos.Horarios(mensal);
             return TypedResults.Ok(new ConviteResposta(
                 codigo, TipoDeJogo.Mensal, mensal.Id, mensal.Nome, mensal.Local, organizador.Usuario.NomeDeExibicao,
@@ -54,9 +54,9 @@ public static class Convites
 
         if (await AvulsoDoCodigoAsync(db, codigo, eu, cancelamento) is { } jogo)
         {
-            var organizador = jogo.Ativos.First(j => j.Origem == OrigemNoJogo.Organizador);
+            var organizador = jogo.QuemOrganiza();
             return TypedResults.Ok(new ConviteResposta(
-                codigo, TipoDeJogo.Avulso, jogo.Id, jogo.Nome, jogo.Local, organizador.Usuario.NomeDeExibicao,
+                codigo, TipoDeJogo.Avulso, jogo.Id, jogo.Nome, jogo.Local, organizador.NomeDeExibicao,
                 null, null, jogo.InicioNoFuso, jogo.Ativos.Count(), jogo.JogadorDe(eu) is not null, null));
         }
 

@@ -11,7 +11,7 @@ public static class RespostasDeJogos
         return new MensalResposta(
             mensal.Id, mensal.Nome, mensal.Local, mensal.DuracaoMinutos,
             mensal.JogadoresPorLado, mensal.Piso, mensal.Vagas, mensal.PrecoAvulso, mensal.PrecoMensal, mensal.Intensidade,
-            Horarios(mensal), mensal.Fuso, Organizador(mensal), mensal.MembroDe(eu)!.Papel, souAdministrador, mensal.Membros.Count,
+            Horarios(mensal), mensal.Fuso, mensal.QuemOrganiza().Usuario.NomeDeExibicao, mensal.MembroDe(eu)!.Papel, souAdministrador, mensal.Membros.Count,
             souAdministrador ? mensal.CodigoConvite : null,
             proximo is null ? null : Resumo(proximo, eu, agora, jaAvaliei: false),
             [.. ultimos.Select(j => Resumo(j, eu, agora, jogosQueAvaliei.Contains(j.Id)))]);
@@ -26,11 +26,11 @@ public static class RespostasDeJogos
     public static HorarioDoMensal[] Horarios(Mensal mensal) =>
         [.. mensal.HorariosEmOrdem.Select(h => new HorarioDoMensal(h.Id, h.DiaSemanaId, Agenda.Texto(h.HorarioInicio)))];
 
-    /// <summary>jaAvaliei: quem pede mandou a avaliação e deu nota a todos os outros (QuemAvaliou).</summary>
+    /// <summary>jaAvaliei: quem pede mandou a avaliação e deu nota a todos os outros (QuemAvaliou). Precisa dos membros do mensal carregados.</summary>
     public static JogoResumo Resumo(Jogo jogo, Guid eu, DateTimeOffset agora, bool jaAvaliei) => new(
         jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, jogo.Nome, jogo.Local,
         jogo.InicioNoFuso, jogo.FimEfetivoNoFuso, jogo.SituacaoEm(agora), jogo.Vagas, jogo.Confirmados, MinhaPresenca(jogo, eu),
-        Avaliacao(jogo, agora), jaAvaliei);
+        Avaliacao(jogo, agora), jaAvaliei, jogo.AdministradoPor(eu), jogo.ParticipouDe(eu));
 
     /// <summary>Fase (regra em Jogo.FaseDaAvaliacaoEm), prazo e publicação no fuso do jogo. Prazo nulo antes do fim.</summary>
     public static AvaliacaoDoJogo Avaliacao(Jogo jogo, DateTimeOffset agora)
@@ -55,6 +55,7 @@ public static class RespostasDeJogos
     public static JogoResposta Jogo(Jogo jogo, Guid eu, DateTimeOffset agora)
     {
         var souAdministrador = jogo.AdministradoPor(eu);
+        var organizador = jogo.QuemOrganiza();
         return new JogoResposta(
             jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, Dados(jogo), jogo.InicioNoFuso, jogo.FimEfetivoNoFuso, jogo.SituacaoEm(agora),
             jogo.OrganizadoPor(eu), souAdministrador, jogo.EncerradoEmNoFuso, Avaliacao(jogo, agora),
@@ -64,7 +65,9 @@ public static class RespostasDeJogos
                 .ThenBy(j => jogo.PosicaoNaEspera(j) ?? 0)
                 .ThenBy(j => j.Resposta == RespostaDePresenca.Vou ? j.RespondidoEm : null)
                 .ThenBy(j => j.Usuario.NomeDeExibicao, StringComparer.CurrentCultureIgnoreCase)
-                .Select(j => Jogador(jogo, j))]);
+                .Select(j => Jogador(jogo, j))],
+            new OrganizadorDoJogo(organizador.Id, organizador.NomeDeExibicao, Avaliacoes: 0), // Issue #70
+            jogo.Mensal?.PrecoMensal);
     }
 
     /// <summary>Os dados do jogo como o formulário de edição espera: data e horário no fuso do jogo.</summary>
@@ -78,7 +81,8 @@ public static class RespostasDeJogos
 
     private static JogadorNoJogo Jogador(Jogo jogo, JogadorDoJogo jogador) =>
         new(jogador.UsuarioId, jogador.Usuario.NomeDeExibicao, jogador.Usuario.PosicaoPrincipal, jogador.Origem, jogador.Resposta,
-            jogo.PosicaoNaEspera(jogador), jogo.AdministradoPor(jogador.UsuarioId));
+            jogo.PosicaoNaEspera(jogador), jogo.AdministradoPor(jogador.UsuarioId),
+            jogador.Usuario.NomeCompleto, jogador.Usuario.FotoAtualizadaEm);
 
     /// <summary>Confirmados (por ordem de resposta), a espera (pela posição), quem ainda não respondeu e por último quem não vai.</summary>
     private static int OrdemNaLista(JogadorDoJogo jogador) => jogador switch
@@ -96,9 +100,6 @@ public static class RespostasDeJogos
     public static MembroDoMensal[] Membros(Mensal mensal) => [.. mensal.MembrosEmOrdem.Select(Membro)];
 
     public static MembroDoMensal Membro(Membro membro) =>
-        new(membro.UsuarioId, membro.Usuario.NomeDeExibicao, membro.Usuario.PosicaoPrincipal, membro.Papel);
-
-    /// <summary>Nome de exibição de quem criou o mensal (o organizador mais antigo).</summary>
-    private static string Organizador(Mensal mensal) =>
-        mensal.Membros.Where(m => m.Papel == PapelNoMensal.Organizador).OrderBy(m => m.EntrouEm).First().Usuario.NomeDeExibicao;
+        new(membro.UsuarioId, membro.Usuario.NomeDeExibicao, membro.Usuario.PosicaoPrincipal, membro.Papel,
+            membro.Usuario.NomeCompleto, membro.Usuario.FotoAtualizadaEm);
 }

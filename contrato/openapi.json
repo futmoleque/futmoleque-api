@@ -77,6 +77,73 @@
         ]
       }
     },
+    "/jogadores/{usuarioId}/foto": {
+      "get": {
+        "tags": [
+          "Jogadores"
+        ],
+        "summary": "Bytes da foto de quem divide jogo ou mensal comigo (ou a minha). 404 sem foto ou para quem não divide.",
+        "operationId": "ObterFotoDoJogador",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/peladas": {
       "get": {
         "tags": [
@@ -1397,7 +1464,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Próximas peladas de quem está logado (agendadas ou em andamento) e as que eu jogei com a avaliação aberta, por início.",
+        "summary": "Próximas peladas de quem está logado (agendadas ou em andamento), as que joguei ou administro em avaliação (aberta ou encerrada) e, por último, os rankings das últimas 24 h.",
         "operationId": "ListarProximosJogos",
         "responses": {
           "200": {
@@ -2204,6 +2271,87 @@
         ]
       }
     },
+    "/mensais/{id}/ranking": {
+      "get": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Do mensal. Soma os jogos com ranking publicado que começaram no ano (padrão: o atual); a nota é a média.",
+        "operationId": "ObterRankingDoAno",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ano",
+            "in": "query",
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingDoAno"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/jogos/{id}/administradores": {
       "put": {
         "tags": [
@@ -2324,6 +2472,103 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/JogadorRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/convidados": {
+      "post": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só admin, antes do início. Convida de 1 a 20 de uma vez (tudo ou nada); entram pendentes. Quem já está fica como está.",
+        "operationId": "ConvidarJogadores",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvidadosRequisicao"
               }
             }
           },
@@ -2859,6 +3104,140 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/avaliacao/nao-fui": {
+      "post": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "Só participante, com a avaliação aberta. Sai dos participantes e apaga as notas que deu e recebeu. Sem volta.",
+        "operationId": "NaoFuiAoJogo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvaliacaoResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/organizador/avaliacoes": {
+      "get": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "O que acharam dos jogos publicados de quem organiza este. Comentários sem o nome de quem escreveu.",
+        "operationId": "ObterAvaliacoesDoOrganizador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvaliacoesDoOrganizador"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3481,6 +3860,16 @@
             "items": {
               "$ref": "#/components/schemas/NotaRequisicao"
             }
+          },
+          "experiencia": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExperienciaRequisicao"
+              }
+            ]
           }
         }
       },
@@ -3495,7 +3884,8 @@
           "minhasNotas",
           "participantes",
           "avaliacoes",
-          "quemNaoAvaliou"
+          "quemNaoAvaliou",
+          "minhaExperiencia"
         ],
         "type": "object",
         "properties": {
@@ -3556,6 +3946,52 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "minhaExperiencia": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MinhaExperiencia"
+              }
+            ]
+          }
+        }
+      },
+      "AvaliacoesDoOrganizador": {
+        "required": [
+          "nome",
+          "positivas",
+          "negativas",
+          "comentarios"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "positivas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "negativas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "comentarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComentarioDoOrganizador"
             }
           }
         }
@@ -3664,6 +4100,30 @@
           }
         }
       },
+      "ComentarioDoOrganizador": {
+        "required": [
+          "positiva",
+          "comentario",
+          "jogo",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "positiva": {
+            "type": "boolean"
+          },
+          "comentario": {
+            "type": "string"
+          },
+          "jogo": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "ConfirmarEmailRequisicao": {
         "required": [
           "email",
@@ -3676,6 +4136,23 @@
           },
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "ConvidadosRequisicao": {
+        "required": [
+          "usuarioIds"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioIds": {
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -4001,7 +4478,10 @@
         "required": [
           "usuarioId",
           "nome",
-          "valor"
+          "valor",
+          "nomeCompleto",
+          "posicaoEmCampo",
+          "fotoAtualizadaEm"
         ],
         "type": "object",
         "properties": {
@@ -4019,6 +4499,26 @@
               "string"
             ],
             "format": "double"
+          },
+          "nomeCompleto": {
+            "type": "string"
+          },
+          "posicaoEmCampo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
+          },
+          "fotoAtualizadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -4145,7 +4645,9 @@
           "assistencias",
           "defesas",
           "desarmes",
-          "avaliou"
+          "avaliou",
+          "nomeCompleto",
+          "fotoAtualizadaEm"
         ],
         "type": "object",
         "properties": {
@@ -4200,6 +4702,16 @@
           },
           "avaliou": {
             "type": "boolean"
+          },
+          "nomeCompleto": {
+            "type": "string"
+          },
+          "fotoAtualizadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -4298,6 +4810,28 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ExperienciaRequisicao": {
+        "required": [
+          "positiva"
+        ],
+        "type": "object",
+        "properties": {
+          "positiva": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "comentario": {
+            "maxLength": 280,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4458,7 +4992,9 @@
           "origem",
           "resposta",
           "posicaoNaEspera",
-          "administrador"
+          "administrador",
+          "nomeCompleto",
+          "fotoAtualizadaEm"
         ],
         "type": "object",
         "properties": {
@@ -4496,6 +5032,16 @@
           },
           "administrador": {
             "type": "boolean"
+          },
+          "nomeCompleto": {
+            "type": "string"
+          },
+          "fotoAtualizadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -4541,7 +5087,9 @@
           "avaliacao",
           "codigoConvite",
           "minhaPresenca",
-          "jogadores"
+          "jogadores",
+          "organizador",
+          "precoMensal"
         ],
         "type": "object",
         "properties": {
@@ -4616,6 +5164,18 @@
             "items": {
               "$ref": "#/components/schemas/JogadorNoJogo"
             }
+          },
+          "organizador": {
+            "$ref": "#/components/schemas/OrganizadorDoJogo"
+          },
+          "precoMensal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -4634,7 +5194,9 @@
           "confirmados",
           "minhaPresenca",
           "avaliacao",
-          "jaAvaliei"
+          "jaAvaliei",
+          "souAdministrador",
+          "souParticipante"
         ],
         "type": "object",
         "properties": {
@@ -4706,6 +5268,12 @@
           },
           "jaAvaliei": {
             "type": "boolean"
+          },
+          "souAdministrador": {
+            "type": "boolean"
+          },
+          "souParticipante": {
+            "type": "boolean"
           }
         }
       },
@@ -4715,7 +5283,9 @@
           "usuarioId",
           "nome",
           "posicaoEmCampo",
-          "valor"
+          "valor",
+          "nomeCompleto",
+          "fotoAtualizadaEm"
         ],
         "type": "object",
         "properties": {
@@ -4751,6 +5321,16 @@
               "string"
             ],
             "format": "double"
+          },
+          "nomeCompleto": {
+            "type": "string"
+          },
+          "fotoAtualizadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -4790,7 +5370,9 @@
           "id",
           "nome",
           "posicao",
-          "papel"
+          "papel",
+          "nomeCompleto",
+          "fotoAtualizadaEm"
         ],
         "type": "object",
         "properties": {
@@ -4813,6 +5395,16 @@
           },
           "papel": {
             "$ref": "#/components/schemas/PapelNoMensal"
+          },
+          "nomeCompleto": {
+            "type": "string"
+          },
+          "fotoAtualizadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -5144,6 +5736,24 @@
           }
         }
       },
+      "MinhaExperiencia": {
+        "required": [
+          "positiva",
+          "comentario"
+        ],
+        "type": "object",
+        "properties": {
+          "positiva": {
+            "type": "boolean"
+          },
+          "comentario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "MinhaNota": {
         "required": [
           "usuarioId",
@@ -5219,6 +5829,31 @@
           }
         }
       },
+      "OrganizadorDoJogo": {
+        "required": [
+          "id",
+          "nome",
+          "avaliacoes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "avaliacoes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "OrigemNoJogo": {
         "enum": [
           "organizador",
@@ -5239,7 +5874,9 @@
           "nome",
           "posicao",
           "avaliou",
-          "souEu"
+          "souEu",
+          "nomeCompleto",
+          "fotoAtualizadaEm"
         ],
         "type": "object",
         "properties": {
@@ -5265,6 +5902,16 @@
           },
           "souEu": {
             "type": "boolean"
+          },
+          "nomeCompleto": {
+            "type": "string"
+          },
+          "fotoAtualizadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -5527,6 +6174,35 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RankingDoAno": {
+        "required": [
+          "ano",
+          "partidas",
+          "rankings"
+        ],
+        "type": "object",
+        "properties": {
+          "ano": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "partidas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rankings": {
+            "$ref": "#/components/schemas/Rankings"
           }
         }
       },

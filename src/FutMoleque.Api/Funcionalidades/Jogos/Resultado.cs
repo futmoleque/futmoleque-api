@@ -9,7 +9,8 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 public static class Resultado
 {
     /// <summary>Um participante com as estatísticas e a nota da partida (nula sem notas recebidas).</summary>
-    public record Participante(Guid UsuarioId, string Nome, Posicao? Posicao, Estatisticas Estatisticas, decimal? Nota);
+    public record Participante(
+        Guid UsuarioId, string Nome, Posicao? Posicao, Estatisticas Estatisticas, decimal? Nota, string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
 
     /// <summary>Média das notas recebidas (estrelas x 2, de 2 a 10), com uma casa. Sem notas: nula.</summary>
     public static decimal? Nota(int somaDasEstrelas, int quantidade) =>
@@ -46,12 +47,13 @@ public static class Resultado
             .OrderByDescending(valor)
             .ThenByDescending(p => p.Nota ?? decimal.MinValue)
             .ThenBy(p => p.Nome, StringComparer.CurrentCultureIgnoreCase)
-            .Select((p, i) => new LinhaDoRanking(i + 1, p.UsuarioId, p.Nome, p.Posicao, valor(p))),
+            .Select((p, i) => new LinhaDoRanking(i + 1, p.UsuarioId, p.Nome, p.Posicao, valor(p), p.NomeCompleto, p.FotoAtualizadaEm)),
     ];
 
     private static Destaque? PrimeiroComValor(LinhaDoRanking[] ranking) =>
         ranking.FirstOrDefault() is { Valor: > 0 } primeiro ? Destaque(primeiro) : null;
 
     private static Destaque? Destaque(LinhaDoRanking? linha) =>
-        linha is null ? null : new Destaque(linha.UsuarioId, linha.Nome, linha.Valor);
+        linha is null ? null : new Destaque(
+            linha.UsuarioId, linha.Nome, linha.Valor, linha.NomeCompleto, linha.PosicaoEmCampo, linha.FotoAtualizadaEm);
 }

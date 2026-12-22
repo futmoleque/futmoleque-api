@@ -133,31 +133,39 @@ public record MensalResposta(
 /// <summary>
 /// Jogo em listas (home, mensal). Início e fim em ISO 8601 com o offset do fuso; fim = encerradoEm quando a partida foi encerrada.
 /// avaliacao e jaAvaliei servem ao cartão "Avalie até ..." (jaAvaliei: mandei as notas de todos os outros participantes).
+/// souAdministrador: organizador ou administrador; souParticipante: confirmado, fora da espera.
 /// </summary>
 public record JogoResumo(
     Guid Id, Guid? MensalId, string? NomeDoMensal, TipoDeJogo Tipo, string Nome, string Local,
     DateTimeOffset Inicio, DateTimeOffset Fim, SituacaoDoJogo Situacao, int Vagas, int Confirmados, MinhaPresenca? MinhaPresenca,
-    AvaliacaoDoJogo Avaliacao, bool JaAvaliei);
+    AvaliacaoDoJogo Avaliacao, bool JaAvaliei, bool SouAdministrador, bool SouParticipante);
 
 /// <summary>
 /// Página do jogo. souAdministrador: organizador ou administrador (no jogo de mensal valem os admins do mensal).
 /// O código de convite só vem para os admins de um avulso solto. fim = encerradoEm quando a partida foi encerrada.
+/// precoMensal: o do mensal, só no jogo de mensal.
 /// </summary>
 public record JogoResposta(
     Guid Id, Guid? MensalId, string? NomeDoMensal, TipoDeJogo Tipo, DadosDoJogo Dados,
     DateTimeOffset Inicio, DateTimeOffset Fim, SituacaoDoJogo Situacao, bool SouOrganizador, bool SouAdministrador,
     DateTimeOffset? EncerradoEm, AvaliacaoDoJogo Avaliacao,
-    string? CodigoConvite, MinhaPresenca? MinhaPresenca, JogadorNoJogo[] Jogadores);
+    string? CodigoConvite, MinhaPresenca? MinhaPresenca, JogadorNoJogo[] Jogadores,
+    OrganizadorDoJogo Organizador, decimal? PrecoMensal);
+
+/// <summary>Quem organiza o jogo (no jogo de mensal, o organizador do mensal). avaliacoes: quantas ele tem, dos jogos já publicados.</summary>
+public record OrganizadorDoJogo(Guid Id, string Nome, int Avaliacoes);
 
 /// <summary>A presença de quem está logado. posicaoNaEspera só vem na lista de espera (1 = o próximo a entrar).</summary>
 public record MinhaPresenca(RespostaDePresenca Resposta, int? PosicaoNaEspera);
 
-/// <summary>Jogador convidado para o jogo. Nome de exibição: apelido, senão o primeiro nome. administrador: admin do jogo (o organizador também).</summary>
+/// <summary>Jogador convidado para o jogo. Nome de exibição: apelido, senão o primeiro nome. administrador: admin do jogo (o organizador também).
+/// fotoAtualizadaEm: nulo sem foto (os bytes em GET /jogadores/{id}/foto).</summary>
 public record JogadorNoJogo(
-    Guid Id, string Nome, Posicao? Posicao, OrigemNoJogo Origem, RespostaDePresenca Resposta, int? PosicaoNaEspera, bool Administrador);
+    Guid Id, string Nome, Posicao? Posicao, OrigemNoJogo Origem, RespostaDePresenca Resposta, int? PosicaoNaEspera, bool Administrador,
+    string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
 
-/// <summary>Mensalista. Nome de exibição: apelido, senão o primeiro nome.</summary>
-public record MembroDoMensal(Guid Id, string Nome, Posicao? Posicao, PapelNoMensal Papel);
+/// <summary>Mensalista. Nome de exibição: apelido, senão o primeiro nome. fotoAtualizadaEm: nulo sem foto.</summary>
+public record MembroDoMensal(Guid Id, string Nome, Posicao? Posicao, PapelNoMensal Papel, string NomeCompleto, DateTimeOffset? FotoAtualizadaEm);
 
 /// <summary>Código legível (ex.: PDA-7K3Q); o link é {Front:Url}/convite/{codigo}.</summary>
 public record CodigoDeConvite(string Codigo);

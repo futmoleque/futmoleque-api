@@ -20,7 +20,7 @@ para não revelar que ele existe. Erros seguem o Problem Details; validação tr
 | `GET /mensais/{id}/membros` | | 200 `[{ id, nome, posicao, papel }]` (organizador, administradores e mensalistas, cada grupo por nome) · 404 |
 | `POST /mensais/{id}/convite` | | 200 `{ codigo }` (o anterior deixa de valer) · 403 · 404 |
 | `POST /jogos` | `{ mensalId?, jogo }` | 201 jogo · 400 · 403 não é admin do mensal · 404 mensal · 409 conflito de horário |
-| `GET /jogos/proximos` | | 200 `[JogoResumo]` (mensais e avulsos agendados ou em andamento, por início) |
+| `GET /jogos/proximos` | | 200 `[JogoResumo]` (agendados ou em andamento, por início; também os em avaliação e os resultados, ver `contrato-partida.md`) |
 | `GET /jogos/{id}` | | 200 jogo · 404 |
 | `PUT /jogos/{id}` | `{ jogo }` | 200 jogo · 400 · 403 · 404 · 409 jogo que já começou, cancelado ou conflito |
 | `POST /jogos/{id}/cancelar` | | 204 · 403 · 404 · 409 já cancelado ou já começou |

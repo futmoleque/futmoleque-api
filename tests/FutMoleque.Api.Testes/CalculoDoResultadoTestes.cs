@@ -49,5 +49,5 @@ public class CalculoDoResultadoTestes
     }
 
     private static Resultado.Participante Jogador(string nome, int gols, decimal? nota) =>
-        new(Guid.NewGuid(), nome, Posicao.MEI, new Estatisticas(gols, 0, 0, 0), nota);
+        new(Guid.NewGuid(), nome, Posicao.MEI, new Estatisticas(gols, 0, 0, 0), nota, nome, null);
 }

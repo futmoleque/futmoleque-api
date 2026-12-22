@@ -79,7 +79,20 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
 
         ConfigurarJogos(modelo);
 
+        DatasDoRegistro.Aplicar(modelo);
         NomesDoBanco.Aplicar(modelo);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        DatasDoRegistro.Preencher(ChangeTracker, DateTimeOffset.UtcNow);
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        DatasDoRegistro.Preencher(ChangeTracker, DateTimeOffset.UtcNow);
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     /// <summary>Mensais e jogos (plano em docs/plano-jogos.md da pasta do projeto). Enums guardados como texto.</summary>

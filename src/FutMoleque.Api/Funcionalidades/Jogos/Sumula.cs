@@ -41,7 +41,7 @@ public static class Sumula
             estatistica = new EstatisticaDoJogo { JogoId = id, UsuarioId = usuarioId };
             db.EstatisticasDosJogos.Add(estatistica);
         }
-        estatistica.Lancar(corpo, agora);
+        estatistica.Lancar(corpo);
         await db.SaveChangesAsync(cancelamento);
         return TypedResults.Ok(await LinhasAsync(db, jogo, cancelamento));
     }

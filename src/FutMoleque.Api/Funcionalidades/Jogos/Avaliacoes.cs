@@ -35,8 +35,8 @@ public static class Avaliacoes
         if (ErrosDasNotas(jogo, eu, corpo.Notas) is { Count: > 0 } erros)
             return TypedResults.ValidationProblem(erros);
 
-        await GravarEstatisticasAsync(db, jogo.Id, eu, corpo.Estatisticas, agora, cancelamento);
-        await GravarNotasAsync(db, jogo.Id, eu, corpo.Notas, agora, cancelamento);
+        await GravarEstatisticasAsync(db, jogo.Id, eu, corpo.Estatisticas, cancelamento);
+        await GravarNotasAsync(db, jogo.Id, eu, corpo.Notas, cancelamento);
         await RegistrarEnvioAsync(db, jogo.Id, eu, agora, cancelamento);
         await db.SaveChangesAsync(cancelamento);
         return TypedResults.Ok(await RespostaAsync(db, jogo, eu, agora, cancelamento));
@@ -93,7 +93,7 @@ public static class Avaliacoes
 
     /// <summary>As minhas estatísticas na mesma tabela da súmula: vale a última gravação (minha ou de um admin).</summary>
     private static async Task GravarEstatisticasAsync(
-        FutMolequeDb db, Guid jogoId, Guid eu, EstatisticasRequisicao estatisticas, DateTimeOffset agora, CancellationToken cancelamento)
+        FutMolequeDb db, Guid jogoId, Guid eu, EstatisticasRequisicao estatisticas, CancellationToken cancelamento)
     {
         var estatistica = await db.EstatisticasDosJogos.FindAsync([jogoId, eu], cancelamento);
         if (estatistica is null)
@@ -101,12 +101,12 @@ public static class Avaliacoes
             estatistica = new EstatisticaDoJogo { JogoId = jogoId, UsuarioId = eu };
             db.EstatisticasDosJogos.Add(estatistica);
         }
-        estatistica.Lancar(estatisticas, agora);
+        estatistica.Lancar(estatisticas);
     }
 
     /// <summary>Cada nota mandada substitui a anterior ao mesmo jogador; as que não vieram ficam como estavam.</summary>
     private static async Task GravarNotasAsync(
-        FutMolequeDb db, Guid jogoId, Guid eu, NotaRequisicao[] notas, DateTimeOffset agora, CancellationToken cancelamento)
+        FutMolequeDb db, Guid jogoId, Guid eu, NotaRequisicao[] notas, CancellationToken cancelamento)
     {
         var dadas = await db.NotasDosJogos
             .Where(n => n.JogoId == jogoId && n.AvaliadorId == eu)
@@ -119,7 +119,7 @@ public static class Avaliacoes
                 dada = new NotaDoJogo { JogoId = jogoId, AvaliadorId = eu, AvaliadoId = avaliado };
                 db.NotasDosJogos.Add(dada);
             }
-            dada.Dar(nota.Estrelas!.Value, agora);
+            dada.Dar(nota.Estrelas!.Value);
         }
     }
 
@@ -143,7 +143,7 @@ public static class Avaliacoes
         var souParticipante = jogo.ParticipouDe(eu);
         var minhasNotas = await db.NotasDosJogos.AsNoTracking()
             .Where(n => n.JogoId == jogo.Id && n.AvaliadorId == eu)
-            .OrderBy(n => n.CriadoEm)
+            .OrderBy(n => EF.Property<DateTimeOffset>(n, DatasDoRegistro.Criacao))
             .Select(n => new MinhaNota(n.AvaliadoId, n.Estrelas))
             .ToArrayAsync(cancelamento);
         var participantes = RespostasDeJogos.ParticipantesEmOrdem(jogo).ToList();

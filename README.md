@@ -53,6 +53,8 @@ $env:TESTES_BANCO = "Host=localhost;Username=postgres;Password=<senha>;Database=
 
 Nova migration: `dotnet tool restore` e `dotnet ef migrations add Nome -p src/FutMoleque.Api -o Infra/Banco/Migrations`.
 
+Toda tabela tem `data_criacao` e `data_atualizacao`, preenchidas sozinhas ao salvar pelo EF (`Infra/Banco/DatasDoRegistro.cs`): a segunda fica vazia até a primeira alteração. Tabela nova ganha as duas sem configurar nada; não use `ExecuteUpdate` sem atualizar `DataAtualizacao`. Exceção: o que o próprio banco muda por chave estrangeira (`SET NULL`, como nos jogos antigos de um horário que saiu do mensal) não conta como alteração.
+
 ## Estrutura
 
 - `src/FutMoleque.Api`: minimal APIs, uma pasta por funcionalidade em `Funcionalidades/`.

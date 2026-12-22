@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 
 namespace FutMoleque.Api.Testes;
 
@@ -28,6 +27,7 @@ public class FabricaDaApi : WebApplicationFactory<Program>
         var banco = Environment.GetEnvironmentVariable("TESTES_BANCO")
             ?? "Host=localhost;Username=postgres;Password=postgres;Database=futmoleque_testes";
 
+        PrepararBanco(banco);
         builder.UseEnvironment("Testes");
         builder.UseSetting("Jwt:Chave", ChaveJwtDeTeste);
         builder.UseSetting("ConnectionStrings:Banco", banco);
@@ -35,20 +35,20 @@ public class FabricaDaApi : WebApplicationFactory<Program>
         builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IEnviadorDeEmail>(Emails)));
     }
 
-    protected override IHost CreateHost(IHostBuilder builder)
+    /// <summary>
+    /// Recria o banco antes de montar a API: ao subir (em outra thread), ela já grava a chave do Data Protection, que se
+    /// perderia se o banco da execução anterior fosse apagado depois.
+    /// </summary>
+    private static void PrepararBanco(string banco)
     {
-        var host = base.CreateHost(builder);
         lock (trava)
         {
-            if (!bancoPronto)
-            {
-                using var escopo = host.Services.CreateScope();
-                var db = escopo.ServiceProvider.GetRequiredService<FutMolequeDb>();
-                db.Database.EnsureDeleted();
-                db.Database.Migrate();
-                bancoPronto = true;
-            }
+            if (bancoPronto)
+                return;
+            using var db = new FutMolequeDb(new DbContextOptionsBuilder<FutMolequeDb>().UseNpgsql(banco).Options);
+            db.Database.EnsureDeleted();
+            db.Database.Migrate();
+            bancoPronto = true;
         }
-        return host;
     }
 }

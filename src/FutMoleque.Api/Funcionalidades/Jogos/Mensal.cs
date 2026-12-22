@@ -61,7 +61,6 @@ public class Mensal : ICaracteristicasDoJogo
     public string Fuso { get; init; } = FusoPadrao;
     public DateOnly DataInicio { get; private set; }
     public string CodigoConvite { get; set; } = "";
-    public DateTimeOffset CriadoEm { get; init; }
 
     public List<Membro> Membros { get; } = [];
     public List<MensalHorario> Horarios { get; } = [];
@@ -73,7 +72,7 @@ public class Mensal : ICaracteristicasDoJogo
 
     public static Mensal Criar(MensalRequisicao corpo, Usuario organizador, string codigoConvite, DateTimeOffset agora)
     {
-        var mensal = new Mensal { CriadoEm = agora, CodigoConvite = codigoConvite };
+        var mensal = new Mensal { CodigoConvite = codigoConvite };
         mensal.Salvar(corpo);
         mensal.Membros.Add(new Membro { MensalId = mensal.Id, UsuarioId = organizador.Id, Papel = PapelNoMensal.Organizador, EntrouEm = agora });
         return mensal;

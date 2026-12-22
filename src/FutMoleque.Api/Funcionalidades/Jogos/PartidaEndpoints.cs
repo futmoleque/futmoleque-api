@@ -125,7 +125,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        jogos.MapPost("/{id:guid}/times/sortear", (Guid id, SorteioRequisicao corpo) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+        jogos.MapPost("/{id:guid}/times/sortear", Times.Sortear)
             .WithName("SortearTimes")
             .WithSummary("Só admin, até o fim do jogo. Divide os confirmados em times equilibrados, sem gravar.")
             .Produces<TimesSorteados>()
@@ -135,7 +135,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPut("/{id:guid}/times", (Guid id, TimesRequisicao corpo) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+        jogos.MapPut("/{id:guid}/times", Times.Salvar)
             .WithName("SalvarTimes")
             .WithSummary("Só admin, até o fim do jogo. Substitui os times (só confirmados); lista vazia desfaz.")
             .Produces<JogoResposta>()

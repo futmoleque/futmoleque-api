@@ -72,12 +72,7 @@ public static class Resultados
         var estatisticas = await db.EstatisticasDosJogos.AsNoTracking()
             .Where(e => ids.Contains(e.JogoId))
             .ToDictionaryAsync(e => (e.JogoId, e.UsuarioId), e => new Estatisticas(e.Gols, e.Assistencias, e.Defesas, e.Desarmes), cancelamento);
-        var notas = await db.NotasDosJogos.AsNoTracking()
-            .Where(n => ids.Contains(n.JogoId) && db.Set<JogadorDoJogo>().Any(j => j.JogoId == n.JogoId && j.UsuarioId == n.AvaliadorId
-                && j.Resposta == RespostaDePresenca.Vou && !j.NaEspera && j.RemovidoEm == null))
-            .GroupBy(n => new { n.JogoId, n.AvaliadoId })
-            .Select(g => new { g.Key.JogoId, g.Key.AvaliadoId, Soma = g.Sum(n => n.Estrelas), Quantidade = g.Count() })
-            .ToDictionaryAsync(r => (r.JogoId, r.AvaliadoId), r => Resultado.Nota(r.Soma, r.Quantidade), cancelamento);
+        var notas = await NotasDasPartidasAsync(db, db.NotasDosJogos.Where(n => ids.Contains(n.JogoId)), cancelamento);
 
         return jogos.ToDictionary(j => j.Id, j => j.Participantes
             .Select(p => new Resultado.Participante(
@@ -86,4 +81,27 @@ public static class Resultados
                 p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm, p.Usuario.SemConta))
             .ToList());
     }
+
+    /// <summary>
+    /// A média das notas das partidas já publicadas de cada um (só de quem tem nota), em qualquer pelada. Só para equilibrar o
+    /// sorteio dos times: não vai para nenhuma resposta.
+    /// </summary>
+    internal static async Task<Dictionary<Guid, decimal>> MediasPublicadasAsync(
+        FutMolequeDb db, IReadOnlyCollection<Guid> usuarioIds, DateTimeOffset agora, CancellationToken cancelamento)
+    {
+        var publicados = db.Jogos.Where(Jogo.ComRankingPublicado(agora)).Select(j => j.Id);
+        var notas = await NotasDasPartidasAsync(
+            db, db.NotasDosJogos.Where(n => usuarioIds.Contains(n.AvaliadoId) && publicados.Contains(n.JogoId)), cancelamento);
+        return notas.GroupBy(n => n.Key.AvaliadoId).ToDictionary(g => g.Key, g => g.Average(n => n.Value!.Value));
+    }
+
+    /// <summary>A nota de cada jogador em cada partida, só com as notas dadas por participantes.</summary>
+    private static Task<Dictionary<(Guid JogoId, Guid AvaliadoId), decimal?>> NotasDasPartidasAsync(
+        FutMolequeDb db, IQueryable<NotaDoJogo> notas, CancellationToken cancelamento) =>
+        notas.AsNoTracking()
+            .Where(n => db.Set<JogadorDoJogo>().Any(j => j.JogoId == n.JogoId && j.UsuarioId == n.AvaliadorId
+                && j.Resposta == RespostaDePresenca.Vou && !j.NaEspera && j.RemovidoEm == null))
+            .GroupBy(n => new { n.JogoId, n.AvaliadoId })
+            .Select(g => new { g.Key.JogoId, g.Key.AvaliadoId, Soma = g.Sum(n => n.Estrelas), Quantidade = g.Count() })
+            .ToDictionaryAsync(r => (r.JogoId, r.AvaliadoId), r => Resultado.Nota(r.Soma, r.Quantidade), cancelamento);
 }

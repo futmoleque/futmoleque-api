@@ -21,6 +21,7 @@ builder.Services.AddAutenticacaoJwt(builder.Configuration);
 builder.Services.AddContas();
 builder.Services.AddEnvioDeEmail(builder.Configuration);
 builder.Services.AddCorsDoFront(builder.Configuration);
+builder.Services.AddSingleton(Random.Shared); // o sorteio dos times recebe o aleatório, para o teste ser estável
 builder.Services.AddAtrasDoProxy();
 FrontEmDesenvolvimento.Registrar(builder);
 

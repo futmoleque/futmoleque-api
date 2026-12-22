@@ -205,6 +205,7 @@ public class SemContaTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica
         var ranking = await Ler<RankingDoAno>(HttpMethod.Get, $"/mensais/{mensal.Id}/ranking", admin);
         Assert.Equal((2027, 2), (ranking.Ano, ranking.Partidas));
         Assert.Equal((ze!.Value, 6m, true), (ranking.Rankings.Gols[0].UsuarioId, ranking.Rankings.Gols[0].Valor, ranking.Rankings.Gols[0].SemConta));
-        Assert.Equal([(ze.Value, 7.0m)], ranking.Rankings.Nota.Select(l => (l.UsuarioId, l.Valor)));
+        // Sem conta não é punido: 10,0 (teto) e 4,6 (4,0 + 0,57 dos 3 gols).
+        Assert.Equal([(ze.Value, 7.3m)], ranking.Rankings.Nota.Select(l => (l.UsuarioId, l.Valor)));
     }
 }

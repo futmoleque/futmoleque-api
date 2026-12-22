@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222182646_AceitaMeiaEstrela";
+    public override string LastMigrationId => "20261222222837_AdicionaNotaComEstatisticas";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -598,6 +598,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(60)")
                     .HasColumnName("nome_normalizado")
                     .HasComputedColumnSql("upper(translate(nome, 'áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ', 'aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN'))", true);
+
+                b.Property<bool>("NotaComEstatisticas")
+                    .HasColumnType("boolean")
+                    .HasColumnName("nota_com_estatisticas");
 
                 b.Property<DateOnly?>("Ocorrencia")
                     .HasColumnType("date")

@@ -4,18 +4,49 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
 /// Cálculo do resultado publicado (Issue #58), sem banco: nota da partida, rankings e destaques.
-/// Empate em qualquer lista: maior nota (sem nota fica atrás), depois nome.
+/// Empate em qualquer lista: maior nota (sem nota fica atrás), depois a nota exata e o nome.
 /// </summary>
 public static class Resultado
 {
+    private const decimal PesoDoGol = 1.3m;
+    private const decimal PesoDaDefesa = 1m;
+    private const decimal PesoDaAssistencia = 0.75m;
+    private const decimal PesoDoDesarme = 0.75m;
+    /// <summary>Quantos pontos dão meio ponto de bônus: quanto maior, mais devagar ele cresce.</summary>
+    private const decimal MeioBonus = 3m;
+    private const decimal PunicaoDeQuemNaoVotou = 1.75m;
+
     /// <summary>Um participante com as estatísticas e a nota da partida (nula sem notas recebidas).</summary>
     public record Participante(
         Guid UsuarioId, string Nome, Posicao? Posicao, Estatisticas Estatisticas, decimal? Nota, string NomeCompleto, DateTimeOffset? FotoAtualizadaEm,
-        bool SemConta = false, CategoriaDaCartinha? CartaBase = null);
+        bool SemConta = false, CategoriaDaCartinha? CartaBase = null, decimal? NotaExata = null);
 
-    /// <summary>Média das notas recebidas (estrelas x 2, de 1 a 10), com uma casa. Sem notas: nula.</summary>
+    /// <summary>A nota que aparece e o valor sem teto, piso e arredondamento, que só desempata.</summary>
+    public record NotaDaPartida(decimal Final, decimal Exata);
+
+    /// <summary>
+    /// Só as estrelas: a média das recebidas x 2, de 1 a 10, com uma casa. Sem estrelas: nula. Vale para o sorteio dos times e para as
+    /// partidas que terminaram antes da nota com estatísticas.
+    /// </summary>
     public static decimal? Nota(decimal somaDasEstrelas, int quantidade) =>
-        quantidade == 0 ? null : Math.Round(somaDasEstrelas * 2m / quantidade, 1, MidpointRounding.AwayFromZero);
+        quantidade == 0 ? null : UmaCasa(somaDasEstrelas * 2m / quantidade);
+
+    /// <summary>
+    /// A nota da partida (Issue #93): as estrelas x 2 mais o bônus das estatísticas (sempre menor que 1), até 10, menos a punição de quem
+    /// não votou, no mínimo 1. Sem estrelas: nula. Só a nota final sai nas respostas.
+    /// </summary>
+    public static NotaDaPartida? NotaComEstatisticas(decimal somaDasEstrelas, int quantidade, Estatisticas estatisticas, bool naoVotou)
+    {
+        if (quantidade == 0)
+            return null;
+        var pontos = estatisticas.Gols * PesoDoGol + estatisticas.Defesas * PesoDaDefesa
+            + estatisticas.Assistencias * PesoDaAssistencia + estatisticas.Desarmes * PesoDoDesarme;
+        var semTeto = somaDasEstrelas * 2m / quantidade + pontos / (pontos + MeioBonus);
+        var punicao = naoVotou ? PunicaoDeQuemNaoVotou : 0m;
+        return new(UmaCasa(Math.Max(1m, Math.Min(10m, semTeto) - punicao)), semTeto - punicao);
+    }
+
+    private static decimal UmaCasa(decimal valor) => Math.Round(valor, 1, MidpointRounding.AwayFromZero);
 
     /// <summary>
     /// Junta as partidas do ano (ou do mês), uma linha por jogador: a nota é a média das notas das partidas em que ele teve nota (uma casa) e
@@ -28,7 +59,8 @@ public static class Resultado
             Estatisticas = new Estatisticas(
                 dele.Sum(p => p.Estatisticas.Gols), dele.Sum(p => p.Estatisticas.Assistencias),
                 dele.Sum(p => p.Estatisticas.Defesas), dele.Sum(p => p.Estatisticas.Desarmes)),
-            Nota = dele.Average(p => p.Nota) is { } media ? Math.Round(media, 1, MidpointRounding.AwayFromZero) : null,
+            Nota = dele.Average(p => p.Nota) is { } media ? UmaCasa(media) : null,
+            NotaExata = null,
         }),
     ];
 
@@ -62,6 +94,7 @@ public static class Resultado
         .. participantes
             .OrderByDescending(valor)
             .ThenByDescending(p => p.Nota ?? decimal.MinValue)
+            .ThenByDescending(p => p.NotaExata ?? decimal.MinValue)
             .ThenBy(p => p.Nome, StringComparer.CurrentCultureIgnoreCase)
             .Select((p, i) => new LinhaDoRanking(i + 1, p.UsuarioId, p.Nome, p.Posicao, valor(p), p.NomeCompleto, p.FotoAtualizadaEm, p.SemConta, p.CartaBase)),
     ];

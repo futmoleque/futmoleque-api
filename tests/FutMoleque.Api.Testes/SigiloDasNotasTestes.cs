@@ -67,11 +67,11 @@ public class SigiloDasNotasTestes(FabricaComRelogio fabrica) : TestesDaPartida(f
             Assert.All(Chaves(JsonNode.Parse(corpo)).Where(c => c.Chave == "estrelas"), c => Assert.EndsWith("minhasNotas[]", c.Caminho));
         Assert.DoesNotContain(Chaves(JsonNode.Parse(depois[1])), c => c.Chave is "estrelas" or "minhasNotas" or "notas");
 
-        // Médias: a (2, 4) = 6,0; b (5, 4) = 9,0; c (1, 4) = 5,0; organizador (3) = 6,0.
+        // Notas: a (2, 4) = 6,0; b (5, 4) = 9,0 - 1,75; c (1, 4) = 5,0 - 1,75; organizador (3) = 6,0. b e c não deram nota a todos.
         var resultado = await Ler<ResultadoResposta>(HttpMethod.Get, $"{rota}/resultado", b);
-        Assert.Equal(9.0m, resultado.MeuResultado!.Nota);
+        Assert.Equal(7.3m, resultado.MeuResultado!.Nota);
         Assert.Equal(
-            new Dictionary<Guid, decimal> { [a.Id] = 6.0m, [b.Id] = 9.0m, [c.Id] = 5.0m, [organizador.Id] = 6.0m },
+            new Dictionary<Guid, decimal> { [a.Id] = 6.0m, [b.Id] = 7.3m, [c.Id] = 3.3m, [organizador.Id] = 6.0m },
             resultado.Rankings.Nota.ToDictionary(l => l.UsuarioId, l => l.Valor));
     }
 

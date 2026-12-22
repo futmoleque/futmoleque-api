@@ -137,7 +137,7 @@ public class CartaDoInicioTestes(FabricaComRelogio fabrica) : TestesDaPartida(fa
         Relogio.Agora = jogos[3].Inicio.AddHours(-1);
         await Confirmar(jogos[3].Id);
         var saiu = jogos[3].Fim.AddHours(1);
-        await Votar(jogos[3].Id, saiu, (a, Numeros(), [(b, 4), (c, 3.5m)]), (b, Numeros(gols: 2), [(a, 3)]), (c, Numeros(), []));
+        await Votar(jogos[3].Id, saiu, (a, Numeros(), [(b, 4), (c, 3.5m)]), (b, Numeros(gols: 2), [(a, 3), (c, 3.5m)]), (c, Numeros(), [(a, 3), (b, 4)]));
 
         var virada = MeiaNoite(2027, 2, 1);
         Assert.Equal(TipoDaCartaDoInicio.BolaBucha, (await Carta((await Andar(virada - UmSegundo, a))[0])).Tipo);
@@ -174,7 +174,7 @@ public class CartaDoInicioTestes(FabricaComRelogio fabrica) : TestesDaPartida(fa
         var carta = await Carta((await Andar(abre.AddHours(24), a))[0]);
 
         Assert.Equal((TipoDaCartaDoInicio.Mes, abre.AddHours(24).AddDays(7)), (carta.Tipo, carta.ValeAte));
-        Assert.Equal([new PremioDoJogador(Premio.MelhorDoMes, mensal.Nome, 9m), new PremioDoJogador(Premio.MelhorDaPartida, jogo.Nome, 9m)], carta.Premios);
+        Assert.Equal([new PremioDoJogador(Premio.MelhorDoMes, mensal.Nome, 7.3m), new PremioDoJogador(Premio.MelhorDaPartida, jogo.Nome, 7.3m)], carta.Premios); // 9,0 - 1,75: a não votou
         AssertBase(await Carta((await Andar(abre.AddHours(24).AddDays(7), a))[0]));
     }
 

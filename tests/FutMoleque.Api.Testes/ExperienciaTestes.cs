@@ -162,7 +162,7 @@ public class ExperienciaTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabr
 
         var resultado = await Publicar(jogo.Id, organizador);
         Assert.Equal((2, 1), (resultado.Participantes, resultado.NaoForam));
-        Assert.Equal([(a.Id, 6.0m)], resultado.Rankings.Nota.Select(l => (l.UsuarioId, l.Valor))); // a nota 1 de quem faltou não conta
+        Assert.Equal([(a.Id, 4.3m)], resultado.Rankings.Nota.Select(l => (l.UsuarioId, l.Valor))); // a nota 1 de quem faltou não conta
         Assert.All(resultado.Rankings.Gols, l => Assert.Equal(0, l.Valor));
     }
 

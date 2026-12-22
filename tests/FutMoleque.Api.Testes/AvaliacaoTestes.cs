@@ -35,7 +35,7 @@ public class AvaliacaoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
         Assert.Equal(new AvaliacaoDoJogo(FaseDaAvaliacao.Publicada, jogo.Fim, jogo.Fim.AddHours(24), jogo.Fim.AddHours(24)), publicada);
         var resultado = await Ler<ResultadoResposta>(HttpMethod.Get, $"{rota}/resultado", confirmados[1]);
         Assert.Equal(jogo.Fim.AddHours(24), resultado.PublicadaEm);
-        Assert.Equal(10m, resultado.Destaques.MelhorDaPartida!.Valor);
+        Assert.Equal(8.3m, resultado.Destaques.MelhorDaPartida!.Valor); // 10,0 - 1,75: não votou
         Assert.Equal(HttpStatusCode.Conflict, (await EnviarAvaliacao(jogo, confirmados[0], (confirmados[1], 4))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, await Status(HttpMethod.Put, $"{rota}/estatisticas/{confirmados[1].Id}", confirmados[0], Numeros(1)));
         Assert.Equal(HttpStatusCode.Conflict, await Status(HttpMethod.Post, $"{rota}/ranking/publicar", confirmados[0]));
@@ -198,6 +198,7 @@ public class AvaliacaoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
 
         var minhas = (await Avaliar(jogo, a, (b, 3.5m), (c, 0.5m))).MinhasNotas;
         Assert.Equal([new MinhaNota(b.Id, 3.5m), new MinhaNota(c.Id, 0.5m)], minhas.OrderByDescending(n => n.Estrelas));
+        await Avaliar(jogo, b, (a, 5), (c, 0.5m));
         await Avaliar(jogo, c, (b, 4), (a, 5));
 
         // b: (3,5 + 4) / 2 x 2 = 7,5; c: 0,5 x 2 = 1.

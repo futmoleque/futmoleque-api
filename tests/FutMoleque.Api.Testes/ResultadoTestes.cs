@@ -30,22 +30,21 @@ public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
         await Ler<EstatisticaDoJogador[]>(HttpMethod.Put, $"{rota}/estatisticas/{p4.Id}", p1, Numeros(defesas: 1));
         var resultado = await Publicar(jogo.Id, p1);
 
-        // Notas: p1 (5, 4) = 9,0; p2 (4, 5) = 9,0; p3 (5, 5) = 10,0; p4 (1, 2) = 3,0. Empate em 9,0: por nome.
-        var empatados = new[] { p1, p2 }.OrderBy(j => j.Nome, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        // p1 (5, 4) = 9,0; p2 (4, 5) = 9,0 + 0,46 dos 2 gols; p3 (5, 5) = 10,0 - 1,75; p4 (1, 2) = 3,0 + 0,25 da defesa - 1,75.
         Assert.Equal(
-            [(1, p3.Id, 10.0m), (2, empatados[0].Id, 9.0m), (3, empatados[1].Id, 9.0m), (4, p4.Id, 3.0m)],
+            [(1, p2.Id, 9.5m), (2, p1.Id, 9.0m), (3, p3.Id, 8.3m), (4, p4.Id, 1.5m)],
             resultado.Rankings.Nota.Select(l => (l.Posicao, l.UsuarioId, l.Valor)));
         Assert.Equal(Posicao.MEI, resultado.Rankings.Nota[0].PosicaoEmCampo);
-        Assert.Equal(p3.Nome, resultado.Rankings.Nota[0].Nome);
-        // Gols: p2 e p3 com 2; p3 tem a nota maior. Os outros com 0, também na lista.
-        Assert.Equal([p3.Id, p2.Id], resultado.Rankings.Gols.Take(2).Select(l => l.UsuarioId));
+        Assert.Equal(p2.Nome, resultado.Rankings.Nota[0].Nome);
+        // Gols: p2 e p3 com 2; p2 tem a nota maior. Os outros com 0, também na lista.
+        Assert.Equal([p2.Id, p3.Id], resultado.Rankings.Gols.Take(2).Select(l => l.UsuarioId));
         Assert.Equal(4, resultado.Rankings.Gols.Length);
         Assert.Equal([1, 2, 3, 4], resultado.Rankings.Desarmes.Select(l => l.Posicao));
         Assert.Equal(resultado.Rankings.Nota.Select(l => l.UsuarioId), resultado.Rankings.Desarmes.Select(l => l.UsuarioId));
 
         Assert.Equal(new Destaques(
-            Destaque(p3, 10.0m), Destaque(p3, 2), null, Destaque(p4, 1), null,
-            Destaque(p4, 3.0m)), resultado.Destaques);
+            Destaque(p2, 9.5m), Destaque(p2, 2), null, Destaque(p4, 1), null,
+            Destaque(p4, 1.5m)), resultado.Destaques);
 
         Assert.Equal((2, 4, 1), (resultado.Avaliacoes, resultado.Participantes, resultado.NaoForam));
         Assert.Equal(new[] { p3.Nome, p4.Nome }.Order(StringComparer.CurrentCultureIgnoreCase), resultado.QuemNaoAvaliou);
@@ -53,7 +52,7 @@ public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
         Assert.Equal(new Estatisticas(0, 0, 0, 0), resultado.MeuResultado.Estatisticas);
 
         var doP4 = await Ler<ResultadoResposta>(HttpMethod.Get, $"{rota}/resultado", p4);
-        Assert.Equal(new MeuResultado(3.0m, new Estatisticas(0, 0, 1, 0)), doP4.MeuResultado);
+        Assert.Equal(new MeuResultado(1.5m, new Estatisticas(0, 0, 1, 0)), doP4.MeuResultado);
         Assert.Null((await Ler<ResultadoResposta>(HttpMethod.Get, $"{rota}/resultado", naoVai)).MeuResultado);
         Assert.Null((await Ler<ResultadoResposta>(HttpMethod.Get, $"{rota}/resultado", pendente)).MeuResultado);
         Assert.Equal(HttpStatusCode.NotFound, await Status(HttpMethod.Get, $"{rota}/resultado", estranho));
@@ -70,7 +69,7 @@ public class ResultadoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabric
         var resultado = await Publicar(jogo.Id, a);
 
         Assert.Equal([a.Id, c.Id], resultado.Rankings.Nota.Select(l => l.UsuarioId));
-        Assert.Equal(Destaque(a, 10.0m), resultado.Destaques.MelhorDaPartida);
+        Assert.Equal(Destaque(a, 8.3m), resultado.Destaques.MelhorDaPartida);
         Assert.Null(resultado.Destaques.BolaBucha);
         Assert.Null(resultado.Destaques.Artilheiro);
         Assert.Null((await Ler<ResultadoResposta>(HttpMethod.Get, $"/jogos/{jogo.Id}/resultado", b)).MeuResultado!.Nota);

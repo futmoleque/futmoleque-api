@@ -86,12 +86,20 @@ public record EstatisticaDoJogador(
     Guid UsuarioId, string Nome, Posicao? Posicao, int Gols, int Assistencias, int Defesas, int Desarmes, bool Avaliou,
     string NomeCompleto, DateTimeOffset? FotoAtualizadaEm, bool SemConta, int? Time);
 
-/// <summary>Nota de 1 a 5 estrelas para outro participante.</summary>
+/// <summary>Nota de meia a 5 estrelas, de meia em meia, para outro participante.</summary>
 public record NotaRequisicao(
     [property: Required(ErrorMessage = "Escolha o jogador.")]
     Guid? UsuarioId,
-    [property: Required(ErrorMessage = "Dê de 1 a 5 estrelas."), Range(1, 5, ErrorMessage = "Dê de 1 a 5 estrelas.")]
-    int? Estrelas);
+    [property: Required(ErrorMessage = "Dê de meia a 5 estrelas."), Range(0.5, 5, ErrorMessage = "Dê de meia a 5 estrelas."),
+        DeMeiaEmMeia(ErrorMessage = "A nota vai de meia em meia estrela.")]
+    decimal? Estrelas);
+
+/// <summary>Só números inteiros ou com meio (3 ou 3,5).</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class DeMeiaEmMeiaAttribute : ValidationAttribute
+{
+    public override bool IsValid(object? value) => value is not decimal numero || numero * 2 == decimal.Truncate(numero * 2);
+}
 
 /// <summary>Como foi o jogo para quem jogou: avalia o organizador (que nunca sabe de quem veio).</summary>
 public record ExperienciaRequisicao(
@@ -112,7 +120,7 @@ public record AvaliacaoRequisicao(
     ExperienciaRequisicao? Experiencia = null);
 
 /// <summary>Uma nota que eu dei (nunca vem nota dada por outro).</summary>
-public record MinhaNota(Guid UsuarioId, int Estrelas);
+public record MinhaNota(Guid UsuarioId, decimal Estrelas);
 
 /// <summary>A experiência que eu mandei.</summary>
 public record MinhaExperiencia(bool Positiva, string? Comentario);

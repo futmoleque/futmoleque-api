@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222182041_AdicionaVotacaoAberta";
+    public override string LastMigrationId => "20261222182646_AceitaMeiaEstrela";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -857,8 +857,9 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnName("data_criacao")
                     .HasDefaultValueSql("now()");
 
-                b.Property<int>("Estrelas")
-                    .HasColumnType("integer")
+                b.Property<decimal>("Estrelas")
+                    .HasPrecision(2, 1)
+                    .HasColumnType("numeric(2,1)")
                     .HasColumnName("estrelas");
 
                 b.HasKey("JogoId", "AvaliadorId", "AvaliadoId")
@@ -872,7 +873,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
 
                 b.ToTable("jogo_nota", t =>
                     {
-                        t.HasCheckConstraint("ck_jogo_nota_estrelas", "estrelas BETWEEN 1 AND 5");
+                        t.HasCheckConstraint("ck_jogo_nota_estrelas", "estrelas BETWEEN 0.5 AND 5 AND estrelas * 2 = trunc(estrelas * 2)");
                     });
             });
 

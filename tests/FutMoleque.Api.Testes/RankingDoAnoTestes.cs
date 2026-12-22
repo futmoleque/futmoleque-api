@@ -29,7 +29,7 @@ public class RankingDoAnoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fab
     }
 
     /// <summary>Todos confirmam antes, o relógio vai para depois do fim e cada um manda os gols e as notas.</summary>
-    private async Task Jogar(JogoResumo jogo, bool publicar, params (JogadorDeTeste Quem, int Gols, (JogadorDeTeste, int)[] Notas)[] avaliacoes)
+    private async Task Jogar(JogoResumo jogo, bool publicar, params (JogadorDeTeste Quem, int Gols, (JogadorDeTeste, decimal)[] Notas)[] avaliacoes)
     {
         Relogio.Agora = jogo.Inicio.AddMinutes(-30);
         foreach (var (quem, _, _) in avaliacoes)

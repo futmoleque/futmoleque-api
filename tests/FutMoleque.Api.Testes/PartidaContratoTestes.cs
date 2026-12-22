@@ -62,13 +62,18 @@ public class PartidaContratoTestes(FabricaDaApi fabrica) : IClassFixture<Fabrica
             Assert.Contains(campos, chave => chave.Equals(campo, StringComparison.OrdinalIgnoreCase));
     }
 
-    [Fact]
-    public async Task Nota_fora_de_1_a_5_estrelas_responde_400()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.4)]
+    [InlineData(3.2)]
+    [InlineData(3.55)]
+    [InlineData(5.5)]
+    public async Task Nota_fora_de_meia_a_5_ou_sem_ser_de_meia_em_meia_responde_400(double estrelas)
     {
         var corpo = new
         {
             estatisticas = new { gols = 0, assistencias = 0, defesas = 0, desarmes = 0 },
-            notas = new[] { new { usuarioId = Qualquer, estrelas = 6 } },
+            notas = new[] { new { usuarioId = Qualquer, estrelas } },
         };
 
         var campos = await CamposComErro(await cliente.SendAsync(ComToken(HttpMethod.Put, $"/jogos/{Qualquer}/avaliacao", corpo), Cancelamento));

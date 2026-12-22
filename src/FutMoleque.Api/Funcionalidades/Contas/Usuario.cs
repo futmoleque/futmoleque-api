@@ -50,6 +50,9 @@ public class Usuario : IdentityUser<Guid>
     /// <summary>Partidas jogadas, que definem a categoria da cartinha. As partidas chegam no M4; até lá, 0.</summary>
     public int Partidas => 0;
 
+    /// <summary>A categoria da cartinha; quem não tem conta não tem carta.</summary>
+    public CategoriaDaCartinha? CartaBase => SemConta ? null : CategoriasDaCartinha.Para(Partidas);
+
     /// <summary>Os 4 passos do cadastro completo: dados, pé, posições e atributos.</summary>
     public bool CadastroCompleto => TemDados && PeDominante is not null && PosicaoPrincipal is not null && TemAtributos;
 

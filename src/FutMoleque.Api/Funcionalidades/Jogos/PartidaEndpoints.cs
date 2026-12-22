@@ -65,11 +65,12 @@ public static class PartidaEndpoints
 
         mensais.MapGet("/{id:guid}/ranking", RankingDoMensal.Obter)
             .WithName("ObterRankingDoAno")
-            .WithSummary("Do mensal. Soma os jogos com ranking publicado que começaram no ano (padrão: o atual); a nota é a média.")
+            .WithSummary("Do mensal. Soma os jogos com ranking publicado que começaram no ano (padrão: o atual) ou no mês; a nota é a média. 409 se o mês não terminou.")
             .Produces<RankingDoAno>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static void MapAdministracaoDoJogo(RouteGroupBuilder jogos)

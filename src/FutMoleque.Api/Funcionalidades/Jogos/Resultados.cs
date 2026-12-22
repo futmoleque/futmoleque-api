@@ -78,7 +78,7 @@ public static class Resultados
             .Select(p => new Resultado.Participante(
                 p.UsuarioId, p.Usuario.NomeDeExibicao, p.Usuario.PosicaoPrincipal,
                 estatisticas.GetValueOrDefault((j.Id, p.UsuarioId)) ?? new Estatisticas(0, 0, 0, 0), notas.GetValueOrDefault((j.Id, p.UsuarioId)),
-                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm, p.Usuario.SemConta))
+                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm, p.Usuario.SemConta, p.Usuario.CartaBase))
             .ToList());
     }
 

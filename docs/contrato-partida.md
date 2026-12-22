@@ -4,7 +4,7 @@ Fonte da verdade: [`contrato/openapi.json`](../contrato/openapi.json), gerado a 
 `src/FutMoleque.Api/Funcionalidades/Jogos` (Issue #55). Regras no plano da partida (`docs/plano-partida.md` da pasta do projeto).
 Implementação: #56 (administradores, busca, adicionar e remover jogador), #57 (súmula e encerrar partida) e
 #58 (avaliação, ranking e resultado). Fluxo dos vídeos: #69 (convidados, foto e dados novos nas respostas) e #70 (experiência,
-avaliações do organizador, "Não fui" e ranking do ano), #71 (jogador sem conta) e #72 (separar times).
+avaliações do organizador, "Não fui" e ranking do ano), #71 (jogador sem conta) #72 (separar times) e #77 (ranking do mês e carta base).
 
 Todas as rotas pedem o JWT. **Admin** = organizador ou administrador. No mensal os admins valem para o mensal e todos os
 jogos dele (inclusive os avulsos do mensal); no avulso solto, para o avulso. Quem não é do mensal ou do jogo recebe 404.
@@ -33,7 +33,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 | `GET /jogos/{id}/avaliacao` | | do jogo | 200 `AvaliacaoResposta` |
 | `POST /jogos/{id}/avaliacao/nao-fui` | | participante | 200 `AvaliacaoResposta` · 403 não é participante · 404 · 409 fora da fase aberta |
 | `GET /jogos/{id}/organizador/avaliacoes` | | do jogo | 200 `{ nome, positivas, negativas, comentarios: [{ positiva, comentario, jogo, data }] }` · 404 |
-| `GET /mensais/{id}/ranking?ano=2026` | | do mensal | 200 `{ ano, partidas, rankings }` · 400 ano fora de 2000 a 2100 · 404 |
+| `GET /mensais/{id}/ranking?ano=2026&mes=11` | | do mensal | 200 `{ ano, mes, partidas, rankings }` · 400 ano fora de 2000 a 2100 ou mês fora de 1 a 12 · 404 · 409 o mês não terminou |
 | `PUT /jogos/{id}/avaliacao` | `{ estatisticas, notas, experiencia? }` | participante | 200 `AvaliacaoResposta` · 400 · 403 não participou · 404 · 409 fora da fase aberta |
 | `POST /jogos/{id}/avaliacao/encerrar` | | admin | 200 `AvaliacaoResposta` · 403 · 404 · 409 não está aberta |
 | `POST /jogos/{id}/ranking/publicar` | | admin | 200 `ResultadoResposta` · 403 · 404 · 409 antes do fim ou já publicado |
@@ -63,6 +63,8 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 - **Sem conta (Issue #71):** `semConta` em `JogadorNoJogo`, `ParticipanteDaAvaliacao`, `EstatisticaDoJogador`, `LinhaDoRanking` e `Destaque`;
   `avaliadores` (participantes com conta) em `AvaliacaoResposta` e `ResultadoResposta`: o total de "2 de 5 avaliaram".
 - **Times (Issue #72):** `time` (1 a 6, nulo sem time) em `JogadorNoJogo` e `EstatisticaDoJogador`.
+- **Carta base (Issue #77):** `cartaBase` (`bronze`, `prata` ou `ouro`) em `LinhaDoRanking` e `Destaque`, pela mesma regra da `cartinha` do
+  perfil (categoria de hoje, não a do dia da partida); nula para quem não tem conta.
 
 ## Regras
 
@@ -185,6 +187,9 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   no ano, no fuso do mensal (padrão: o ano atual). `nota` = média das notas das partidas em que a pessoa recebeu nota, com uma
   casa; gols, assistências, defesas e desarmes somam. Mesmos campos e desempate do resultado. Entra quem jogou, mesmo que já
   tenha saído do mensal ou só tenha sido convidado. `partidas`: quantos jogos contaram (sem nenhum confirmado, não conta).
+- **Ranking do mês** (`mes=`, Issue #77): a mesma conta só com os jogos que começaram no mês, no fuso do mensal. Só abre quando o mês
+  termina (à 0h do dia 1º seguinte); antes, 409 sem nenhum dado. Jogo do último dia cujo ranking ainda não saiu entra quando sair (no máximo
+  24 h depois do fim dele). Sem `ano`, vale o atual. No ranking do ano, `mes` vem nulo.
 - `destaques` (`{ usuarioId, nome, valor, nomeCompleto, posicaoEmCampo, fotoAtualizadaEm }` ou nulo): `melhorDaPartida` (1º da nota), `artilheiro` (gols), `garcom`
   (assistências), `paredao` (defesas), `xerife` (desarmes) e `bolaBucha` (último da nota, só com 3 ou mais participantes
   com nota, e nunca o melhor da partida). Estatística zerada não tem destaque. Empate: o mesmo critério dos rankings.

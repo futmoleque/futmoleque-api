@@ -1,4 +1,5 @@
 using System.Net;
+using FutMoleque.Api.Funcionalidades.Contas;
 using FutMoleque.Api.Funcionalidades.Jogos;
 
 namespace FutMoleque.Api.Testes;
@@ -93,6 +94,50 @@ public class RankingDoAnoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fab
         // Antes da virada em Brasília (já 2027 em UTC), o padrão ainda é 2026.
         a = (await Andar(new DateTimeOffset(2026, 12, 31, 23, 59, 0, TimeSpan.FromHours(-3)), a))[0];
         Assert.Equal(2026, (await Ranking(mensal.Id, a)).Ano);
+    }
+
+    [Fact]
+    public async Task Ranking_do_mes_so_abre_quando_o_mes_termina_e_conta_so_o_mes()
+    {
+        var (mensal, organizador, a, _) = await Mensal(DayOfWeek.Thursday, "23:30"); // 31/12/2026 23:30 = 01/01/2027 02:30 UTC
+        var jogos = await JogosDoMensal(organizador, mensal.Id);
+        var rota = $"/mensais/{mensal.Id}/ranking";
+        await Jogar(jogos[0], true, (organizador, 1, [(a, 5)]), (a, 2, []));
+        await Jogar(jogos[1], true, (organizador, 0, [(a, 3)]), (a, 4, []));
+
+        // Já é janeiro: dezembro abriu, só com o jogo dele; janeiro (atual) e fevereiro (futuro), não. O ano segue aberto.
+        a = await TokenNovo(a);
+        var dezembro = await Ranking(mensal.Id, a, "?ano=2026&mes=12");
+        Assert.Equal((2026, 12, 1), (dezembro.Ano, dezembro.Mes, dezembro.Partidas));
+        Assert.Equal((a.Id, 2m), (dezembro.Rankings.Gols[0].UsuarioId, dezembro.Rankings.Gols[0].Valor));
+        Assert.Equal(CategoriaDaCartinha.Bronze, dezembro.Rankings.Nota[0].CartaBase);
+        foreach (var filtro in new[] { "?ano=2027&mes=1", "?mes=1", "?ano=2027&mes=2" })
+        {
+            var resposta = await Enviar(HttpMethod.Get, rota + filtro, a);
+            Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+            Assert.DoesNotContain("rankings", await resposta.Content.ReadAsStringAsync(Cancelamento));
+        }
+        var doAno = await Ranking(mensal.Id, a);
+        Assert.Equal((2027, null, 1), (doAno.Ano, doAno.Mes, doAno.Partidas));
+
+        // O mês vira no fuso de Brasília, não em UTC.
+        a = (await Andar(new DateTimeOffset(2027, 1, 31, 23, 59, 59, TimeSpan.FromHours(-3)), a))[0];
+        Assert.Equal(HttpStatusCode.Conflict, await Status(HttpMethod.Get, $"{rota}?mes=1", a));
+        a = (await Andar(new DateTimeOffset(2027, 2, 1, 0, 0, 0, TimeSpan.FromHours(-3)), a))[0];
+        var janeiro = await Ranking(mensal.Id, a, "?mes=1");
+        Assert.Equal((1, 1, 4m), (janeiro.Mes, janeiro.Partidas, janeiro.Rankings.Gols[0].Valor));
+
+        Assert.Equal(HttpStatusCode.NotFound, await Status(HttpMethod.Get, $"{rota}?ano=2026&mes=12", await TokenNovo(await NovoJogador())));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("13")]
+    [InlineData("abc")]
+    public async Task Mes_invalido_responde_400(string mes)
+    {
+        Relogio.Agora = DateTimeOffset.UtcNow;
+        Assert.Equal(HttpStatusCode.BadRequest, await Status(HttpMethod.Get, $"/mensais/{Guid.NewGuid()}/ranking?ano=2026&mes={mes}", await NovoJogador()));
     }
 
     [Theory]

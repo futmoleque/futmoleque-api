@@ -175,6 +175,9 @@ public class SemContaTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica
         var resultado = await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", a);
         Assert.Equal((1, 2, 3), (resultado.Avaliacoes, resultado.Avaliadores, resultado.Participantes));
         Assert.Equal([b.Nome], resultado.QuemNaoAvaliou);
+        Assert.Null(resultado.Rankings.Nota[0].CartaBase);
+        Assert.Null(resultado.Destaques.MelhorDaPartida!.CartaBase);
+        Assert.All(resultado.Rankings.Gols.Where(l => !l.SemConta), l => Assert.Equal(CategoriaDaCartinha.Bronze, l.CartaBase));
         Assert.Equal((ze.Id, 10.0m, true), (resultado.Rankings.Nota[0].UsuarioId, resultado.Rankings.Nota[0].Valor, resultado.Rankings.Nota[0].SemConta));
         Assert.Equal((ze.Id, "Zé", true), (resultado.Destaques.Artilheiro!.UsuarioId, resultado.Destaques.Artilheiro.Nome, resultado.Destaques.Artilheiro.SemConta));
     }

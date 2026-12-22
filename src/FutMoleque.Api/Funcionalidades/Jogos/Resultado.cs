@@ -11,14 +11,14 @@ public static class Resultado
     /// <summary>Um participante com as estatísticas e a nota da partida (nula sem notas recebidas).</summary>
     public record Participante(
         Guid UsuarioId, string Nome, Posicao? Posicao, Estatisticas Estatisticas, decimal? Nota, string NomeCompleto, DateTimeOffset? FotoAtualizadaEm,
-        bool SemConta = false);
+        bool SemConta = false, CategoriaDaCartinha? CartaBase = null);
 
     /// <summary>Média das notas recebidas (estrelas x 2, de 2 a 10), com uma casa. Sem notas: nula.</summary>
     public static decimal? Nota(int somaDasEstrelas, int quantidade) =>
         quantidade == 0 ? null : Math.Round(somaDasEstrelas * 2m / quantidade, 1, MidpointRounding.AwayFromZero);
 
     /// <summary>
-    /// Junta as partidas do ano, uma linha por jogador: a nota é a média das notas das partidas em que ele teve nota (uma casa) e
+    /// Junta as partidas do ano (ou do mês), uma linha por jogador: a nota é a média das notas das partidas em que ele teve nota (uma casa) e
     /// as estatísticas somam.
     /// </summary>
     public static IReadOnlyCollection<Participante> DoAno(IEnumerable<IReadOnlyCollection<Participante>> partidas) =>
@@ -63,7 +63,7 @@ public static class Resultado
             .OrderByDescending(valor)
             .ThenByDescending(p => p.Nota ?? decimal.MinValue)
             .ThenBy(p => p.Nome, StringComparer.CurrentCultureIgnoreCase)
-            .Select((p, i) => new LinhaDoRanking(i + 1, p.UsuarioId, p.Nome, p.Posicao, valor(p), p.NomeCompleto, p.FotoAtualizadaEm, p.SemConta)),
+            .Select((p, i) => new LinhaDoRanking(i + 1, p.UsuarioId, p.Nome, p.Posicao, valor(p), p.NomeCompleto, p.FotoAtualizadaEm, p.SemConta, p.CartaBase)),
     ];
 
     private static Destaque? PrimeiroComValor(LinhaDoRanking[] ranking) =>
@@ -71,5 +71,5 @@ public static class Resultado
 
     private static Destaque? Destaque(LinhaDoRanking? linha) =>
         linha is null ? null : new Destaque(
-            linha.UsuarioId, linha.Nome, linha.Valor, linha.NomeCompleto, linha.PosicaoEmCampo, linha.FotoAtualizadaEm, linha.SemConta);
+            linha.UsuarioId, linha.Nome, linha.Valor, linha.NomeCompleto, linha.PosicaoEmCampo, linha.FotoAtualizadaEm, linha.SemConta, linha.CartaBase);
 }

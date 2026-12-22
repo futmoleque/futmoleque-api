@@ -29,6 +29,54 @@
         }
       }
     },
+    "/jogadores": {
+      "get": {
+        "tags": [
+          "Jogadores"
+        ],
+        "summary": "Busca por apelido ou nome (3 letras ou mais; menos que isso, lista vazia), até 10, só cadastro completo.",
+        "operationId": "BuscarJogadores",
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JogadorEncontrado"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/contas/cadastro": {
       "post": {
         "tags": [
@@ -913,7 +961,7 @@
         "tags": [
           "Mensais"
         ],
-        "summary": "Só o organizador. Muda os jogos futuros ainda agendados.",
+        "summary": "Só admin. Muda os jogos futuros ainda agendados.",
         "operationId": "EditarMensal",
         "parameters": [
           {
@@ -1000,7 +1048,7 @@
         "tags": [
           "Mensais"
         ],
-        "summary": "Os mensalistas, organizadores primeiro.",
+        "summary": "Os mensalistas: organizador, administradores e depois os outros.",
         "operationId": "ListarMensalistas",
         "parameters": [
           {
@@ -1053,6 +1101,94 @@
             "Bearer": []
           }
         ]
+      },
+      "post": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Só admin. Adiciona como mensalista (entra nos jogos que ainda não começaram). Já membro: nada muda.",
+        "operationId": "AdicionarMensalista",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JogadorRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MembroDoMensal"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
       }
     },
     "/mensais/{id}/convite": {
@@ -1060,7 +1196,7 @@
         "tags": [
           "Mensais"
         ],
-        "summary": "Só o organizador. Gera um código novo; o anterior deixa de valer.",
+        "summary": "Só admin. Gera um código novo; o anterior deixa de valer.",
         "operationId": "GerarConviteDoMensal",
         "parameters": [
           {
@@ -1127,7 +1263,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Cria um avulso, solto ou de um mensal (só o organizador). 409 se cruzar o horário de um jogo do mensal.",
+        "summary": "Cria um avulso, solto ou de um mensal (só admin do mensal). 409 se cruzar o horário de um jogo do mensal.",
         "operationId": "CriarAvulso",
         "requestBody": {
           "content": {
@@ -1213,7 +1349,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Próximas peladas de quem está logado (mensais e avulsos agendados ou em andamento), por data.",
+        "summary": "Próximas peladas de quem está logado (agendadas ou em andamento) e as que eu jogei com a avaliação aberta, por início.",
         "operationId": "ListarProximosJogos",
         "responses": {
           "200": {
@@ -1307,7 +1443,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Só o organizador e só jogo que ainda não começou. 409 se o avulso cruzar o horário de um jogo do mensal.",
+        "summary": "Só admin e só jogo que ainda não começou. 409 se o avulso cruzar o horário de um jogo do mensal.",
         "operationId": "EditarJogo",
         "parameters": [
           {
@@ -1404,7 +1540,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Só o organizador e só antes do início. Cancelado não volta; no mensal, libera o horário para um avulso.",
+        "summary": "Só admin e só antes do início. Cancelado não volta; no mensal, libera o horário para um avulso.",
         "operationId": "CancelarJogo",
         "parameters": [
           {
@@ -1561,7 +1697,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Só o organizador: ajusta a presença de um convidado.",
+        "summary": "Só admin, até o fim do jogo: ajusta a presença de um jogador.",
         "operationId": "AjustarPresenca",
         "parameters": [
           {
@@ -1667,7 +1803,7 @@
         "tags": [
           "Jogos"
         ],
-        "summary": "Só o organizador de um avulso solto (o do mensal usa o convite do mensal). Gera um código novo.",
+        "summary": "Só admin de um avulso solto (o do mensal usa o convite do mensal). Gera um código novo.",
         "operationId": "GerarConviteDoAvulso",
         "parameters": [
           {
@@ -1850,10 +1986,1086 @@
           }
         ]
       }
+    },
+    "/mensais/{id}/administradores": {
+      "put": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Só admin. Substitui os administradores (mensalistas); o organizador segue admin. Vale para todos os jogos do mensal.",
+        "operationId": "DefinirAdministradoresDoMensal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdministradoresRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MembroDoMensal"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/mensais/{id}/membros/{usuarioId}": {
+      "delete": {
+        "tags": [
+          "Mensais"
+        ],
+        "summary": "Só admin. Tira do mensal e dos jogos que ainda não começaram. 409 para o organizador.",
+        "operationId": "RemoverMensalista",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "usuarioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/administradores": {
+      "put": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só admin de avulso solto. Substitui os administradores (jogadores do avulso). 409 em jogo de mensal (use o do mensal).",
+        "operationId": "DefinirAdministradoresDoJogo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdministradoresRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/jogadores": {
+      "post": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só admin. Antes do início entra confirmado (lotado: na espera); durante o jogo entra confirmado sem limite. 409 cancelado ou já terminou.",
+        "operationId": "AdicionarJogador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JogadorRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/jogadores/{usuarioId}": {
+      "delete": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "Só admin, até o fim do jogo. 409 para o organizador, jogo cancelado ou que já terminou.",
+        "operationId": "RemoverJogador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "usuarioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/estatisticas": {
+      "get": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "A súmula: cada confirmado com gols, assistências, defesas e desarmes (todos do jogo veem).",
+        "operationId": "ObterSumula",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EstatisticaDoJogador"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/estatisticas/{usuarioId}": {
+      "put": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "Só admin, do início do jogo até a publicação do ranking. Cada estatística de 0 a 30. Devolve a súmula.",
+        "operationId": "LancarEstatisticas",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "usuarioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstatisticasRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EstatisticaDoJogador"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/encerrar": {
+      "post": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "Só admin, com o jogo em andamento. O fim passa a ser agora e a avaliação abre. 409 se não está em andamento.",
+        "operationId": "EncerrarPartida",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogoResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/avaliacao": {
+      "get": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "Fase, prazo, participantes e quem avaliou. Só as notas que eu dei; nunca as dos outros, nem para admin.",
+        "operationId": "ObterAvaliacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvaliacaoResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "Só participante, com a avaliação aberta: as próprias estatísticas e notas de 1 a 5 estrelas aos outros. Pode reenviar.",
+        "operationId": "Avaliar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvaliacaoRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvaliacaoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/avaliacao/encerrar": {
+      "post": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "Só admin, com a avaliação aberta. Ninguém mais manda notas; os admins seguem editando as estatísticas.",
+        "operationId": "EncerrarAvaliacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvaliacaoResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/ranking/publicar": {
+      "post": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "Só admin, depois do fim do jogo. Fecha a avaliação e trava notas e estatísticas. 409 antes do fim ou já publicado.",
+        "operationId": "PublicarRanking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/jogos/{id}/resultado": {
+      "get": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "Rankings, destaques e números da partida. 409 enquanto o ranking não saiu (sai sozinho 24 h depois do fim).",
+        "operationId": "ObterResultado",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AdministradoresRequisicao": {
+        "required": [
+          "usuarioIds"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "Atributos": {
         "required": [
           "velocidade",
@@ -1950,6 +3162,127 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "AvaliacaoDoJogo": {
+        "required": [
+          "fase",
+          "terminaEm",
+          "publicadaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "fase": {
+            "$ref": "#/components/schemas/FaseDaAvaliacao"
+          },
+          "terminaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "publicadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AvaliacaoRequisicao": {
+        "required": [
+          "estatisticas",
+          "notas"
+        ],
+        "type": "object",
+        "properties": {
+          "estatisticas": {
+            "$ref": "#/components/schemas/EstatisticasRequisicao"
+          },
+          "notas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotaRequisicao"
+            }
+          }
+        }
+      },
+      "AvaliacaoResposta": {
+        "required": [
+          "fase",
+          "terminaEm",
+          "publicadaEm",
+          "souParticipante",
+          "jaAvaliei",
+          "minhasEstatisticas",
+          "minhasNotas",
+          "participantes",
+          "avaliacoes",
+          "quemNaoAvaliou"
+        ],
+        "type": "object",
+        "properties": {
+          "fase": {
+            "$ref": "#/components/schemas/FaseDaAvaliacao"
+          },
+          "terminaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "publicadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "souParticipante": {
+            "type": "boolean"
+          },
+          "jaAvaliei": {
+            "type": "boolean"
+          },
+          "minhasEstatisticas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Estatisticas"
+              }
+            ]
+          },
+          "minhasNotas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinhaNota"
+            }
+          },
+          "participantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteDaAvaliacao"
+            }
+          },
+          "avaliacoes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quemNaoAvaliou": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -2390,6 +3723,104 @@
           }
         }
       },
+      "Destaque": {
+        "required": [
+          "usuarioId",
+          "nome",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "valor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "Destaques": {
+        "required": [
+          "melhorDaPartida",
+          "artilheiro",
+          "garcom",
+          "paredao",
+          "xerife",
+          "bolaBucha"
+        ],
+        "type": "object",
+        "properties": {
+          "melhorDaPartida": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Destaque"
+              }
+            ]
+          },
+          "artilheiro": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Destaque"
+              }
+            ]
+          },
+          "garcom": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Destaque"
+              }
+            ]
+          },
+          "paredao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Destaque"
+              }
+            ]
+          },
+          "xerife": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Destaque"
+              }
+            ]
+          },
+          "bolaBucha": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Destaque"
+              }
+            ]
+          }
+        }
+      },
       "DiaDaSemana": {
         "enum": [
           "domingo",
@@ -2430,6 +3861,179 @@
             "type": "string"
           }
         }
+      },
+      "EstatisticaDoJogador": {
+        "required": [
+          "usuarioId",
+          "nome",
+          "posicao",
+          "gols",
+          "assistencias",
+          "defesas",
+          "desarmes",
+          "avaliou"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "posicao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
+          },
+          "gols": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "assistencias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "defesas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "desarmes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "avaliou": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Estatisticas": {
+        "required": [
+          "gols",
+          "assistencias",
+          "defesas",
+          "desarmes"
+        ],
+        "type": "object",
+        "properties": {
+          "gols": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "assistencias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "defesas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "desarmes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EstatisticasRequisicao": {
+        "required": [
+          "gols",
+          "assistencias",
+          "defesas",
+          "desarmes"
+        ],
+        "type": "object",
+        "properties": {
+          "gols": {
+            "maximum": 30,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "assistencias": {
+            "maximum": 30,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "defesas": {
+            "maximum": 30,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "desarmes": {
+            "maximum": 30,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "FaseDaAvaliacao": {
+        "enum": [
+          "aguardando",
+          "aberta",
+          "encerrada",
+          "publicada"
+        ]
       },
       "HorarioDoMensal": {
         "required": [
@@ -2541,6 +4145,37 @@
           null
         ]
       },
+      "JogadorEncontrado": {
+        "required": [
+          "usuarioId",
+          "nome",
+          "nomeCompleto",
+          "posicao"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "nomeCompleto": {
+            "type": "string"
+          },
+          "posicao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
+          }
+        }
+      },
       "JogadorNoJogo": {
         "required": [
           "id",
@@ -2548,7 +4183,8 @@
           "posicao",
           "origem",
           "resposta",
-          "posicaoNaEspera"
+          "posicaoNaEspera",
+          "administrador"
         ],
         "type": "object",
         "properties": {
@@ -2583,6 +4219,24 @@
               "string"
             ],
             "format": "int32"
+          },
+          "administrador": {
+            "type": "boolean"
+          }
+        }
+      },
+      "JogadorRequisicao": {
+        "required": [
+          "usuarioId"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -2608,6 +4262,9 @@
           "fim",
           "situacao",
           "souOrganizador",
+          "souAdministrador",
+          "encerradoEm",
+          "avaliacao",
           "codigoConvite",
           "minhaPresenca",
           "jogadores"
@@ -2651,6 +4308,19 @@
           "souOrganizador": {
             "type": "boolean"
           },
+          "souAdministrador": {
+            "type": "boolean"
+          },
+          "encerradoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "avaliacao": {
+            "$ref": "#/components/schemas/AvaliacaoDoJogo"
+          },
           "codigoConvite": {
             "type": [
               "null",
@@ -2688,7 +4358,9 @@
           "situacao",
           "vagas",
           "confirmados",
-          "minhaPresenca"
+          "minhaPresenca",
+          "avaliacao",
+          "jaAvaliei"
         ],
         "type": "object",
         "properties": {
@@ -2754,6 +4426,57 @@
                 "$ref": "#/components/schemas/MinhaPresenca"
               }
             ]
+          },
+          "avaliacao": {
+            "$ref": "#/components/schemas/AvaliacaoDoJogo"
+          },
+          "jaAvaliei": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LinhaDoRanking": {
+        "required": [
+          "posicao",
+          "usuarioId",
+          "nome",
+          "posicaoEmCampo",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "posicao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "posicaoEmCampo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
+          },
+          "valor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -2952,6 +4675,7 @@
           "fuso",
           "organizador",
           "meuPapel",
+          "souAdministrador",
           "mensalistas",
           "codigoConvite",
           "proximoJogo",
@@ -3042,6 +4766,9 @@
           },
           "meuPapel": {
             "$ref": "#/components/schemas/PapelNoMensal"
+          },
+          "souAdministrador": {
+            "type": "boolean"
           },
           "mensalistas": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -3140,6 +4867,48 @@
           }
         }
       },
+      "MeuResultado": {
+        "required": [
+          "nota",
+          "estatisticas"
+        ],
+        "type": "object",
+        "properties": {
+          "nota": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "estatisticas": {
+            "$ref": "#/components/schemas/Estatisticas"
+          }
+        }
+      },
+      "MinhaNota": {
+        "required": [
+          "usuarioId",
+          "estrelas"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "estrelas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "MinhaPresenca": {
         "required": [
           "resposta",
@@ -3167,6 +4936,33 @@
           "nome"
         ]
       },
+      "NotaRequisicao": {
+        "required": [
+          "usuarioId",
+          "estrelas"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "estrelas": {
+            "maximum": 5,
+            "minimum": 1,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "OrigemNoJogo": {
         "enum": [
           "organizador",
@@ -3177,8 +4973,44 @@
       "PapelNoMensal": {
         "enum": [
           "organizador",
-          "mensalista"
+          "mensalista",
+          "administrador"
         ]
+      },
+      "ParticipanteDaAvaliacao": {
+        "required": [
+          "usuarioId",
+          "nome",
+          "posicao",
+          "avaliou",
+          "souEu"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "posicao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Posicao"
+              }
+            ]
+          },
+          "avaliou": {
+            "type": "boolean"
+          },
+          "souEu": {
+            "type": "boolean"
+          }
+        }
       },
       "PeDoJogador": {
         "required": [
@@ -3379,6 +5211,48 @@
           }
         }
       },
+      "Rankings": {
+        "required": [
+          "nota",
+          "gols",
+          "assistencias",
+          "defesas",
+          "desarmes"
+        ],
+        "type": "object",
+        "properties": {
+          "nota": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoRanking"
+            }
+          },
+          "gols": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoRanking"
+            }
+          },
+          "assistencias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoRanking"
+            }
+          },
+          "defesas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoRanking"
+            }
+          },
+          "desarmes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoRanking"
+            }
+          }
+        }
+      },
       "RecuperarSenhaRequisicao": {
         "required": [
           "email"
@@ -3429,6 +5303,71 @@
           "naoVou"
         ]
       },
+      "ResultadoResposta": {
+        "required": [
+          "publicadaEm",
+          "rankings",
+          "destaques",
+          "meuResultado",
+          "avaliacoes",
+          "participantes",
+          "naoForam",
+          "quemNaoAvaliou"
+        ],
+        "type": "object",
+        "properties": {
+          "publicadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rankings": {
+            "$ref": "#/components/schemas/Rankings"
+          },
+          "destaques": {
+            "$ref": "#/components/schemas/Destaques"
+          },
+          "meuResultado": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MeuResultado"
+              }
+            ]
+          },
+          "avaliacoes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "participantes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "naoForam": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quemNaoAvaliou": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SituacaoDoJogo": {
         "enum": [
           "agendado",
@@ -3465,6 +5404,9 @@
       "name": "Convites"
     },
     {
+      "name": "Jogadores"
+    },
+    {
       "name": "Jogos"
     },
     {
@@ -3472,6 +5414,9 @@
     },
     {
       "name": "Mensais"
+    },
+    {
+      "name": "Partida"
     }
   ]
 }

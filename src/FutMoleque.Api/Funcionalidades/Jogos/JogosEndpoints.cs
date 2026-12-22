@@ -53,7 +53,7 @@ public static class JogosEndpoints
 
         mensais.MapPut("/{id:guid}", Mensais.Editar)
             .WithName("EditarMensal")
-            .WithSummary("Só o organizador. Muda os jogos futuros ainda agendados.")
+            .WithSummary("Só admin. Muda os jogos futuros ainda agendados.")
             .Produces<MensalResposta>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -62,14 +62,14 @@ public static class JogosEndpoints
 
         mensais.MapGet("/{id:guid}/membros", Mensais.Membros)
             .WithName("ListarMensalistas")
-            .WithSummary("Os mensalistas, organizadores primeiro.")
+            .WithSummary("Os mensalistas: organizador, administradores e depois os outros.")
             .Produces<MembroDoMensal[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         mensais.MapPost("/{id:guid}/convite", Convites.GerarDoMensal)
             .WithName("GerarConviteDoMensal")
-            .WithSummary("Só o organizador. Gera um código novo; o anterior deixa de valer.")
+            .WithSummary("Só admin. Gera um código novo; o anterior deixa de valer.")
             .Produces<CodigoDeConvite>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -80,7 +80,7 @@ public static class JogosEndpoints
     {
         jogos.MapPost("/", RotasDoJogo.CriarAvulso)
             .WithName("CriarAvulso")
-            .WithSummary("Cria um avulso, solto ou de um mensal (só o organizador). 409 se cruzar o horário de um jogo do mensal.")
+            .WithSummary("Cria um avulso, solto ou de um mensal (só admin do mensal). 409 se cruzar o horário de um jogo do mensal.")
             .Produces<JogoResposta>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -90,7 +90,7 @@ public static class JogosEndpoints
 
         jogos.MapGet("/proximos", ProximasPeladas.Listar)
             .WithName("ListarProximosJogos")
-            .WithSummary("Próximas peladas de quem está logado (mensais e avulsos agendados ou em andamento), por data.")
+            .WithSummary("Próximas peladas de quem está logado (agendadas ou em andamento) e as que eu jogei com a avaliação aberta, por início.")
             .Produces<JogoResumo[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
@@ -103,7 +103,7 @@ public static class JogosEndpoints
 
         jogos.MapPut("/{id:guid}", RotasDoJogo.Editar)
             .WithName("EditarJogo")
-            .WithSummary("Só o organizador e só jogo que ainda não começou. 409 se o avulso cruzar o horário de um jogo do mensal.")
+            .WithSummary("Só admin e só jogo que ainda não começou. 409 se o avulso cruzar o horário de um jogo do mensal.")
             .Produces<JogoResposta>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -113,7 +113,7 @@ public static class JogosEndpoints
 
         jogos.MapPost("/{id:guid}/cancelar", RotasDoJogo.Cancelar)
             .WithName("CancelarJogo")
-            .WithSummary("Só o organizador e só antes do início. Cancelado não volta; no mensal, libera o horário para um avulso.")
+            .WithSummary("Só admin e só antes do início. Cancelado não volta; no mensal, libera o horário para um avulso.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -131,7 +131,7 @@ public static class JogosEndpoints
 
         jogos.MapPut("/{id:guid}/jogadores/{usuarioId:guid}/presenca", Presencas.Ajustar)
             .WithName("AjustarPresenca")
-            .WithSummary("Só o organizador: ajusta a presença de um convidado.")
+            .WithSummary("Só admin, até o fim do jogo: ajusta a presença de um jogador.")
             .Produces<JogoResposta>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -141,7 +141,7 @@ public static class JogosEndpoints
 
         jogos.MapPost("/{id:guid}/convite", Convites.GerarDoAvulso)
             .WithName("GerarConviteDoAvulso")
-            .WithSummary("Só o organizador de um avulso solto (o do mensal usa o convite do mensal). Gera um código novo.")
+            .WithSummary("Só admin de um avulso solto (o do mensal usa o convite do mensal). Gera um código novo.")
             .Produces<CodigoDeConvite>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)

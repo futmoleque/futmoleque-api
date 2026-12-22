@@ -103,7 +103,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
     a todos os outros, inclusive a ela. `nome` e `nomeCompleto` trazem o nome inteiro. Não pode ser admin nem mensalista (400).
 - **Times** (Issue #72): só admin, até o fim do jogo; todos do jogo veem o `time` de cada um.
   - **Sortear** não grava. Espalha os goleiros, depois as outras posições, com diferença de no máximo 1 jogador entre os times, e equilibra
-    pela média das notas das partidas já publicadas (de qualquer pelada; sem nota, a média do grupo). Sortear de novo muda os times. A
+    pela média das estrelas das partidas já publicadas, sem as estatísticas nem a punição (de qualquer pelada; sem nota, a média do grupo). Sortear de novo muda os times. A
     média usada não vem em nenhuma resposta. Mais times que confirmados: 400 em `Quantidade`.
   - **Salvar** substitui todos: o 1º da lista é o time 1 e confirmado fora da lista fica sem time; lista vazia desfaz. Só confirmado,
     cada um num time só (400 em `Times[i].Jogadores`, e nada é gravado).
@@ -143,7 +143,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   `minhasEstatisticas` nulo e `minhasNotas` vazio.
 - `PUT` corpo: `{ "estatisticas": { "gols": 2, "assistencias": 1, "defesas": 0, "desarmes": 3 }, "notas": [ { "usuarioId": "...", "estrelas": 4 } ] }`.
   Ordem das checagens: 404 (não é do jogo), 403 (não é participante, em qualquer fase), 409 (fora da fase `aberta`),
-  400. Estrelas de 0,5 a 5, de meia em meia (400 em `Notas[i].Estrelas`; a nota vale estrelas x 2, de 1 a 10). Só para outros
+  400. Estrelas de 0,5 a 5, de meia em meia (400 em `Notas[i].Estrelas`). Só para outros
   participantes, sem repetir nem dar nota a si mesmo (400 em `Notas[i].UsuarioId`, um erro por nota errada; nada é
   gravado). `notas` pode vir vazio. Pode reenviar até fechar: cada nota mandada substitui a anterior para o mesmo
   jogador (e o momento dela); as que não vierem ficam como estavam. As estatísticas vão para a mesma tabela da súmula:
@@ -186,11 +186,16 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   inclusive quando saiu sozinho). Grava `rankingPublicadoEm` (fecha a avaliação) e devolve o resultado. Sem admin, sai sozinho
   24 h depois do início da votação. Publicado, estatísticas (`PUT .../estatisticas`) e avaliação (`PUT .../avaliacao`) dão 409.
 - `GET .../resultado`: qualquer jogador do jogo (404 para quem não é); 409 enquanto não foi publicado.
-- **Nota da partida** = média das notas recebidas (estrelas x 2), arredondada a uma casa (meio para cima: 6,25 vira 6,3).
-  Contam todas as notas recebidas de participantes, mesmo de quem não terminou de avaliar. Sem notas: sem nota (nula).
+- **Nota da partida** (Issue #93), de 1 a 10, com uma casa. As respostas trazem só a nota final: nunca o bônus, os pesos, a média das estrelas nem a punição.
+  - `pontos = gols x 1,3 + defesas x 1,0 + assistencias x 0,75 + desarmes x 0,75` e `bonus = 4 x pontos / (pontos + 3)`, sempre menor que 4.
+  - `nota = min(10, média das estrelas x 1,2 + bonus)`; menos 1,75 para quem tem conta e não votou (votou = mandou a avaliação e deu nota a todos
+    os outros); no mínimo 1. O arredondamento é só no fim (meio para cima: 6,25 vira 6,3).
+  - Contam todas as estrelas recebidas de participantes, mesmo de quem não terminou de avaliar. Sem estrelas: sem nota (nula), mesmo com estatísticas.
+  - Vale para os jogos com `jogo.nota_com_estatisticas`. Os que terminaram antes da regra (a migração marcou falso) ficam só com as estrelas x 2.
 - `rankings`: `nota` (só quem recebeu nota), `gols`, `assistencias`, `defesas`, `desarmes` (todos os participantes,
   inclusive com 0), cada linha `{ posicao, usuarioId, nome, posicaoEmCampo, valor }`. `posicao` vai de 1 em diante sem
-  repetir (o empate é desfeito pelo critério). Empate: maior nota (sem nota fica atrás), depois nome de exibição.
+  repetir (o empate é desfeito pelo critério). Empate: maior nota (sem nota fica atrás), depois o maior
+  valor da nota sem o teto, o piso e o arredondamento (já com a punição) e, por fim, o nome de exibição. No mês e no ano, da nota vai direto ao nome.
 - **Ranking do ano** (`GET /mensais/{id}/ranking?ano=`, Issue #70): os jogos do mensal (da semana e extras) com ranking publicado e início
   no ano, no fuso do mensal (padrão: o ano atual). `nota` = média das notas das partidas em que a pessoa recebeu nota, com uma
   casa; gols, assistências, defesas e desarmes somam. Mesmos campos e desempate do resultado. Entra quem jogou, mesmo que já

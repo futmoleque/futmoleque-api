@@ -51,15 +51,15 @@ public class CartaDoInicioTestes(FabricaComRelogio fabrica) : TestesDaPartida(fa
             (d, Numeros(gols: 1, desarmes: 9), []));
 
         var carta = await Carta(await TokenNovo(a));
-        Assert.Equal((TipoDaCartaDoInicio.Inform, 10m, new Estatisticas(3, 1, 0, 0), saiu.AddDays(7)), (carta.Tipo, carta.Nota, carta.Estatisticas, carta.ValeAte));
-        Assert.Equal([new PremioDoJogador(Premio.MelhorDaPartida, jogo.Dados.Nome, 10m), new PremioDoJogador(Premio.Artilheiro, jogo.Dados.Nome, 3m)], carta.Premios);
+        Assert.Equal((TipoDaCartaDoInicio.Inform, 8.4m, new Estatisticas(3, 1, 0, 0), saiu.AddDays(7)), (carta.Tipo, carta.Nota, carta.Estatisticas, carta.ValeAte));
+        Assert.Equal([new PremioDoJogador(Premio.MelhorDaPartida, jogo.Dados.Nome, 8.4m), new PremioDoJogador(Premio.Artilheiro, jogo.Dados.Nome, 3m)], carta.Premios);
         Assert.Equal([Premio.Garcom, Premio.Paredao], (await Carta(await TokenNovo(b))).Premios.Select(p => p.Premio));
         AssertBase(await Carta(await TokenNovo(c))); // 2º em tudo
 
         // Pior da partida e 1º em desarmes: fica só com a Bola Bucha.
         var bucha = await Carta(await TokenNovo(d));
         Assert.Equal((TipoDaCartaDoInicio.BolaBucha, saiu.AddDays(7)), (bucha.Tipo, bucha.ValeAte));
-        Assert.Equal([new PremioDoJogador(Premio.BolaBucha, jogo.Dados.Nome, 1m)], bucha.Premios);
+        Assert.Equal([new PremioDoJogador(Premio.BolaBucha, jogo.Dados.Nome, 1.8m)], bucha.Premios);
 
         var tokens = await Andar(saiu.AddDays(7) - UmSegundo, a, d);
         Assert.Equal((TipoDaCartaDoInicio.Inform, TipoDaCartaDoInicio.BolaBucha), ((await Carta(tokens[0])).Tipo, (await Carta(tokens[1])).Tipo));
@@ -137,14 +137,14 @@ public class CartaDoInicioTestes(FabricaComRelogio fabrica) : TestesDaPartida(fa
         Relogio.Agora = jogos[3].Inicio.AddHours(-1);
         await Confirmar(jogos[3].Id);
         var saiu = jogos[3].Fim.AddHours(1);
-        await Votar(jogos[3].Id, saiu, (a, Numeros(), [(b, 4), (c, 3.5m)]), (b, Numeros(gols: 2), [(a, 3)]), (c, Numeros(), []));
+        await Votar(jogos[3].Id, saiu, (a, Numeros(), [(b, 4), (c, 3.5m)]), (b, Numeros(gols: 2), [(a, 3), (c, 3.5m)]), (c, Numeros(), [(a, 3), (b, 4)]));
 
         var virada = MeiaNoite(2027, 2, 1);
         Assert.Equal(TipoDaCartaDoInicio.BolaBucha, (await Carta((await Andar(virada - UmSegundo, a))[0])).Tipo);
         var tokens = await Andar(virada, a, b);
         var doMes = await Carta(tokens[0]);
-        Assert.Equal((TipoDaCartaDoInicio.Mes, 8m, new Estatisticas(1, 0, 0, 0), virada.AddDays(7)), (doMes.Tipo, doMes.Nota, doMes.Estatisticas, doMes.ValeAte));
-        Assert.Equal([new PremioDoJogador(Premio.MelhorDoMes, mensal.Nome, 8m)], doMes.Premios);
+        Assert.Equal((TipoDaCartaDoInicio.Mes, 5.4m, new Estatisticas(1, 0, 0, 0), virada.AddDays(7)), (doMes.Tipo, doMes.Nota, doMes.Estatisticas, doMes.ValeAte));
+        Assert.Equal([new PremioDoJogador(Premio.MelhorDoMes, mensal.Nome, 5.4m)], doMes.Premios);
         Assert.Equal((TipoDaCartaDoInicio.Inform, saiu.AddDays(7)), await Carta(tokens[1]) is var deB ? (deB.Tipo, deB.ValeAte) : default);
 
         // Um avulso na terça, 2/2: só encerra a carta se ele confirmar.
@@ -174,7 +174,7 @@ public class CartaDoInicioTestes(FabricaComRelogio fabrica) : TestesDaPartida(fa
         var carta = await Carta((await Andar(abre.AddHours(24), a))[0]);
 
         Assert.Equal((TipoDaCartaDoInicio.Mes, abre.AddHours(24).AddDays(7)), (carta.Tipo, carta.ValeAte));
-        Assert.Equal([new PremioDoJogador(Premio.MelhorDoMes, mensal.Nome, 9m), new PremioDoJogador(Premio.MelhorDaPartida, jogo.Nome, 9m)], carta.Premios);
+        Assert.Equal([new PremioDoJogador(Premio.MelhorDoMes, mensal.Nome, 3.7m), new PremioDoJogador(Premio.MelhorDaPartida, jogo.Nome, 3.7m)], carta.Premios); // 5,4 - 1,75: a não votou
         AssertBase(await Carta((await Andar(abre.AddHours(24).AddDays(7), a))[0]));
     }
 

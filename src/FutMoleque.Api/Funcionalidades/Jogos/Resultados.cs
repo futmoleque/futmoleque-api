@@ -67,7 +67,7 @@ public static class Resultados
 
     /// <summary>
     /// Os participantes de cada jogo (com os jogadores e usuários carregados), com as estatísticas, a nota da partida e a
-    /// carta base de hoje, em três consultas. Só contam as notas dadas por participantes.
+    /// carta base de hoje, sem uma consulta por jogo. Só contam as notas dadas por participantes.
     /// </summary>
     internal static async Task<Dictionary<Guid, List<Resultado.Participante>>> ParticipantesAsync(
         FutMolequeDb db, IReadOnlyCollection<Jogo> jogos, DateTimeOffset agora, CancellationToken cancelamento)
@@ -76,38 +76,49 @@ public static class Resultados
         var estatisticas = await db.EstatisticasDosJogos.AsNoTracking()
             .Where(e => ids.Contains(e.JogoId))
             .ToDictionaryAsync(e => (e.JogoId, e.UsuarioId), e => new Estatisticas(e.Gols, e.Assistencias, e.Defesas, e.Desarmes), cancelamento);
-        var notas = await NotasDasPartidasAsync(db, db.NotasDosJogos.Where(n => ids.Contains(n.JogoId)), cancelamento);
+        var estrelas = await EstrelasDasPartidasAsync(db, db.NotasDosJogos.Where(n => ids.Contains(n.JogoId)), cancelamento);
+        var votaram = await QuemAvaliou.DosJogosAsync(db, jogos, cancelamento);
         var partidas = await PartidasJogadas.DosJogadoresAsync(
             db, [.. jogos.SelectMany(j => j.Participantes).Select(p => p.UsuarioId).Distinct()], agora, cancelamento);
 
-        return jogos.ToDictionary(j => j.Id, j => j.Participantes
-            .Select(p => new Resultado.Participante(
-                p.UsuarioId, p.Usuario.NomeDeExibicao, p.Usuario.PosicaoPrincipal,
-                estatisticas.GetValueOrDefault((j.Id, p.UsuarioId)) ?? new Estatisticas(0, 0, 0, 0), notas.GetValueOrDefault((j.Id, p.UsuarioId)),
-                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm, p.Usuario.SemConta, p.Usuario.CartaBase(partidas.GetValueOrDefault(p.UsuarioId))))
-            .ToList());
+        return jogos.ToDictionary(j => j.Id, j => j.Participantes.Select(p => Participante(j, p)).ToList());
+
+        Resultado.Participante Participante(Jogo jogo, JogadorDoJogo jogador)
+        {
+            var (id, usuario) = (jogador.UsuarioId, jogador.Usuario);
+            var numeros = estatisticas.GetValueOrDefault((jogo.Id, id)) ?? new Estatisticas(0, 0, 0, 0);
+            var (soma, quantidade) = estrelas.GetValueOrDefault((jogo.Id, id));
+            var nota = jogo.NotaComEstatisticas
+                ? Resultado.NotaComEstatisticas(soma, quantidade, numeros, naoVotou: !usuario.SemConta && !votaram[jogo.Id].Contains(id))
+                : null;
+            return new(
+                id, usuario.NomeDeExibicao, usuario.PosicaoPrincipal, numeros,
+                jogo.NotaComEstatisticas ? nota?.Final : Resultado.Nota(soma, quantidade),
+                usuario.NomeCompleto, usuario.FotoAtualizadaEm, usuario.SemConta, usuario.CartaBase(partidas.GetValueOrDefault(id)), nota?.Exata);
+        }
     }
 
     /// <summary>
-    /// A média das notas das partidas já publicadas de cada um (só de quem tem nota), em qualquer pelada. Só para equilibrar o
-    /// sorteio dos times: não vai para nenhuma resposta.
+    /// A média das estrelas (x 2) das partidas já publicadas de cada um (só de quem tem nota), em qualquer pelada, sem as estatísticas nem
+    /// a punição de quem não votou. Só para equilibrar o sorteio dos times: não vai para nenhuma resposta.
     /// </summary>
     internal static async Task<Dictionary<Guid, decimal>> MediasPublicadasAsync(
         FutMolequeDb db, IReadOnlyCollection<Guid> usuarioIds, DateTimeOffset agora, CancellationToken cancelamento)
     {
         var publicados = db.Jogos.Where(Jogo.ComRankingPublicado(agora)).Select(j => j.Id);
-        var notas = await NotasDasPartidasAsync(
+        var estrelas = await EstrelasDasPartidasAsync(
             db, db.NotasDosJogos.Where(n => usuarioIds.Contains(n.AvaliadoId) && publicados.Contains(n.JogoId)), cancelamento);
-        return notas.GroupBy(n => n.Key.AvaliadoId).ToDictionary(g => g.Key, g => g.Average(n => n.Value!.Value));
+        return estrelas.GroupBy(e => e.Key.AvaliadoId)
+            .ToDictionary(g => g.Key, g => g.Average(e => Resultado.Nota(e.Value.Soma, e.Value.Quantidade)!.Value));
     }
 
-    /// <summary>A nota de cada jogador em cada partida, só com as notas dadas por participantes.</summary>
-    private static Task<Dictionary<(Guid JogoId, Guid AvaliadoId), decimal?>> NotasDasPartidasAsync(
+    /// <summary>As estrelas de cada jogador em cada partida, somadas, só com as notas dadas por participantes.</summary>
+    private static Task<Dictionary<(Guid JogoId, Guid AvaliadoId), (decimal Soma, int Quantidade)>> EstrelasDasPartidasAsync(
         FutMolequeDb db, IQueryable<NotaDoJogo> notas, CancellationToken cancelamento) =>
         notas.AsNoTracking()
             .Where(n => db.Set<JogadorDoJogo>().Any(j => j.JogoId == n.JogoId && j.UsuarioId == n.AvaliadorId
                 && j.Resposta == RespostaDePresenca.Vou && !j.NaEspera && j.RemovidoEm == null))
             .GroupBy(n => new { n.JogoId, n.AvaliadoId })
             .Select(g => new { g.Key.JogoId, g.Key.AvaliadoId, Soma = g.Sum(n => n.Estrelas), Quantidade = g.Count() })
-            .ToDictionaryAsync(r => (r.JogoId, r.AvaliadoId), r => Resultado.Nota(r.Soma, r.Quantidade), cancelamento);
+            .ToDictionaryAsync(r => (r.JogoId, r.AvaliadoId), r => (r.Soma, r.Quantidade), cancelamento);
 }

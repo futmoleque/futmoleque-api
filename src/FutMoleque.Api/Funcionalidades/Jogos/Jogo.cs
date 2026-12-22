@@ -43,6 +43,11 @@ public class Jogo : ICaracteristicasDoJogo
     public DateTimeOffset? AvaliacaoEncerradaEm { get; private set; }
     /// <summary>Quando um admin publicou o ranking (nulo se não publicou; no fim do prazo da votação ele sai sozinho, sem gravar nada).</summary>
     public DateTimeOffset? RankingPublicadoEm { get; private set; }
+    /// <summary>
+    /// A nota da partida soma as estatísticas e pune quem não votou. Falso só nos jogos que terminaram antes desta regra (a migração
+    /// marcou): eles ficam com a nota só das estrelas.
+    /// </summary>
+    public bool NotaComEstatisticas { get; private set; } = true;
     /// <summary>No banco só agendado ou cancelado; a situação que vale (com emAndamento e finalizado) sai de SituacaoEm.</summary>
     public SituacaoDoJogo Situacao { get; private set; } = SituacaoDoJogo.Agendado;
     /// <summary>Só no avulso solto: o código do convite (o avulso de um mensal usa o convite do mensal).</summary>

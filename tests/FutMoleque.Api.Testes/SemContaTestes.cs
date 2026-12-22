@@ -178,7 +178,7 @@ public class SemContaTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica
         Assert.Null(resultado.Rankings.Nota[0].CartaBase);
         Assert.Null(resultado.Destaques.MelhorDaPartida!.CartaBase);
         Assert.All(resultado.Rankings.Gols.Where(l => !l.SemConta), l => Assert.Equal(CategoriaDaCartinha.Bronze, l.CartaBase));
-        Assert.Equal((ze.Id, 10.0m, true), (resultado.Rankings.Nota[0].UsuarioId, resultado.Rankings.Nota[0].Valor, resultado.Rankings.Nota[0].SemConta));
+        Assert.Equal((ze.Id, 8.5m, true), (resultado.Rankings.Nota[0].UsuarioId, resultado.Rankings.Nota[0].Valor, resultado.Rankings.Nota[0].SemConta));
         Assert.Equal((ze.Id, "Zé", true), (resultado.Destaques.Artilheiro!.UsuarioId, resultado.Destaques.Artilheiro.Nome, resultado.Destaques.Artilheiro.SemConta));
     }
 
@@ -205,6 +205,7 @@ public class SemContaTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica
         var ranking = await Ler<RankingDoAno>(HttpMethod.Get, $"/mensais/{mensal.Id}/ranking", admin);
         Assert.Equal((2027, 2), (ranking.Ano, ranking.Partidas));
         Assert.Equal((ze!.Value, 6m, true), (ranking.Rankings.Gols[0].UsuarioId, ranking.Rankings.Gols[0].Valor, ranking.Rankings.Gols[0].SemConta));
-        Assert.Equal([(ze.Value, 7.0m)], ranking.Rankings.Nota.Select(l => (l.UsuarioId, l.Valor)));
+        // Sem conta não é punido: 8,3 (6,0 + 2,26 dos 3 gols) e 4,7 (2,4 + 2,26).
+        Assert.Equal([(ze.Value, 6.5m)], ranking.Rankings.Nota.Select(l => (l.UsuarioId, l.Valor)));
     }
 }

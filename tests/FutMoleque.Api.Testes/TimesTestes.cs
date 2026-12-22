@@ -41,13 +41,15 @@ public class TimesTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica)
     }
 
     [Fact]
-    public async Task Sorteio_usa_as_notas_ja_publicadas()
+    public async Task Sorteio_usa_so_as_estrelas_das_partidas_publicadas()
     {
-        // 1ª partida: a e b recebem 5 estrelas; c e d recebem 1. Na 2ª, os mesmos quatro: cada time fica com um de cada.
+        // 1ª partida, pelas estrelas: 7, 8, 6 e 5, então na 2ª quem tem 8 joga com quem tem 5. Quem tem 8 não votou: com a punição na conta,
+        // jogaria com quem tem 6.
         var (jogo, g) = await AvulsoComConfirmados(4);
         g = await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(5), g);
-        await Avaliar(jogo, g[0], (g[1], 5), (g[2], 1), (g[3], 1));
-        await Avaliar(jogo, g[1], (g[0], 5));
+        await Avaliar(jogo, g[0], (g[1], 4), (g[2], 3), (g[3], 2.5m));
+        await Avaliar(jogo, g[2], (g[0], 3.5m), (g[1], 4), (g[3], 2.5m));
+        await Avaliar(jogo, g[3], (g[0], 3.5m), (g[1], 4), (g[2], 3));
         await Publicar(jogo.Id, g[0]);
 
         var agora = Relogio.Agora;
@@ -62,7 +64,7 @@ public class TimesTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica)
         for (var vez = 0; vez < 5; vez++)
         {
             var sorteio = await Ler<TimesSorteados>(HttpMethod.Post, $"/jogos/{novo.Id}/times/sortear", g[0], new SorteioRequisicao(2));
-            Assert.All(sorteio.Times, t => Assert.Single(t.Jogadores, id => id == g[0].Id || id == g[1].Id));
+            Assert.All(sorteio.Times, t => Assert.Equal(t.Jogadores.Contains(g[1].Id), t.Jogadores.Contains(g[3].Id)));
         }
     }
 

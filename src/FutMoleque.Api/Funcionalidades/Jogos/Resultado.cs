@@ -9,9 +9,9 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 public static class Resultado
 {
     // Os números da nota com estatísticas (NotaComEstatisticas), todos aqui.
-    private const decimal FatorDasEstrelas = 2m;
+    private const decimal FatorDasEstrelas = 1.2m;
     /// <summary>O bônus se aproxima deste valor e nunca chega nele.</summary>
-    private const decimal BonusMaximo = 1m;
+    private const decimal BonusMaximo = 4m;
     private const decimal PesoDoGol = 1.3m;
     private const decimal PesoDaDefesa = 1m;
     private const decimal PesoDaAssistencia = 0.75m;

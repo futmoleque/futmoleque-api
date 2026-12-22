@@ -50,7 +50,7 @@ public class RankingDoAnoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fab
             new AvulsoRequisicao(mensal.Id, Dados(new DateOnly(2027, 1, 5), "20:00", 60)), HttpStatusCode.Created);
         var doExtra = (await JogosDoMensal(organizador, mensal.Id)).Single(j => j.Id == extra.Id);
 
-        // A não vota: 8,3 (10,0 - 1,75) e 5,8 (7,0 + 0,57 dos 3 gols - 1,75), média 7,1. B: 2,3 (4,0 - 1,75), só na 1ª (na 2ª ninguém deu nota a ele).
+        // A não vota: 6,1 (6,0 + 1,86 dos 2 gols - 1,75) e 4,7 (4,2 + 2,26 dos 3 gols - 1,75), média 5,4. B: 1,0 (o piso), só na 1ª (na 2ª ninguém deu nota a ele).
         await Jogar(jogos[0], true, (organizador, 1, [(a, 5), (b, 2)]), (a, 2, []), (b, 0, []));
         await Jogar(doExtra, true, (organizador, 0, [(a, 3)]), (a, 3, []), (b, 0, [(a, 4)]));
 
@@ -62,15 +62,15 @@ public class RankingDoAnoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fab
         a = await TokenNovo(a);
         var ranking = await Ranking(mensal.Id, a);
         Assert.Equal((2027, 2), (ranking.Ano, ranking.Partidas)); // o 3º ainda não saiu
-        Assert.Equal([(1, a.Id, 7.1m), (2, b.Id, 2.3m)], ranking.Rankings.Nota.Select(l => (l.Posicao, l.UsuarioId, l.Valor)));
+        Assert.Equal([(1, a.Id, 5.4m), (2, b.Id, 1.0m)], ranking.Rankings.Nota.Select(l => (l.Posicao, l.UsuarioId, l.Valor)));
         Assert.Equal([(a.Id, 5m), (organizador.Id, 1m), (b.Id, 0m)], ranking.Rankings.Gols.Select(l => (l.UsuarioId, l.Valor)));
         Assert.Equal(HttpStatusCode.NotFound, await Status(HttpMethod.Get, $"/mensais/{mensal.Id}/ranking", await TokenNovo(b)));
 
-        // 24 h depois do fim, o 3º sai sozinho e entra na conta: A = (8,3 + 5,8 + 1,0) / 3 = 5,0.
+        // 24 h depois do fim, o 3º sai sozinho e entra na conta: A = (6,1 + 4,7 + 2,2) / 3 = 4,3.
         a = (await NaVotacao(jogos[1].Id, jogos[1].Fim.AddHours(24), a))[0];
         ranking = await Ranking(mensal.Id, a);
         Assert.Equal(3, ranking.Partidas);
-        Assert.Equal(5.0m, ranking.Rankings.Nota.Single(l => l.UsuarioId == a.Id).Valor);
+        Assert.Equal(4.3m, ranking.Rankings.Nota.Single(l => l.UsuarioId == a.Id).Valor);
         Assert.Equal(10, ranking.Rankings.Gols[0].Valor);
         Assert.Equal((2026, 0, 0), await Ranking(mensal.Id, a, "?ano=2026") is var antes ? (antes.Ano, antes.Partidas, antes.Rankings.Gols.Length) : default);
     }

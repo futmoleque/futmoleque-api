@@ -143,7 +143,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   `minhasEstatisticas` nulo e `minhasNotas` vazio.
 - `PUT` corpo: `{ "estatisticas": { "gols": 2, "assistencias": 1, "defesas": 0, "desarmes": 3 }, "notas": [ { "usuarioId": "...", "estrelas": 4 } ] }`.
   Ordem das checagens: 404 (não é do jogo), 403 (não é participante, em qualquer fase), 409 (fora da fase `aberta`),
-  400. Estrelas de 0,5 a 5, de meia em meia (400 em `Notas[i].Estrelas`; cada uma vale 2 pontos da nota). Só para outros
+  400. Estrelas de 0,5 a 5, de meia em meia (400 em `Notas[i].Estrelas`). Só para outros
   participantes, sem repetir nem dar nota a si mesmo (400 em `Notas[i].UsuarioId`, um erro por nota errada; nada é
   gravado). `notas` pode vir vazio. Pode reenviar até fechar: cada nota mandada substitui a anterior para o mesmo
   jogador (e o momento dela); as que não vierem ficam como estavam. As estatísticas vão para a mesma tabela da súmula:
@@ -187,9 +187,9 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   24 h depois do início da votação. Publicado, estatísticas (`PUT .../estatisticas`) e avaliação (`PUT .../avaliacao`) dão 409.
 - `GET .../resultado`: qualquer jogador do jogo (404 para quem não é); 409 enquanto não foi publicado.
 - **Nota da partida** (Issue #93), de 1 a 10, com uma casa. As respostas trazem só a nota final: nunca o bônus, os pesos, a média das estrelas nem a punição.
-  - `pontos = gols x 1,3 + defesas x 1,0 + assistencias x 0,75 + desarmes x 0,75` e `bonus = pontos / (pontos + 3)`, sempre menor que 1.
-  - `nota = min(10, média das estrelas x 2 + bonus)`; menos 1,75 para quem tem conta e não votou (votou = mandou a avaliação e deu nota a todos
-    os outros); no mínimo 1. O arredondamento é só no fim (meio para cima: 8,25 vira 8,3).
+  - `pontos = gols x 1,3 + defesas x 1,0 + assistencias x 0,75 + desarmes x 0,75` e `bonus = 4 x pontos / (pontos + 3)`, sempre menor que 4.
+  - `nota = min(10, média das estrelas x 1,2 + bonus)`; menos 1,75 para quem tem conta e não votou (votou = mandou a avaliação e deu nota a todos
+    os outros); no mínimo 1. O arredondamento é só no fim (meio para cima: 6,25 vira 6,3).
   - Contam todas as estrelas recebidas de participantes, mesmo de quem não terminou de avaliar. Sem estrelas: sem nota (nula), mesmo com estatísticas.
   - Vale para os jogos com `jogo.nota_com_estatisticas`. Os que terminaram antes da regra (a migração marcou falso) ficam só com as estrelas x 2.
 - `rankings`: `nota` (só quem recebeu nota), `gols`, `assistencias`, `defesas`, `desarmes` (todos os participantes,

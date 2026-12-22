@@ -43,8 +43,8 @@ public class JogosAnterioresTestes(FabricaComRelogio fabrica) : TestesDaPartida(
         await Publicar(jogo.Id, admin);
         Relogio.Agora = jogo.Fim.AddDays(200); // sem prazo para sumir
         var depois = Assert.Single((await Anteriores(eu)).Jogos);
-        // 9,0 + 0,62 dos números - 1,75 por não ter votado.
-        Assert.Equal((FaseDaAvaliacao.Publicada, 7.9m), (depois.Jogo.Avaliacao.Fase, depois.MinhaNota));
+        // 5,4 + 2,47 dos números - 1,75 por não ter votado.
+        Assert.Equal((FaseDaAvaliacao.Publicada, 6.1m), (depois.Jogo.Avaliacao.Fase, depois.MinhaNota));
         Assert.Empty((await Anteriores(pendente)).Jogos);
         await Ler<ResultadoResposta>(HttpMethod.Get, $"/jogos/{jogo.Id}/resultado", await TokenNovo(eu));
     }

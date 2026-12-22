@@ -27,7 +27,7 @@ public class NotaComEstatisticasTestes(FabricaComRelogio fabrica) : TestesDaPart
 
         var notas = Notas(await Publicar(jogo.Id, a));
 
-        Assert.Equal((6.0m, 8.6m, 6.9m), (notas[a.Id], notas[b.Id], notas[c.Id]));
+        Assert.Equal((3.6m, 7.2m, 5.5m), (notas[a.Id], notas[b.Id], notas[c.Id]));
     }
 
     [Fact]

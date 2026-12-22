@@ -19,17 +19,19 @@ public class CalculoDoResultadoTestes
     public void Sem_notas_a_nota_e_nula() => Assert.Null(Resultado.Nota(0, 0));
 
     [Theory]
-    [InlineData(4, 1, 3, 1, 0, 0, false, "8.6")]     // o exemplo da proposta: 8 + 4,65 / 7,65
-    [InlineData(4, 1, 3, 1, 0, 0, true, "6.9")]      // o mesmo, sem votar: 6,86
-    [InlineData(4, 1, 0, 0, 0, 0, false, "8.0")]
-    [InlineData(4, 1, 1, 0, 0, 0, false, "8.3")]     // gol 1,3
-    [InlineData(4, 1, 0, 2, 0, 0, false, "8.3")]     // assistência 0,75
-    [InlineData(4, 1, 0, 0, 3, 0, false, "8.5")]     // defesa 1,0
-    [InlineData(4, 1, 0, 0, 0, 2, false, "8.3")]     // desarme 0,75
-    [InlineData(23, 5, 5, 2, 0, 0, true, "8.2")]     // Atacante 1 da proposta
-    [InlineData(5, 1, 30, 0, 0, 0, false, "10.0")]   // teto
-    [InlineData(5, 1, 30, 0, 0, 0, true, "8.3")]     // a punição sai depois do teto: 8,25
-    [InlineData(1, 1, 0, 0, 0, 0, true, "1.0")]      // piso
+    [InlineData(4, 1, 3, 1, 0, 0, false, "7.2")]        // o exemplo da proposta: 4,8 + 4 x 4,65 / 7,65
+    [InlineData(4, 1, 3, 1, 0, 0, true, "5.5")]         // o mesmo, sem votar: 5,48
+    [InlineData(4, 1, 0, 0, 0, 0, false, "4.8")]
+    [InlineData(4, 1, 1, 0, 0, 0, false, "6.0")]        // gol 1,3
+    [InlineData(4, 1, 0, 2, 0, 0, false, "6.1")]        // assistência 0,75
+    [InlineData(4, 1, 0, 0, 3, 0, false, "6.8")]        // defesa 1,0
+    [InlineData(4, 1, 0, 0, 0, 1, false, "5.6")]        // desarme 0,75
+    [InlineData(5, 2, 0, 0, 0, 8, false, "5.7")]        // 2,5 estrelas com 8 desarmes passam 4,0 com 1
+    [InlineData(5, 2, 0, 0, 0, 7, false, "5.5")]        // com 7, não
+    [InlineData(2, 1, 10, 5, 0, 3, false, "5.9")]
+    [InlineData(5, 1, 30, 30, 30, 30, false, "9.9")]    // o máximo de tudo
+    [InlineData(5, 1, 30, 30, 30, 30, true, "8.1")]
+    [InlineData(1, 1, 0, 0, 0, 0, true, "1.0")]         // piso
     public void Nota_com_estatisticas_soma_o_bonus_e_pune_quem_nao_votou(
         int soma, int quantidade, int gols, int assistencias, int defesas, int desarmes, bool naoVotou, string esperada) =>
         Assert.Equal(
@@ -45,12 +47,12 @@ public class CalculoDoResultadoTestes
     {
         var rankings = Resultado.Rankings(
         [
-            ComEstrelas("Ana", 5, gols: 1), ComEstrelas("Bia", 5, gols: 4), ComEstrelas("Caio", 5, gols: 4),
+            ComEstrelas("Ana", 5, gols: 29), ComEstrelas("Bia", 5, gols: 30), ComEstrelas("Caio", 5, gols: 30),
             ComEstrelas("Davi", 1, gols: 0, naoVotou: true), ComEstrelas("Edu", 1, gols: 1, naoVotou: true),
         ]);
 
         Assert.Equal(["Bia", "Caio", "Ana", "Edu", "Davi"], rankings.Nota.Select(l => l.Nome));
-        Assert.Equal([10m, 10m, 10m, 1m, 1m], rankings.Nota.Select(l => l.Valor));
+        Assert.Equal([9.7m, 9.7m, 9.7m, 1m, 1m], rankings.Nota.Select(l => l.Valor));
     }
 
     private static Resultado.Participante ComEstrelas(string nome, int estrelas, int gols, bool naoVotou = false)

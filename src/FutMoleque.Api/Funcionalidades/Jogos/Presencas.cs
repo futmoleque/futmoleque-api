@@ -15,7 +15,7 @@ public static class Presencas
             return TypedResults.NotFound();
 
         var agora = relogio.GetUtcNow();
-        if (!jogo.Agendado)
+        if (jogo.Cancelado)
             return Problemas.Conflito("O jogo foi cancelado.");
         if (agora >= jogo.Inicio)
             return Problemas.Conflito("O jogo já começou: a presença fecha no início.");
@@ -31,7 +31,7 @@ public static class Presencas
             return TypedResults.NotFound();
         if (!jogo.OrganizadoPor(eu))
             return Problemas.SoOrganizador();
-        if (!jogo.Agendado)
+        if (jogo.Cancelado)
             return Problemas.Conflito("O jogo foi cancelado.");
 
         return await SalvarAsync(db, jogo, eu, usuarioId, corpo.Resposta!.Value, relogio.GetUtcNow(), cancelamento);
@@ -49,7 +49,7 @@ public static class Presencas
         jogo.Responder(jogador, resposta, agora);
         await db.SaveChangesAsync(cancelamento);
         await db.Entry(jogador).Reference(j => j.Usuario).LoadAsync(cancelamento);
-        return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu));
+        return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));
     }
 }
 
@@ -69,6 +69,6 @@ public static class ProximasPeladas
             .OrderBy(j => j.Inicio)
             .AsSplitQuery()
             .ToListAsync(cancelamento);
-        return TypedResults.Ok(jogos.Select(j => RespostasDeJogos.Resumo(j, eu)).ToArray());
+        return TypedResults.Ok(jogos.Select(j => RespostasDeJogos.Resumo(j, eu, agora)).ToArray());
     }
 }

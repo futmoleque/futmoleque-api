@@ -35,44 +35,47 @@ public static class RotasDoJogo
         db.Jogos.Add(jogo);
         await db.SaveChangesAsync(cancelamento);
         var criado = (await BuscarAsync(db, jogo.Id, usuario.Id, cancelamento))!;
-        return TypedResults.Created($"/jogos/{jogo.Id}", RespostasDeJogos.Jogo(criado, usuario.Id));
+        return TypedResults.Created($"/jogos/{jogo.Id}", RespostasDeJogos.Jogo(criado, usuario.Id, agora));
     }
 
-    public static async Task<IResult> Obter(Guid id, ClaimsPrincipal logado, FutMolequeDb db, CancellationToken cancelamento)
+    public static async Task<IResult> Obter(Guid id, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
     {
         var eu = Logado.Id(logado);
         return await BuscarAsync(db, id, eu, cancelamento) is { } jogo
-            ? TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu))
+            ? TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, relogio.GetUtcNow()))
             : TypedResults.NotFound();
     }
 
     public static async Task<IResult> Editar(
-        Guid id, JogoRequisicao corpo, ClaimsPrincipal logado, FutMolequeDb db, CancellationToken cancelamento)
+        Guid id, JogoRequisicao corpo, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
     {
         var eu = Logado.Id(logado);
         if (await BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
             return TypedResults.NotFound();
         if (!jogo.OrganizadoPor(eu))
             return Problemas.SoOrganizador();
-        if (!jogo.Agendado)
-            return Problemas.Conflito("Só jogo agendado pode ser editado.");
+        var agora = relogio.GetUtcNow();
+        if (jogo.SituacaoEm(agora) != SituacaoDoJogo.Agendado)
+            return Problemas.Conflito("Só jogo agendado (que ainda não começou) pode ser editado.");
         if (jogo.Mensal is { } mensal && await ConflitosDeHorario.ExisteAsync(db, mensal, jogo.IntervaloDe(corpo.Jogo), jogo.Id, cancelamento))
             return Problemas.Conflito(Problemas.ConflitoDeHorario);
 
         jogo.Salvar(corpo.Jogo);
         await db.SaveChangesAsync(cancelamento);
-        return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu));
+        return TypedResults.Ok(RespostasDeJogos.Jogo(jogo, eu, agora));
     }
 
-    public static async Task<IResult> Cancelar(Guid id, ClaimsPrincipal logado, FutMolequeDb db, CancellationToken cancelamento)
+    public static async Task<IResult> Cancelar(Guid id, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
     {
         var eu = Logado.Id(logado);
         if (await BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
             return TypedResults.NotFound();
         if (!jogo.OrganizadoPor(eu))
             return Problemas.SoOrganizador();
-        if (!jogo.Agendado)
+        if (jogo.Cancelado)
             return Problemas.Conflito("O jogo já foi cancelado.");
+        if (relogio.GetUtcNow() >= jogo.Inicio)
+            return Problemas.Conflito("O jogo já começou: não dá mais para cancelar.");
 
         jogo.Cancelar();
         await db.SaveChangesAsync(cancelamento);

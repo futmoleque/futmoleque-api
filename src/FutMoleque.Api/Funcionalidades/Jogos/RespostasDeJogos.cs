@@ -12,27 +12,27 @@ public static class RespostasDeJogos
             mensal.JogadoresPorLado, mensal.Piso, mensal.Vagas, mensal.PrecoAvulso, mensal.PrecoMensal, mensal.Intensidade,
             Horarios(mensal), mensal.Fuso, Organizador(mensal), mensal.MembroDe(eu)!.Papel, mensal.Membros.Count,
             souOrganizador ? mensal.CodigoConvite : null,
-            proximo is null ? null : Resumo(proximo, eu), [.. ultimos.Select(j => Resumo(j, eu))]);
+            proximo is null ? null : Resumo(proximo, eu, agora), [.. ultimos.Select(j => Resumo(j, eu, agora))]);
     }
 
-    public static MensalResumo ResumoDoMensal(Mensal mensal, Guid eu, Jogo? proximo) => new(
+    public static MensalResumo ResumoDoMensal(Mensal mensal, Guid eu, Jogo? proximo, DateTimeOffset agora) => new(
         mensal.Id, mensal.Nome, mensal.Local, mensal.DataInicio, Horarios(mensal), mensal.DuracaoMinutos,
-        mensal.MembroDe(eu)!.Papel, mensal.Membros.Count, proximo is null ? null : Resumo(proximo, eu));
+        mensal.MembroDe(eu)!.Papel, mensal.Membros.Count, proximo is null ? null : Resumo(proximo, eu, agora));
 
     /// <summary>Os horários do mensal por dia da semana (domingo primeiro) e hora.</summary>
     public static HorarioDoMensal[] Horarios(Mensal mensal) =>
         [.. mensal.HorariosEmOrdem.Select(h => new HorarioDoMensal(h.Id, h.DiaSemanaId, Agenda.Texto(h.HorarioInicio)))];
 
-    public static JogoResumo Resumo(Jogo jogo, Guid eu) => new(
+    public static JogoResumo Resumo(Jogo jogo, Guid eu, DateTimeOffset agora) => new(
         jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, jogo.Nome, jogo.Local,
-        jogo.InicioNoFuso, jogo.FimNoFuso, jogo.Situacao, jogo.Vagas, jogo.Confirmados, MinhaPresenca(jogo, eu));
+        jogo.InicioNoFuso, jogo.FimNoFuso, jogo.SituacaoEm(agora), jogo.Vagas, jogo.Confirmados, MinhaPresenca(jogo, eu));
 
     /// <summary>Página do jogo. O código do convite só vai para o organizador de um avulso solto.</summary>
-    public static JogoResposta Jogo(Jogo jogo, Guid eu)
+    public static JogoResposta Jogo(Jogo jogo, Guid eu, DateTimeOffset agora)
     {
         var souOrganizador = jogo.OrganizadoPor(eu);
         return new JogoResposta(
-            jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, Dados(jogo), jogo.InicioNoFuso, jogo.FimNoFuso, jogo.Situacao,
+            jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, Dados(jogo), jogo.InicioNoFuso, jogo.FimNoFuso, jogo.SituacaoEm(agora),
             souOrganizador, souOrganizador && jogo.MensalId is null ? jogo.CodigoConvite : null, MinhaPresenca(jogo, eu),
             [.. jogo.Jogadores
                 .OrderBy(OrdemNaLista)

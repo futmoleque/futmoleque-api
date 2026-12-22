@@ -26,6 +26,7 @@ public class Jogo : ICaracteristicasDoJogo
     public string Fuso { get; init; } = Mensal.FusoPadrao;
     public DateTimeOffset Inicio { get; private set; }
     public DateTimeOffset Fim { get; private set; }
+    /// <summary>No banco só agendado ou cancelado; a situação que vale (com emAndamento e finalizado) sai de SituacaoEm.</summary>
     public SituacaoDoJogo Situacao { get; private set; } = SituacaoDoJogo.Agendado;
     /// <summary>Só no avulso solto: o código do convite (o avulso de um mensal usa o convite do mensal).</summary>
     public string? CodigoConvite { get; set; }
@@ -34,7 +35,14 @@ public class Jogo : ICaracteristicasDoJogo
     public List<JogadorDoJogo> Jogadores { get; } = [];
 
     public TimeZoneInfo FusoHorario => Agenda.FusoHorario(Fuso);
-    public bool Agendado => Situacao == SituacaoDoJogo.Agendado;
+    public bool Cancelado => Situacao == SituacaoDoJogo.Cancelado;
+
+    /// <summary>Pelo relógio, sem tarefa agendada: agendado antes do início, emAndamento até o fim e finalizado depois.</summary>
+    public SituacaoDoJogo SituacaoEm(DateTimeOffset agora) =>
+        Cancelado ? SituacaoDoJogo.Cancelado
+        : agora < Inicio ? SituacaoDoJogo.Agendado
+        : agora < Fim ? SituacaoDoJogo.EmAndamento
+        : SituacaoDoJogo.Finalizado;
     public int DuracaoMinutos => (int)(Fim - Inicio).TotalMinutes;
 
     /// <summary>O jogo do horário do mensal nessa data, com os membros convidados.</summary>

@@ -44,7 +44,7 @@ public static class Mensais
             .GroupBy(j => j.MensalId!.Value)
             .ToDictionary(g => g.Key, g => g.First());
 
-        return TypedResults.Ok(mensais.Select(m => RespostasDeJogos.ResumoDoMensal(m, eu, proximos.GetValueOrDefault(m.Id))).ToArray());
+        return TypedResults.Ok(mensais.Select(m => RespostasDeJogos.ResumoDoMensal(m, eu, proximos.GetValueOrDefault(m.Id), agora)).ToArray());
     }
 
     public static async Task<IResult> Obter(Guid id, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)

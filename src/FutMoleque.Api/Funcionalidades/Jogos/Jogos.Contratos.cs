@@ -206,10 +206,16 @@ public enum TipoDeJogo
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<SituacaoDoJogo>))]
+/// <summary>
+/// Calculada pelo relógio, sem tarefa agendada: agendado antes do início, emAndamento do início até o fim, finalizado depois
+/// do fim; cancelado vale sempre. No banco só ficam agendado e cancelado.
+/// </summary>
 public enum SituacaoDoJogo
 {
     [JsonStringEnumMemberName("agendado")] Agendado,
     [JsonStringEnumMemberName("cancelado")] Cancelado,
+    [JsonStringEnumMemberName("emAndamento")] EmAndamento,
+    [JsonStringEnumMemberName("finalizado")] Finalizado,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<PapelNoMensal>))]

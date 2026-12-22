@@ -8,11 +8,15 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 /// </summary>
 public static class Resultado
 {
+    // Os números da nota com estatísticas (NotaComEstatisticas), todos aqui.
+    private const decimal FatorDasEstrelas = 2m;
+    /// <summary>O bônus se aproxima deste valor e nunca chega nele.</summary>
+    private const decimal BonusMaximo = 1m;
     private const decimal PesoDoGol = 1.3m;
     private const decimal PesoDaDefesa = 1m;
     private const decimal PesoDaAssistencia = 0.75m;
     private const decimal PesoDoDesarme = 0.75m;
-    /// <summary>Quantos pontos dão meio ponto de bônus: quanto maior, mais devagar ele cresce.</summary>
+    /// <summary>Quantos pontos dão metade do bônus máximo: quanto maior, mais devagar ele cresce.</summary>
     private const decimal MeioBonus = 3m;
     private const decimal PunicaoDeQuemNaoVotou = 1.75m;
 
@@ -32,7 +36,7 @@ public static class Resultado
         quantidade == 0 ? null : UmaCasa(somaDasEstrelas * 2m / quantidade);
 
     /// <summary>
-    /// A nota da partida (Issue #93): as estrelas x 2 mais o bônus das estatísticas (sempre menor que 1), até 10, menos a punição de quem
+    /// A nota da partida (Issue #93): as estrelas x FatorDasEstrelas mais o bônus das estatísticas (sempre menor que BonusMaximo), até 10, menos a punição de quem
     /// não votou, no mínimo 1. Sem estrelas: nula. Só a nota final sai nas respostas.
     /// </summary>
     public static NotaDaPartida? NotaComEstatisticas(decimal somaDasEstrelas, int quantidade, Estatisticas estatisticas, bool naoVotou)
@@ -41,7 +45,7 @@ public static class Resultado
             return null;
         var pontos = estatisticas.Gols * PesoDoGol + estatisticas.Defesas * PesoDaDefesa
             + estatisticas.Assistencias * PesoDaAssistencia + estatisticas.Desarmes * PesoDoDesarme;
-        var semTeto = somaDasEstrelas * 2m / quantidade + pontos / (pontos + MeioBonus);
+        var semTeto = somaDasEstrelas * FatorDasEstrelas / quantidade + BonusMaximo * pontos / (pontos + MeioBonus);
         var punicao = naoVotou ? PunicaoDeQuemNaoVotou : 0m;
         return new(UmaCasa(Math.Max(1m, Math.Min(10m, semTeto) - punicao)), semTeto - punicao);
     }

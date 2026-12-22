@@ -99,7 +99,9 @@ public static class Mensais
             .Where(j => j.MensalId == mensal.Id && j.Situacao == SituacaoDoJogo.Agendado);
         var proximo = await doMensal.Where(j => (j.EncerradoEm ?? j.Fim) > agora).OrderBy(j => j.Inicio).FirstOrDefaultAsync(cancelamento);
         var ultimos = await doMensal.Where(j => (j.EncerradoEm ?? j.Fim) <= agora).OrderByDescending(j => j.Inicio).Take(UltimasPartidas).ToListAsync(cancelamento);
-        return RespostasDeJogos.Mensal(mensal, eu, proximo, ultimos, agora);
+        var avaliaram = await QuemAvaliou.DosJogosAsync(db, ultimos, cancelamento);
+        var jogosQueAvaliei = ultimos.Where(j => avaliaram[j.Id].Contains(eu)).Select(j => j.Id).ToHashSet();
+        return RespostasDeJogos.Mensal(mensal, eu, proximo, ultimos, jogosQueAvaliei, agora);
     }
 }
 

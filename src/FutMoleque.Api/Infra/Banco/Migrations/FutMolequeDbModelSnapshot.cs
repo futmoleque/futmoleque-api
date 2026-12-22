@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219194903_AdicionaSumula";
+    public override string LastMigrationId => "20261219200022_AdicionaAvaliacao";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -226,6 +226,29 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.ToTable("usuario");
             });
 
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.AvaliacaoEnviada", b =>
+            {
+                b.Property<Guid>("JogoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("jogo_id");
+
+                b.Property<Guid>("UsuarioId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("usuario_id");
+
+                b.Property<DateTimeOffset>("EnviadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("enviada_em");
+
+                b.HasKey("JogoId", "UsuarioId")
+                    .HasName("pk_jogo_avaliacao");
+
+                b.HasIndex("UsuarioId")
+                    .HasDatabaseName("ix_jogo_avaliacao_usuario_id");
+
+                b.ToTable("jogo_avaliacao");
+            });
+
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.DiaSemana", b =>
             {
                 b.Property<int>("Id")
@@ -378,6 +401,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("AvaliacaoEncerradaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("avaliacao_encerrada_em");
+
                 b.Property<string>("CodigoConvite")
                     .HasMaxLength(8)
                     .HasColumnType("character varying(8)")
@@ -448,6 +475,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasPrecision(6, 2)
                     .HasColumnType("numeric(6,2)")
                     .HasColumnName("preco_avulso");
+
+                b.Property<DateTimeOffset?>("RankingPublicadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ranking_publicado_em");
 
                 b.Property<string>("Situacao")
                     .IsRequired()
@@ -624,6 +655,43 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_mensal_horario_mensal_id");
 
                 b.ToTable("mensal_horario");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.NotaDoJogo", b =>
+            {
+                b.Property<Guid>("JogoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("jogo_id");
+
+                b.Property<Guid>("AvaliadorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("avaliador_id");
+
+                b.Property<Guid>("AvaliadoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("avaliado_id");
+
+                b.Property<DateTimeOffset>("CriadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criado_em");
+
+                b.Property<int>("Estrelas")
+                    .HasColumnType("integer")
+                    .HasColumnName("estrelas");
+
+                b.HasKey("JogoId", "AvaliadorId", "AvaliadoId")
+                    .HasName("pk_jogo_nota");
+
+                b.HasIndex("AvaliadoId")
+                    .HasDatabaseName("ix_jogo_nota_avaliado_id");
+
+                b.HasIndex("AvaliadorId")
+                    .HasDatabaseName("ix_jogo_nota_avaliador_id");
+
+                b.ToTable("jogo_nota", t =>
+                    {
+                        t.HasCheckConstraint("ck_jogo_nota_estrelas", "estrelas BETWEEN 1 AND 5");
+                    });
             });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Localidades.Cidade", b =>
@@ -826,6 +894,23 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Navigation("Cidade");
             });
 
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.AvaliacaoEnviada", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Jogo", null)
+                    .WithMany()
+                    .HasForeignKey("JogoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_jogo_avaliacao_jogo_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Contas.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_jogo_avaliacao_usuario_id");
+            });
+
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.EstatisticaDoJogo", b =>
             {
                 b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Jogo", null)
@@ -913,6 +998,30 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_mensal_horario_mensal_id");
+            });
+
+        modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.NotaDoJogo", b =>
+            {
+                b.HasOne("FutMoleque.Api.Funcionalidades.Contas.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("AvaliadoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_jogo_nota_avaliado_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Contas.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("AvaliadorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_jogo_nota_avaliador_id");
+
+                b.HasOne("FutMoleque.Api.Funcionalidades.Jogos.Jogo", null)
+                    .WithMany()
+                    .HasForeignKey("JogoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_jogo_nota_jogo_id");
             });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Localidades.Cidade", b =>

@@ -3,7 +3,7 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 /// <summary>
 /// Contrato da partida (Issue #55): busca de jogadores, administradores, adicionar e remover jogador, súmula, avaliação
 /// e ranking. Busca e admins na Issue #56 (regra em BuscaDeJogadores e Administradores); súmula e encerrar partida na
-/// #57 (regra em Sumula); avaliação e ranking (#58) respondem 501 até lá.
+/// #57 (regra em Sumula); avaliação, ranking e resultado na #58 (regra em Avaliacoes, Resultados e Resultado).
 /// Admin = organizador ou administrador. Quem não é do mensal ou do jogo recebe 404, para não revelar que ele existe.
 /// </summary>
 public static class PartidaEndpoints
@@ -114,14 +114,14 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapGet("/{id:guid}/avaliacao", (Guid id) => NaoImplementado())
+        jogos.MapGet("/{id:guid}/avaliacao", Avaliacoes.Obter)
             .WithName("ObterAvaliacao")
             .WithSummary("Fase, prazo, participantes e quem avaliou. Só as notas que eu dei; nunca as dos outros, nem para admin.")
             .Produces<AvaliacaoResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        jogos.MapPut("/{id:guid}/avaliacao", (Guid id, AvaliacaoRequisicao corpo) => NaoImplementado())
+        jogos.MapPut("/{id:guid}/avaliacao", Avaliacoes.Avaliar)
             .WithName("Avaliar")
             .WithSummary("Só participante, com a avaliação aberta: as próprias estatísticas e notas de 1 a 5 estrelas aos outros. Pode reenviar.")
             .Produces<AvaliacaoResposta>()
@@ -131,7 +131,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPost("/{id:guid}/avaliacao/encerrar", (Guid id) => NaoImplementado())
+        jogos.MapPost("/{id:guid}/avaliacao/encerrar", Avaliacoes.Encerrar)
             .WithName("EncerrarAvaliacao")
             .WithSummary("Só admin, com a avaliação aberta. Ninguém mais manda notas; os admins seguem editando as estatísticas.")
             .Produces<AvaliacaoResposta>()
@@ -140,7 +140,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPost("/{id:guid}/ranking/publicar", (Guid id) => NaoImplementado())
+        jogos.MapPost("/{id:guid}/ranking/publicar", Resultados.Publicar)
             .WithName("PublicarRanking")
             .WithSummary("Só admin, depois do fim do jogo. Fecha a avaliação e trava notas e estatísticas. 409 antes do fim ou já publicado.")
             .Produces<ResultadoResposta>()
@@ -149,7 +149,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapGet("/{id:guid}/resultado", (Guid id) => NaoImplementado())
+        jogos.MapGet("/{id:guid}/resultado", Resultados.Obter)
             .WithName("ObterResultado")
             .WithSummary("Rankings, destaques e números da partida. 409 enquanto o ranking não saiu (sai sozinho 24 h depois do fim).")
             .Produces<ResultadoResposta>()
@@ -157,7 +157,4 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
-
-    private static IResult NaoImplementado() =>
-        TypedResults.Problem(statusCode: StatusCodes.Status501NotImplemented, title: "Rota ainda não implementada (Issue #58).");
 }

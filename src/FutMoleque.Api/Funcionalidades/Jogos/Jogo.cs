@@ -30,6 +30,10 @@ public class Jogo : ICaracteristicasDoJogo
     public DateTimeOffset Fim { get; private set; }
     /// <summary>Quando um admin encerrou a partida (nulo se não encerrou): a partir daí esse é o fim do jogo.</summary>
     public DateTimeOffset? EncerradoEm { get; private set; }
+    /// <summary>Quando um admin encerrou a avaliação antes das 24 h (nulo se não encerrou).</summary>
+    public DateTimeOffset? AvaliacaoEncerradaEm { get; private set; }
+    /// <summary>Quando um admin publicou o ranking (nulo se não publicou; 24 h depois do fim ele sai sozinho, sem gravar nada).</summary>
+    public DateTimeOffset? RankingPublicadoEm { get; private set; }
     /// <summary>No banco só agendado ou cancelado; a situação que vale (com emAndamento e finalizado) sai de SituacaoEm.</summary>
     public SituacaoDoJogo Situacao { get; private set; } = SituacaoDoJogo.Agendado;
     /// <summary>Só no avulso solto: o código do convite (o avulso de um mensal usa o convite do mensal).</summary>
@@ -58,6 +62,34 @@ public class Jogo : ICaracteristicasDoJogo
         : agora < Inicio ? SituacaoDoJogo.Agendado
         : agora < FimEfetivo ? SituacaoDoJogo.EmAndamento
         : SituacaoDoJogo.Finalizado;
+    /// <summary>Até quando a avaliação fica aberta: o fim efetivo + 24 h. Passou disso, o ranking sai sozinho.</summary>
+    public DateTimeOffset PrazoDaAvaliacao => FimEfetivo.AddHours(24);
+
+    /// <summary>
+    /// Fase da avaliação pelo relógio, sem tarefa agendada: aguardando antes do fim (e no jogo cancelado); publicada quando
+    /// um admin publicou ou o prazo passou; encerrada quando um admin fechou antes; senão aberta.
+    /// </summary>
+    public FaseDaAvaliacao FaseDaAvaliacaoEm(DateTimeOffset agora) =>
+        Cancelado || agora < FimEfetivo ? FaseDaAvaliacao.Aguardando
+        : RankingPublicadoEm is not null || agora >= PrazoDaAvaliacao ? FaseDaAvaliacao.Publicada
+        : AvaliacaoEncerradaEm is not null ? FaseDaAvaliacao.Encerrada
+        : FaseDaAvaliacao.Aberta;
+
+    /// <summary>Quando o ranking saiu: a publicação do admin, senão o prazo (saiu sozinho). Nulo enquanto não saiu.</summary>
+    public DateTimeOffset? RankingSaiuEm(DateTimeOffset agora) =>
+        FaseDaAvaliacaoEm(agora) == FaseDaAvaliacao.Publicada ? RankingPublicadoEm ?? PrazoDaAvaliacao : null;
+
+    /// <summary>Um admin fechou a avaliação (aberta): ninguém mais manda notas; os admins seguem com as estatísticas.</summary>
+    public void EncerrarAvaliacao(DateTimeOffset agora) => AvaliacaoEncerradaEm = agora.ToUniversalTime();
+
+    /// <summary>Um admin publicou o ranking (depois do fim): a avaliação fecha e notas e estatísticas travam.</summary>
+    public void PublicarRanking(DateTimeOffset agora) => RankingPublicadoEm = agora.ToUniversalTime();
+
+    /// <summary>Os participantes da partida: os confirmados (fora da espera). Depois do fim a lista já está congelada.</summary>
+    public IEnumerable<JogadorDoJogo> Participantes => Ativos.Where(j => j.Confirmado);
+
+    public bool ParticipouDe(Guid usuarioId) => JogadorDe(usuarioId) is { Confirmado: true };
+
     /// <summary>A duração marcada (a do formulário), mesmo que a partida tenha sido encerrada antes.</summary>
     public int DuracaoMinutos => (int)(Fim - Inicio).TotalMinutes;
 

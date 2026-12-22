@@ -93,7 +93,8 @@ public class SumulaTestes(FabricaComRelogio fabrica) : TestesDeJogos(fabrica), I
         Assert.Equal(HttpStatusCode.Conflict, (await Enviar(HttpMethod.Post, $"{rota}/encerrar", organizador)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await Enviar(HttpMethod.Post, $"{rota}/jogadores", organizador, new JogadorRequisicao(atrasado.Id))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await Enviar(HttpMethod.Delete, $"{rota}/jogadores/{jogador.Id}", organizador)).StatusCode);
-        Assert.DoesNotContain(await Ler<JogoResumo[]>(HttpMethod.Get, "/jogos/proximos", organizador), j => j.Id == jogo.Id);
+        var paraAvaliar = Assert.Single(await Ler<JogoResumo[]>(HttpMethod.Get, "/jogos/proximos", organizador), j => j.Id == jogo.Id);
+        Assert.Equal((SituacaoDoJogo.Finalizado, FaseDaAvaliacao.Aberta), (paraAvaliar.Situacao, paraAvaliar.Avaliacao.Fase)); // "Avalie até ..."
         await Ler<EstatisticaDoJogador[]>(HttpMethod.Put, $"{rota}/estatisticas/{jogador.Id}", organizador, Numeros(1, 0, 0, 0));
     }
 

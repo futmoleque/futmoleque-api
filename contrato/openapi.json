@@ -1498,6 +1498,42 @@
         ]
       }
     },
+    "/jogos/minha-carta": {
+      "get": {
+        "tags": [
+          "Jogos"
+        ],
+        "summary": "A carta da tela inicial: a base, a inform com os prêmios da última partida, a Bola Bucha ou a de melhor do mês. Vale 7 dias ou até o próximo jogo.",
+        "operationId": "ObterMinhaCarta",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartaDoInicio"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/jogos/{id}": {
       "get": {
         "tags": [
@@ -3274,6 +3310,83 @@
         ]
       }
     },
+    "/jogos/{id}/estatisticas/finalizar": {
+      "post": {
+        "tags": [
+          "Partida"
+        ],
+        "summary": "Só admin, depois do fim do jogo: fecha o lançamento e abre a votação. Sem isso, ela abre sozinha 1 h 30 min depois do fim.",
+        "operationId": "FinalizarEstatisticas",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvaliacaoResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/jogos/{id}/encerrar": {
       "post": {
         "tags": [
@@ -4204,6 +4317,7 @@
       "AvaliacaoDoJogo": {
         "required": [
           "fase",
+          "votacaoAbreEm",
           "terminaEm",
           "publicadaEm"
         ],
@@ -4211,6 +4325,13 @@
         "properties": {
           "fase": {
             "$ref": "#/components/schemas/FaseDaAvaliacao"
+          },
+          "votacaoAbreEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           },
           "terminaEm": {
             "type": [
@@ -4259,6 +4380,7 @@
       "AvaliacaoResposta": {
         "required": [
           "fase",
+          "votacaoAbreEm",
           "terminaEm",
           "publicadaEm",
           "souParticipante",
@@ -4269,12 +4391,20 @@
           "avaliacoes",
           "quemNaoAvaliou",
           "minhaExperiencia",
-          "avaliadores"
+          "avaliadores",
+          "podeEncerrar"
         ],
         "type": "object",
         "properties": {
           "fase": {
             "$ref": "#/components/schemas/FaseDaAvaliacao"
+          },
+          "votacaoAbreEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           },
           "terminaEm": {
             "type": [
@@ -4349,6 +4479,9 @@
               "string"
             ],
             "format": "int32"
+          },
+          "podeEncerrar": {
+            "type": "boolean"
           }
         }
       },
@@ -4423,6 +4556,53 @@
             "maxLength": 100,
             "minLength": 8,
             "type": "string"
+          }
+        }
+      },
+      "CartaDoInicio": {
+        "required": [
+          "tipo",
+          "premios",
+          "nota",
+          "estatisticas",
+          "valeAte"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDaCartaDoInicio"
+          },
+          "premios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremioDoJogador"
+            }
+          },
+          "nota": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "estatisticas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Estatisticas"
+              }
+            ]
+          },
+          "valeAte": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -5259,6 +5439,7 @@
       "FaseDaAvaliacao": {
         "enum": [
           "aguardando",
+          "lancamento",
           "aberta",
           "encerrada",
           "publicada"
@@ -6620,6 +6801,41 @@
           }
         }
       },
+      "Premio": {
+        "enum": [
+          "melhorDoMes",
+          "melhorDaPartida",
+          "artilheiro",
+          "garcom",
+          "paredao",
+          "xerife",
+          "bolaBucha"
+        ]
+      },
+      "PremioDoJogador": {
+        "required": [
+          "premio",
+          "origem",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "premio": {
+            "$ref": "#/components/schemas/Premio"
+          },
+          "origem": {
+            "type": "string"
+          },
+          "valor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "PresencaRequisicao": {
         "required": [
           "resposta"
@@ -7051,6 +7267,14 @@
             }
           }
         }
+      },
+      "TipoDaCartaDoInicio": {
+        "enum": [
+          "base",
+          "inform",
+          "mes",
+          "bolaBucha"
+        ]
       },
       "TipoDeJogo": {
         "enum": [

@@ -176,6 +176,15 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        jogos.MapPost("/{id:guid}/estatisticas/finalizar", (Guid id) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+            .WithName("FinalizarEstatisticas")
+            .WithSummary("Só admin, depois do fim do jogo: fecha o lançamento e abre a votação. Sem isso, ela abre sozinha 1 h 30 min depois do fim.")
+            .Produces<AvaliacaoResposta>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         jogos.MapPost("/{id:guid}/encerrar", Sumula.Encerrar)
             .WithName("EncerrarPartida")
             .WithSummary("Só admin, com o jogo em andamento. O fim passa a ser agora e a avaliação abre. 409 se não está em andamento.")

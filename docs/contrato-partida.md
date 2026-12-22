@@ -4,7 +4,8 @@ Fonte da verdade: [`contrato/openapi.json`](../contrato/openapi.json), gerado a 
 `src/FutMoleque.Api/Funcionalidades/Jogos` (Issue #55). Regras no plano da partida (`docs/plano-partida.md` da pasta do projeto).
 Implementação: #56 (administradores, busca, adicionar e remover jogador), #57 (súmula e encerrar partida) e
 #58 (avaliação, ranking e resultado). Fluxo dos vídeos: #69 (convidados, foto e dados novos nas respostas) e #70 (experiência,
-avaliações do organizador, "Não fui" e ranking do ano), #71 (jogador sem conta) #72 (separar times) e #77 (ranking do mês e carta base).
+avaliações do organizador, "Não fui" e ranking do ano), #71 (jogador sem conta) #72 (separar times) e #77 (ranking do mês e carta base). Regras de 22/12/2026: #79 (contrato), #80 (lançamento e votação), #81 (meia
+estrela) e #82 (carta do início).
 
 Todas as rotas pedem o JWT. **Admin** = organizador ou administrador. No mensal os admins valem para o mensal e todos os
 jogos dele (inclusive os avulsos do mensal); no avulso solto, para o avulso. Quem não é do mensal ou do jogo recebe 404.
@@ -29,6 +30,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 | `DELETE /jogos/{id}/jogadores/{usuarioId}` | | admin | 204 · 403 · 404 · 409 organizador, cancelado ou já terminou |
 | `GET /jogos/{id}/estatisticas` | | do jogo | 200 súmula `[EstatisticaDoJogador]` |
 | `PUT /jogos/{id}/estatisticas/{usuarioId}` | `{ gols, assistencias, defesas, desarmes }` | admin | 200 súmula · 400 · 403 · 404 · 409 |
+| `POST /jogos/{id}/estatisticas/finalizar` | | admin | 200 `AvaliacaoResposta`, com a votação aberta · 403 · 404 · 409 fora do lançamento |
 | `POST /jogos/{id}/encerrar` | | admin | 200 jogo · 403 · 404 · 409 não está em andamento |
 | `GET /jogos/{id}/avaliacao` | | do jogo | 200 `AvaliacaoResposta` |
 | `POST /jogos/{id}/avaliacao/nao-fui` | | participante | 200 `AvaliacaoResposta` · 403 não é participante · 404 · 409 fora da fase aberta |
@@ -37,6 +39,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 | `PUT /jogos/{id}/avaliacao` | `{ estatisticas, notas, experiencia? }` | participante | 200 `AvaliacaoResposta` · 400 · 403 não participou · 404 · 409 fora da fase aberta |
 | `POST /jogos/{id}/avaliacao/encerrar` | | admin | 200 `AvaliacaoResposta` · 403 · 404 · 409 não está aberta |
 | `POST /jogos/{id}/ranking/publicar` | | admin | 200 `ResultadoResposta` · 403 · 404 · 409 antes do fim ou já publicado |
+| `GET /jogos/minha-carta` | | logado | 200 `CartaDoInicio` |
 | `GET /jogos/{id}/resultado` | | do jogo | 200 `ResultadoResposta` · 404 · 409 ainda não publicado |
 
 ## Rotas que mudam
@@ -44,7 +47,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 - "Só o organizador" passa a "só admin": editar mensal e jogo, cancelar, gerar convite, criar avulso do mensal,
   ajustar presença (`PUT /jogos/{id}/jogadores/{usuarioId}/presenca`, agora até o **fim** do jogo).
 - `GET /mensais/{id}/membros`: organizador, administradores e depois os mensalistas.
-- `GET /jogos/proximos`: além das agendadas e em andamento, os jogos que eu joguei ou administro em avaliação, **aberta** ou
+- `GET /jogos/proximos`: além das agendadas e em andamento, os jogos que eu joguei ou administro em `lancamento` ou em avaliação, **aberta** ou
   **encerrada** sem o ranking publicado (Issue #69), e, por último, os que eu joguei com o ranking **publicado** há menos de 24 h (para o
   cartão "Ver resultados").
 
@@ -52,9 +55,9 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 
 - **Mensal:** `souAdministrador`; `meuPapel` e `membros[].papel` ganham `administrador`; `codigoConvite` vai para todo admin.
 - **Jogo:** `souAdministrador`, `encerradoEm` (quando um admin encerrou a partida; nulo se não), `avaliacao`
-  (`{ fase, terminaEm, publicadaEm }`) e, em `jogadores[]`, `administrador` (o organizador também é). `codigoConvite`
+  (`{ fase, votacaoAbreEm, terminaEm, publicadaEm }`) e, em `jogadores[]`, `administrador` (o organizador também é). `codigoConvite`
   vai para os admins do avulso solto. `fim` passa a ser `encerradoEm` quando a partida foi encerrada antes da hora.
-- **JogoResumo:** `avaliacao` (`{ fase, terminaEm, publicadaEm }`), `jaAvaliei`, `souAdministrador` e `souParticipante`
+- **JogoResumo:** `avaliacao` (`{ fase, votacaoAbreEm, terminaEm, publicadaEm }`), `jaAvaliei`, `souAdministrador` e `souParticipante`
   (confirmado, fora da espera; vale também antes do jogo).
 - **Jogo (Issue #69):** `organizador` (`{ id, nome, avaliacoes }`; no jogo de mensal, o do mensal; `avaliacoes` = quantas ele tem dos
   jogos publicados) e `precoMensal` (só no jogo de mensal).
@@ -111,31 +114,34 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   volta se um admin o adicionar, com a regra de Adicionar.
 - **Ajustar presença** (`PUT /jogos/{id}/jogadores/{usuarioId}/presenca`): admin, até o fim do jogo; com o jogo rolando,
   o Vou confirma sem limite de vagas. 409 no jogo cancelado ou que já terminou.
-- **Estatísticas** (`gols`, `assistencias`, `defesas`, `desarmes`): inteiros de 0 a 30. Admin lança do início do jogo até a
-  publicação; o participante manda as próprias na avaliação. Vale a última gravação. A súmula traz os confirmados
+- **Estatísticas** (`gols`, `assistencias`, `defesas`, `desarmes`): inteiros de 0 a 30. Admin lança para qualquer um, do início do jogo até a
+  publicação; o jogador, só para si (403 para outro), com o jogo rolando e com a votação aberta (409 no lançamento e depois da votação).
+  Quem não tem conta depende do admin. Vale a última gravação. A súmula traz os confirmados
   (`usuarioId`, `nome`, `posicao`, as quatro estatísticas, 0 sem lançamento, e `avaliou`), e todos do jogo a veem.
   A súmula vem por nome (de exibição) e mostra quem está confirmado agora: quem sai da lista some dela (o lançamento
   fica guardado e volta se ele voltar). 409: antes do início, jogo cancelado ou ranking publicado. `avaliou` segue a regra da avaliação. 400 em
   `UsuarioId`: jogador que não está confirmado (ou nem é do jogo). Lançar devolve a súmula inteira.
 - **Encerrar partida:** só em andamento (409 agendado, finalizado, cancelado ou já encerrado). Grava `encerradoEm`; o fim
   passa a ser esse momento: `situacao` finalizado, lista congelada (adicionar, remover e ajustar presença: 409), `fim`
-  = `encerradoEm` nas respostas, avaliação aberta até `encerradoEm` + 24 h. O jogo sai das próximas peladas (volta como
+  = `encerradoEm` nas respostas, lançamento das estatísticas até um admin finalizar ou `encerradoEm` + 1 h 30 min. O jogo sai das próximas peladas (volta como
   cartão da avaliação para quem jogou, enquanto ela estiver aberta) e do próximo
   jogo do mensal e entra nas últimas partidas. `dados.duracaoMinutos` segue com a duração marcada.
 
 ### Avaliação (`GET`, `PUT /jogos/{id}/avaliacao`, `POST .../avaliacao/encerrar`)
 
 - **Fases** (`avaliacao.fase`), pelo relógio, sem tarefa agendada (regra única em `Jogo.FaseDaAvaliacaoEm`): `aguardando`
-  (antes do fim efetivo; o jogo cancelado fica sempre aqui), `aberta` (do fim até `terminaEm` = fim efetivo + 24 h),
-  `encerrada` (um admin fechou antes das 24 h e o ranking ainda não saiu) e `publicada` (um admin publicou, ou passaram
-  as 24 h). `terminaEm` é nulo antes do fim; `publicadaEm`: o momento da publicação (fim + 24 h quando saiu sozinho),
-  nulo antes. Fim efetivo = `encerradoEm` quando a partida foi encerrada, senão o fim marcado. Horários no fuso do jogo.
+  (antes do fim efetivo; o jogo cancelado fica sempre aqui), `lancamento` (do fim até um admin finalizar as estatísticas, no máximo
+  1 h 30 min), `aberta` (a votação, até `terminaEm` = `votacaoAbreEm` + 24 h), `encerrada` (um admin finalizou a votação e o ranking
+  ainda não saiu) e `publicada` (um admin publicou, ou passaram as 24 h da votação). `votacaoAbreEm`: quando um admin finalizou as
+  estatísticas, senão o fim efetivo + 1 h 30 min (nulo antes do fim). `terminaEm` é nulo antes da votação; `publicadaEm`: o momento da
+  publicação (`terminaEm` quando saiu sozinho), nulo antes. Jogo que terminou antes desta regra (Issue #80): a votação abriu no fim dele.
+- **Finalizar estatísticas** (`POST .../estatisticas/finalizar`, Issue #80): só admin (403), só no `lancamento` (409). A votação abre agora. Fim efetivo = `encerradoEm` quando a partida foi encerrada, senão o fim marcado. Horários no fuso do jogo.
 - **Participante** = confirmado (fora da espera) e não removido. Depois do fim a lista já está congelada.
 - `GET`: qualquer jogador do jogo (404 para quem não é). Quem não é participante recebe `souParticipante` false,
   `minhasEstatisticas` nulo e `minhasNotas` vazio.
 - `PUT` corpo: `{ "estatisticas": { "gols": 2, "assistencias": 1, "defesas": 0, "desarmes": 3 }, "notas": [ { "usuarioId": "...", "estrelas": 4 } ] }`.
   Ordem das checagens: 404 (não é do jogo), 403 (não é participante, em qualquer fase), 409 (fora da fase `aberta`),
-  400. Estrelas de 1 a 5 (400 em `Notas[i].Estrelas`; a nota vale estrelas x 2, de 2 a 10). Só para outros
+  400. Estrelas de 0,5 a 5, de meia em meia (400 em `Notas[i].Estrelas`; a nota vale estrelas x 2, de 1 a 10). Só para outros
   participantes, sem repetir nem dar nota a si mesmo (400 em `Notas[i].UsuarioId`, um erro por nota errada; nada é
   gravado). `notas` pode vir vazio. Pode reenviar até fechar: cada nota mandada substitui a anterior para o mesmo
   jogador (e o momento dela); as que não vierem ficam como estavam. As estatísticas vão para a mesma tabela da súmula:
@@ -156,15 +162,15 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 - **Não fui** (`POST /jogos/{id}/avaliacao/nao-fui`, Issue #70): só participante, na fase `aberta`. A presença vira `naoVou` (conta em
   `naoForam`) e são apagadas as notas que dei e recebi, as minhas estatísticas e a minha experiência. A espera não anda (o jogo
   acabou) e não há volta pelo app. Quem mandar nota para mim depois recebe 400 em `Notas[i].UsuarioId`: recarregue a lista.
-- **Encerrar avaliação:** só admin (403), só na fase `aberta` (409 antes do fim, cancelado, já encerrada ou publicada).
+- **Encerrar avaliação** (finalizar a votação): só admin (403), só na fase `aberta` (409 antes dela, cancelado, já encerrada ou publicada)
+  e só depois que todos os participantes com conta avaliaram (409); `podeEncerrar` diz ao admin quando dá.
   Grava `avaliacaoEncerradaEm`; ninguém mais manda notas, os admins seguem lançando estatísticas até a publicação.
   Devolve a `AvaliacaoResposta` de quem encerrou.
 - `/jogos/proximos` traz também:
   - o jogo que eu joguei (participante: confirmado, fora da espera e não removido) ou administro, mesmo sem ter jogado, com a
     avaliação `aberta` (com `jaAvaliei`) ou `encerrada` por um admin e ainda não publicada. Jogo sem nenhum confirmado não aparece;
   - o que eu joguei, com a avaliação `publicada` há menos de 24 h (cartão "Ver resultados"). Conta de `avaliacao.publicadaEm`: a hora
-    em que um admin publicou ou, se saiu sozinho, o fim efetivo + 24 h. Exemplo: sem admin, ele aparece de fim + 24 h a
-    fim + 48 h.
+    em que um admin publicou ou, se saiu sozinho, o `terminaEm` da votação.
 
   Ordem: primeiro as agendadas, em andamento e em avaliação, por início; depois as publicadas, por início.
   O formato da resposta não muda (`JogoResumo`).
@@ -174,9 +180,9 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 
 ### Ranking e resultado (`POST .../ranking/publicar`, `GET .../resultado`)
 
-- Publicar: só admin (403), na fase `aberta` ou `encerrada` (409 antes do fim, no jogo cancelado ou já publicado, inclusive
-  quando saiu sozinho). Grava `rankingPublicadoEm` (fecha a avaliação) e devolve o resultado. Sem admin, sai sozinho
-  24 h depois do fim. Publicado, estatísticas (`PUT .../estatisticas`) e avaliação (`PUT .../avaliacao`) dão 409.
+- Publicar: só admin (403), na fase `encerrada` ou na `aberta` com todos votando (409 antes disso, no jogo cancelado ou já publicado,
+  inclusive quando saiu sozinho). Grava `rankingPublicadoEm` (fecha a avaliação) e devolve o resultado. Sem admin, sai sozinho
+  24 h depois do início da votação. Publicado, estatísticas (`PUT .../estatisticas`) e avaliação (`PUT .../avaliacao`) dão 409.
 - `GET .../resultado`: qualquer jogador do jogo (404 para quem não é); 409 enquanto não foi publicado.
 - **Nota da partida** = média das notas recebidas (estrelas x 2), arredondada a uma casa (meio para cima: 6,25 vira 6,3).
   Contam todas as notas recebidas de participantes, mesmo de quem não terminou de avaliar. Sem notas: sem nota (nula).
@@ -189,10 +195,19 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   tenha saído do mensal ou só tenha sido convidado. `partidas`: quantos jogos contaram (sem nenhum confirmado, não conta).
 - **Ranking do mês** (`mes=`, Issue #77): a mesma conta só com os jogos que começaram no mês, no fuso do mensal. Só abre quando o mês
   termina (à 0h do dia 1º seguinte); antes, 409 sem nenhum dado. Jogo do último dia cujo ranking ainda não saiu entra quando sair (no máximo
-  24 h depois do fim dele). Sem `ano`, vale o atual. No ranking do ano, `mes` vem nulo.
+  25 h 30 min depois do fim dele). Sem `ano`, vale o atual. No ranking do ano, `mes` vem nulo.
 - `destaques` (`{ usuarioId, nome, valor, nomeCompleto, posicaoEmCampo, fotoAtualizadaEm }` ou nulo): `melhorDaPartida` (1º da nota), `artilheiro` (gols), `garcom`
   (assistências), `paredao` (defesas), `xerife` (desarmes) e `bolaBucha` (último da nota, só com 3 ou mais participantes
   com nota, e nunca o melhor da partida). Estatística zerada não tem destaque. Empate: o mesmo critério dos rankings.
+- **Carta do início** (`GET /jogos/minha-carta`, Issue #82): `{ tipo, premios, nota, estatisticas, valeAte }`.
+  - **Vale** de quando o ranking sai até 7 dias depois ou até começar o próximo jogo em que a pessoa está confirmada (não cancelado e que
+    começa depois de o ranking sair), o que vier primeiro: `valeAte`. No instante `valeAte` já é a base.
+  - `inform`: um ou mais destaques na mesma partida (`melhorDaPartida`, `artilheiro`, `garcom`, `paredao`, `xerife`), todos em `premios`.
+    `bolaBucha`: só ela em `premios`, mesmo que a pessoa tenha outro destaque. Mais de uma partida valendo: a que saiu por último.
+  - `mes`: 1º da nota no ranking do mês de um mensal, com o mês terminado e todos os jogos dele com ranking; vale a contar daí. Vem antes
+    das cartas da partida; `premios` traz `melhorDoMes` e, depois, os da inform que ainda vale (a Bola Bucha não entra).
+  - `premios`: `[{ premio, origem, valor }]`, com `origem` = nome do jogo ou do mensal. `nota` e `estatisticas`: da partida ou do mês.
+    `base`: `premios` vazio e o resto nulo.
 - `meuResultado` (`{ nota, estatisticas }`, só para participante; nulo para os outros), `avaliacoes`, `participantes`,
   `naoForam` (jogadores do jogo que responderam "não vou"; removidos não contam) e `quemNaoAvaliou` (nomes, por nome).
   `publicadaEm`.

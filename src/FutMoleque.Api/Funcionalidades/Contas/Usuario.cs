@@ -9,6 +9,8 @@ public class Usuario : IdentityUser<Guid>
     public string? Apelido { get; set; }
     /// <summary>Apelido em maiúsculas e sem espaços nas pontas, com índice único: dois jogadores não têm o mesmo apelido.</summary>
     public string? ApelidoNormalizado { get; private set; }
+    /// <summary>O que a cartinha mostra: o apelido (padrão) ou o nome. Sem apelido, fica nome.</summary>
+    public NomeNaCarta NomeNaCarta { get; private set; } = NomeNaCarta.Apelido;
     public DateOnly? DataNascimento { get; set; }
     public string? Celular { get; set; }
     public int? CidadeId { get; set; }
@@ -50,6 +52,7 @@ public class Usuario : IdentityUser<Guid>
         Nome = dados.Nome.Trim();
         Apelido = string.IsNullOrWhiteSpace(dados.Apelido) ? null : dados.Apelido.Trim();
         ApelidoNormalizado = NormalizarApelido(dados.Apelido);
+        NomeNaCarta = Apelido is null ? NomeNaCarta.Nome : dados.NomeNaCarta ?? NomeNaCarta.Apelido;
         DataNascimento = dados.DataNascimento;
         Celular = dados.Celular;
         CidadeId = cidade.Id;
@@ -83,7 +86,7 @@ public class Usuario : IdentityUser<Guid>
         Id,
         Email!,
         CadastroCompleto,
-        Nome is null ? null : new DadosDoJogador(Nome, Apelido, DataNascimento, Celular, Cidade?.Estado.Uf, CidadeId, Cidade?.Nome),
+        Nome is null ? null : new DadosDoJogador(Nome, Apelido, DataNascimento, Celular, Cidade?.Estado.Uf, CidadeId, Cidade?.Nome, NomeNaCarta),
         PeDominante,
         PosicaoPrincipal is null ? null : new Posicoes(PosicaoPrincipal, PosicaoSecundaria),
         TemAtributos ? new Atributos(Velocidade, Chute, Passe, Drible, Defesa, Fisico, Folego) : null,

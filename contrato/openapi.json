@@ -2177,7 +2177,8 @@
           "celular",
           "uf",
           "cidadeId",
-          "cidade"
+          "cidade",
+          "nomeNaCarta"
         ],
         "type": "object",
         "properties": {
@@ -2223,6 +2224,9 @@
               "null",
               "string"
             ]
+          },
+          "nomeNaCarta": {
+            "$ref": "#/components/schemas/NomeNaCarta"
           }
         }
       },
@@ -2345,6 +2349,7 @@
           "apelido": {
             "maxLength": 20,
             "minLength": 2,
+            "pattern": "^[A-Za-z0-9_]+$",
             "type": [
               "null",
               "string"
@@ -2372,6 +2377,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "nomeNaCarta": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NomeNaCarta"
+              }
+            ]
           }
         }
       },
@@ -3145,6 +3160,12 @@
             "format": "int32"
           }
         }
+      },
+      "NomeNaCarta": {
+        "enum": [
+          "apelido",
+          "nome"
+        ]
       },
       "OrigemNoJogo": {
         "enum": [

@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219180822_AdicionaHorariosDoMensal";
+    public override string LastMigrationId => "20261219184300_AdicionaNomeNaCarta";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -134,6 +134,12 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
                     .HasColumnName("nome");
+
+                b.Property<string>("NomeNaCarta")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("nome_na_carta");
 
                 b.Property<string>("NormalizedEmail")
                     .HasMaxLength(256)
@@ -535,7 +541,6 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.MensalHorario", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 

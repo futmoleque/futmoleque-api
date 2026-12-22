@@ -32,6 +32,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             usuario.Property(u => u.Apelido).HasMaxLength(20);
             usuario.Property(u => u.ApelidoNormalizado).HasMaxLength(20);
             usuario.HasIndex(u => u.ApelidoNormalizado).IsUnique();
+            usuario.Property(u => u.NomeNaCarta).HasConversion<string>().HasMaxLength(10);
             usuario.Property(u => u.Celular).HasMaxLength(11);
             usuario.HasOne(u => u.Cidade).WithMany().HasForeignKey(u => u.CidadeId).OnDelete(DeleteBehavior.Restrict);
             usuario.Property(u => u.PeDominante).HasConversion<string>().HasMaxLength(10);

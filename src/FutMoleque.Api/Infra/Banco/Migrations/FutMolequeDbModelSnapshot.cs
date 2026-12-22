@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222154808_AdicionaJogadorSemConta";
+    public override string LastMigrationId => "20261222155256_AdicionaTimeDoJogador";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -502,13 +502,20 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(10)")
                     .HasColumnName("resposta");
 
+                b.Property<int?>("Time")
+                    .HasColumnType("integer")
+                    .HasColumnName("time");
+
                 b.HasKey("JogoId", "UsuarioId")
                     .HasName("pk_jogo_jogador");
 
                 b.HasIndex("UsuarioId")
                     .HasDatabaseName("ix_jogo_jogador_usuario_id");
 
-                b.ToTable("jogo_jogador");
+                b.ToTable("jogo_jogador", t =>
+                    {
+                        t.HasCheckConstraint("ck_jogo_jogador_time", "\"time\" BETWEEN 1 AND 6");
+                    });
             });
 
         modelBuilder.Entity("FutMoleque.Api.Funcionalidades.Jogos.Jogo", b =>

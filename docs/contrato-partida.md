@@ -23,6 +23,8 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 | `POST /jogos/{id}/convidados` | `{ usuarioIds: [1 a 20] }` | admin | 200 jogo · 400 `UsuarioIds` · 403 · 404 · 409 o jogo começou ou foi cancelado |
 | `POST /jogos/{id}/sem-conta` | `{ nome, posicao }` | admin | 200 jogo · 400 `Nome`, `Posicao` · 403 · 404 · 409 já está no jogo, cancelado ou já terminou |
 | `GET /jogos/{id}/sem-conta` | | admin | 200 `[{ usuarioId, nome, posicao }]` · 403 · 404 |
+| `POST /jogos/{id}/times/sortear` | `{ quantidade: 2 a 6 }` | admin | 200 `{ times: [{ numero, jogadores: [usuarioId] }] }`, sem gravar · 400 `Quantidade` · 403 · 404 · 409 cancelado ou já terminou |
+| `PUT /jogos/{id}/times` | `{ times: [{ jogadores: [usuarioId] }] }` | admin | 200 jogo · 400 `Times`, `Times[i].Jogadores` · 403 · 404 · 409 cancelado ou já terminou |
 | `GET /jogadores/{usuarioId}/foto` | | quem divide jogo ou mensal com ele (ou ele mesmo) | 200 bytes · 404 |
 | `DELETE /jogos/{id}/jogadores/{usuarioId}` | | admin | 204 · 403 · 404 · 409 organizador, cancelado ou já terminou |
 | `GET /jogos/{id}/estatisticas` | | do jogo | 200 súmula `[EstatisticaDoJogador]` |
@@ -60,6 +62,7 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   `ParticipanteDaAvaliacao`, `EstatisticaDoJogador`, `LinhaDoRanking` e `Destaque` (este também `posicaoEmCampo`). A busca não traz foto.
 - **Sem conta (Issue #71):** `semConta` em `JogadorNoJogo`, `ParticipanteDaAvaliacao`, `EstatisticaDoJogador`, `LinhaDoRanking` e `Destaque`;
   `avaliadores` (participantes com conta) em `AvaliacaoResposta` e `ResultadoResposta`: o total de "2 de 5 avaliaram".
+- **Times (Issue #72):** `time` (1 a 6, nulo sem time) em `JogadorNoJogo` e `EstatisticaDoJogador`.
 
 ## Regras
 
@@ -91,6 +94,13 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
   - `GET`: quem está em outro jogo do mensal (sem ter sido tirado) e não neste, por nome; no avulso solto, vazia.
   - Recebe notas e entra em rankings e destaques, mas não avalia: não vem em `quemNaoAvaliou` nem conta em `avaliadores`. Avaliou quem deu nota
     a todos os outros, inclusive a ela. `nome` e `nomeCompleto` trazem o nome inteiro. Não pode ser admin nem mensalista (400).
+- **Times** (Issue #72): só admin, até o fim do jogo; todos do jogo veem o `time` de cada um.
+  - **Sortear** não grava. Espalha os goleiros, depois as outras posições, com diferença de no máximo 1 jogador entre os times, e equilibra
+    pela média das notas das partidas já publicadas (de qualquer pelada; sem nota, a média do grupo). Sortear de novo muda os times. A
+    média usada não vem em nenhuma resposta. Mais times que confirmados: 400 em `Quantidade`.
+  - **Salvar** substitui todos: o 1º da lista é o time 1 e confirmado fora da lista fica sem time; lista vazia desfaz. Só confirmado,
+    cada um num time só (400 em `Times[i].Jogadores`, e nada é gravado).
+  - Quem sai de Dentro (Não vou, tirado do jogo, "Não fui") perde o time e, se voltar, volta sem time, como quem entra depois.
 - **Remover:** do jogo, até o fim (a espera anda); do mensal, sai dos jogos que ainda não começaram e deixa de ver o
   mensal. O organizador não sai (409). Quem é tirado de um jogo fica marcado como removido nesse jogo
   (`jogo_jogador.removido_em`): some das listas e contagens, não vê o jogo em `/jogos/proximos` nem no mensal (próximo

@@ -212,6 +212,16 @@ public class Jogo : ICaracteristicasDoJogo
             jogador.Administrador = jogador.Origem != OrigemNoJogo.Organizador && escolhidos.Contains(jogador.UsuarioId);
     }
 
+    /// <summary>Substitui os times (o 1º da lista é o time 1); quem não vem fica sem time. Só com confirmados.</summary>
+    public void DefinirTimes(IReadOnlyList<Guid[]> times)
+    {
+        foreach (var jogador in Jogadores)
+            jogador.Time = null;
+        for (var i = 0; i < times.Count; i++)
+            foreach (var usuarioId in times[i])
+                JogadorDe(usuarioId)!.Time = i + 1;
+    }
+
     /// <summary>O jogador que está no jogo (quem um admin tirou não conta).</summary>
     public JogadorDoJogo? JogadorDe(Guid usuarioId) => Ativos.FirstOrDefault(j => j.UsuarioId == usuarioId);
 
@@ -251,7 +261,7 @@ public class Jogo : ICaracteristicasDoJogo
 
     /// <summary>
     /// Vou ou Não vou. Lotado, o Vou entra na lista de espera; quem sai libera a vaga para o primeiro da espera.
-    /// Repetir a mesma resposta não muda nada (quem está na espera não perde o lugar).
+    /// Repetir a mesma resposta não muda nada (quem está na espera não perde o lugar). Quem sai perde o time.
     /// </summary>
     public void Responder(JogadorDoJogo jogador, RespostaDePresenca resposta, DateTimeOffset agora)
     {
@@ -262,6 +272,7 @@ public class Jogo : ICaracteristicasDoJogo
         jogador.Resposta = resposta;
         jogador.RespondidoEm = agora;
         jogador.NaEspera = resposta == RespostaDePresenca.Vou && lotado;
+        jogador.Time = null;
         PreencherVagas();
     }
 
@@ -292,6 +303,7 @@ public class Jogo : ICaracteristicasDoJogo
     {
         jogador.Resposta = RespostaDePresenca.NaoVou;
         jogador.RespondidoEm = agora;
+        jogador.Time = null;
     }
 
     /// <summary>
@@ -305,6 +317,7 @@ public class Jogo : ICaracteristicasDoJogo
         jogador.RespondidoEm = null;
         jogador.NaEspera = false;
         jogador.Administrador = false;
+        jogador.Time = null;
         PreencherVagas();
     }
 
@@ -346,6 +359,8 @@ public class JogadorDoJogo
     public DateTimeOffset ConvidadoEm { get; init; }
     /// <summary>Só no avulso solto: escolhido como administrador (o organizador já é, sem precisar disto).</summary>
     public bool Administrador { get; set; }
+    /// <summary>De 1 a 6 (Time A, B, C...); nulo sem time. Só confirmado tem time.</summary>
+    public int? Time { get; set; }
     /// <summary>Quando um admin tirou o jogador deste jogo; vazio para quem está no jogo.</summary>
     public DateTimeOffset? RemovidoEm { get; set; }
 

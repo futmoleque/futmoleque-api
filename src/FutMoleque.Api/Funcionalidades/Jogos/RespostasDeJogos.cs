@@ -88,7 +88,7 @@ public static class RespostasDeJogos
     private static JogadorNoJogo Jogador(Jogo jogo, JogadorDoJogo jogador) =>
         new(jogador.UsuarioId, jogador.Usuario.NomeDeExibicao, jogador.Usuario.PosicaoPrincipal, jogador.Origem, jogador.Resposta,
             jogo.PosicaoNaEspera(jogador), jogo.AdministradoPor(jogador.UsuarioId),
-            jogador.Usuario.NomeCompleto, jogador.Usuario.FotoAtualizadaEm, jogador.Usuario.SemConta, Time: null);
+            jogador.Usuario.NomeCompleto, jogador.Usuario.FotoAtualizadaEm, jogador.Usuario.SemConta, jogador.Time);
 
     /// <summary>Confirmados (por ordem de resposta), a espera (pela posição), quem ainda não respondeu e por último quem não vai.</summary>
     private static int OrdemNaLista(JogadorDoJogo jogador) => jogador switch

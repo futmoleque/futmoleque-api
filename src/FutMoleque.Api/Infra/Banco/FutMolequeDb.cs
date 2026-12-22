@@ -162,7 +162,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
         });
         modelo.Entity<JogadorDoJogo>(jogador =>
         {
-            jogador.ToTable("jogo_jogador");
+            jogador.ToTable("jogo_jogador", tabela => tabela.HasCheckConstraint("ck_jogo_jogador_time", "\"time\" BETWEEN 1 AND 6"));
             jogador.HasKey(j => new { j.JogoId, j.UsuarioId });
             jogador.Property(j => j.Origem).HasConversion<string>().HasMaxLength(15);
             jogador.Property(j => j.Resposta).HasConversion<string>().HasMaxLength(10);

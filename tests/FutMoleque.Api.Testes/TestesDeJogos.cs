@@ -33,6 +33,10 @@ public abstract class TestesDeJogos(FabricaDaApi fabrica) : IClassFixture<Fabric
         return data.AddDays(7 * semanasDepois);
     }
 
+    /// <summary>A data do primeiro jogo de um mensal criado agora: hoje também conta, se o horário ainda não passou.</summary>
+    protected static DateOnly PrimeiroDoMensal(DayOfWeek dia, string horario = "08:30") =>
+        Hoje.DayOfWeek == dia && NoFuso(Hoje, horario) > DateTimeOffset.UtcNow ? Hoje : Proximo(dia);
+
     protected static DadosDoJogo Dados(DateOnly data, string horario = "08:30", int duracao = 120, int vagas = 14, string nome = "Pelada de domingo") =>
         new(nome, "Final 614", data, horario, duracao, 6, Piso.Society, vagas, 25m, Intensidade.Moderado);
 
@@ -41,7 +45,7 @@ public abstract class TestesDeJogos(FabricaDaApi fabrica) : IClassFixture<Fabric
 
     /// <summary>Corpo do mensal com os campos dos dados; sem horários, um só: o dia da semana da data, no horário dos dados.</summary>
     protected static MensalRequisicao CorpoDoMensal(DadosDoJogo dados, decimal? precoMensal = 100m, params HorarioRequisicao[] horarios) =>
-        new(dados.Nome, dados.Local, dados.Data, dados.DuracaoMinutos, dados.JogadoresPorLado, dados.Piso, dados.Vagas, dados.PrecoAvulso,
+        new(dados.Nome, dados.Local, dados.DuracaoMinutos, dados.JogadoresPorLado, dados.Piso, dados.Vagas, dados.PrecoAvulso,
             precoMensal, dados.Intensidade, horarios.Length > 0 ? horarios : [Horario(dados.Data!.Value.DayOfWeek, dados.HorarioInicio)]);
 
     protected async Task<JogadorDeTeste> NovoJogador()

@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222141259_AdicionaDatasDoRegistro";
+    public override string LastMigrationId => "20261222141519_TiraDataInicioDoMensal";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -558,6 +558,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("vagas");
 
+                b.Property<bool>("VagasProprias")
+                    .HasColumnType("boolean")
+                    .HasColumnName("vagas_proprias");
+
                 b.HasKey("Id")
                     .HasName("pk_jogo");
 
@@ -639,10 +643,6 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("data_criacao")
                     .HasDefaultValueSql("now()");
-
-                b.Property<DateOnly>("DataInicio")
-                    .HasColumnType("date")
-                    .HasColumnName("data_inicio");
 
                 b.Property<int>("DuracaoMinutos")
                     .HasColumnType("integer")

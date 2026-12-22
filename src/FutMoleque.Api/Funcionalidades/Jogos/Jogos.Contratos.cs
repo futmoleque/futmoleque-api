@@ -51,15 +51,14 @@ public record DadosDoJogo(
 
 /// <summary>
 /// Criar ou editar um mensal: de 1 a 7 jogos por semana (horarios), todos com a mesma duração.
-/// Ao editar, os jogos futuros ainda agendados seguem os dados novos; o horário mandado com o id mantém os jogos (e a presença).
+/// vagas é o padrão de cada jogo. Ao editar, os jogos futuros ainda agendados seguem os dados novos, menos as vagas do jogo
+/// que já tinha um número próprio; o horário mandado com o id mantém os jogos (e a presença).
 /// </summary>
 public record MensalRequisicao(
     [property: Required(ErrorMessage = "Informe o nome do jogo."), StringLength(60, MinimumLength = 3, ErrorMessage = "O nome do jogo precisa ter de 3 a 60 caracteres.")]
     string Nome,
     [property: Required(ErrorMessage = "Informe o nome da quadra."), StringLength(80, MinimumLength = 2, ErrorMessage = "O nome da quadra precisa ter de 2 a 80 caracteres.")]
     string Local,
-    [property: Required(ErrorMessage = "Informe quando o mensal começa.")]
-    DateOnly? DataInicio,
     [property: Required(ErrorMessage = "Escolha a duração."), AllowedValues(45, 60, 90, 120, 150, 180, 210, 240, ErrorMessage = "Duração inválida: de 45 minutos a 4 horas.")]
     int? DuracaoMinutos,
     [property: Required(ErrorMessage = "Escolha o formato."), Range(1, 11, ErrorMessage = "O formato vai de 1x1 a 11x11.")]
@@ -78,9 +77,6 @@ public record MensalRequisicao(
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext contexto)
     {
-        if (DataInicio is { } data && data < Agenda.Hoje(contexto))
-            yield return new ValidationResult("O mensal precisa começar de hoje em diante.", [nameof(DataInicio)]);
-
         if (DuracaoMinutos is { } duracao && Horarios is not null)
             foreach (var indice in Agenda.HorariosQueCruzam(Horarios, duracao))
                 yield return new ValidationResult(
@@ -120,16 +116,16 @@ public record PresencaRequisicao(
 
 /// <summary>Mensal na lista da home, com os horários por dia da semana e início.</summary>
 public record MensalResumo(
-    Guid Id, string Nome, string Local, DateOnly DataInicio, HorarioDoMensal[] Horarios, int DuracaoMinutos,
+    Guid Id, string Nome, string Local, HorarioDoMensal[] Horarios, int DuracaoMinutos,
     PapelNoMensal MeuPapel, int Mensalistas, JogoResumo? ProximoJogo);
 
 /// <summary>
-/// Página do mensal, com os campos do corpo (preenchem o formulário de edição); dataInicio nunca vem antes de hoje.
+/// Página do mensal, com os campos do corpo (preenchem o formulário de edição).
 /// O código de convite vem para todo admin (organizador ou administrador). proximoJogo: o próximo que não terminou (agendado ou rolando);
 /// ultimosJogos: as 5 últimas partidas que já terminaram, da mais recente para a mais antiga (cancelados ficam de fora).
 /// </summary>
 public record MensalResposta(
-    Guid Id, string Nome, string Local, DateOnly DataInicio, int DuracaoMinutos, int JogadoresPorLado, Piso Piso, int Vagas,
+    Guid Id, string Nome, string Local, int DuracaoMinutos, int JogadoresPorLado, Piso Piso, int Vagas,
     decimal? PrecoAvulso, decimal? PrecoMensal, Intensidade? Intensidade, HorarioDoMensal[] Horarios, string Fuso,
     string Organizador, PapelNoMensal MeuPapel, bool SouAdministrador, int Mensalistas, string? CodigoConvite,
     JogoResumo? ProximoJogo, JogoResumo[] UltimosJogos);

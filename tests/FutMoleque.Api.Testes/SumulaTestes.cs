@@ -103,7 +103,7 @@ public class SumulaTestes(FabricaComRelogio fabrica) : TestesDeJogos(fabrica), I
     {
         relogio.Agora = DateTimeOffset.UtcNow;
         var organizador = await NovoJogador();
-        var domingo = Proximo(DayOfWeek.Sunday);
+        var domingo = PrimeiroDoMensal(DayOfWeek.Sunday);
         var mensal = await CriarMensal(organizador, Dados(domingo)); // 08:30 às 10:30
         var agora = NoFuso(domingo, "09:00");
 

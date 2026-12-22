@@ -26,7 +26,7 @@ public static class RotasDoJogo
                 return Problemas.SoAdmin();
 
             jogo = Jogo.AvulsoDoMensal(mensal, corpo.Jogo, agora);
-            if (await ConflitosDeHorario.ExisteAsync(db, mensal, jogo.Intervalo, jogo.Id, cancelamento))
+            if (await ConflitosDeHorario.ExisteAsync(db, mensal, jogo.Intervalo, jogo.Id, agora, cancelamento))
                 return Problemas.Conflito(Problemas.ConflitoDeHorario);
         }
         else
@@ -57,7 +57,7 @@ public static class RotasDoJogo
         var agora = relogio.GetUtcNow();
         if (jogo.SituacaoEm(agora) != SituacaoDoJogo.Agendado)
             return Problemas.Conflito("Só jogo agendado (que ainda não começou) pode ser editado.");
-        if (jogo.Mensal is { } mensal && await ConflitosDeHorario.ExisteAsync(db, mensal, jogo.IntervaloDe(corpo.Jogo), jogo.Id, cancelamento))
+        if (jogo.Mensal is { } mensal && await ConflitosDeHorario.ExisteAsync(db, mensal, jogo.IntervaloDe(corpo.Jogo), jogo.Id, agora, cancelamento))
             return Problemas.Conflito(Problemas.ConflitoDeHorario);
 
         jogo.Salvar(corpo.Jogo);

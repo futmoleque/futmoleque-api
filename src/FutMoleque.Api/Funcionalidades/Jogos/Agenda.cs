@@ -74,18 +74,16 @@ public static class Agenda
         return Math.Min(distancia, MinutosDaSemana - distancia) < duracao;
     }
 
-    /// <summary>As datas dos próximos jogos do horário que ainda não terminaram (o de hoje, se ainda estiver rolando, conta).</summary>
+    /// <summary>As datas dos próximos jogos do horário que ainda não começaram (o de hoje só conta antes do início).</summary>
     public static DateOnly[] ProximasDatas(Mensal mensal, MensalHorario horario, DateTimeOffset agora, int quantidade = SemanasGeradas)
     {
-        var data = DataNoFuso(agora, mensal.FusoHorario).AddDays(-1); // o jogo de ontem pode passar da meia-noite
-        if (data < mensal.DataInicio)
-            data = mensal.DataInicio;
+        var data = DataNoFuso(agora, mensal.FusoHorario);
         while (!mensal.TemJogoEm(horario, data))
             data = data.AddDays(1);
 
         var datas = new List<DateOnly>(quantidade);
         for (; datas.Count < quantidade; data = data.AddDays(7))
-            if (mensal.IntervaloEm(horario, data).Fim > agora)
+            if (mensal.IntervaloEm(horario, data).Inicio > agora)
                 datas.Add(data);
         return [.. datas];
     }

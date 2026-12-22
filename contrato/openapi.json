@@ -4546,7 +4546,6 @@
         "required": [
           "nome",
           "local",
-          "dataInicio",
           "duracaoMinutos",
           "jogadoresPorLado",
           "piso",
@@ -4567,13 +4566,6 @@
             "maxLength": 80,
             "minLength": 2,
             "type": "string"
-          },
-          "dataInicio": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
           },
           "duracaoMinutos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -4663,7 +4655,6 @@
           "id",
           "nome",
           "local",
-          "dataInicio",
           "duracaoMinutos",
           "jogadoresPorLado",
           "piso",
@@ -4692,10 +4683,6 @@
           },
           "local": {
             "type": "string"
-          },
-          "dataInicio": {
-            "type": "string",
-            "format": "date"
           },
           "duracaoMinutos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -4807,7 +4794,6 @@
           "id",
           "nome",
           "local",
-          "dataInicio",
           "horarios",
           "duracaoMinutos",
           "meuPapel",
@@ -4825,10 +4811,6 @@
           },
           "local": {
             "type": "string"
-          },
-          "dataInicio": {
-            "type": "string",
-            "format": "date"
           },
           "horarios": {
             "type": "array",

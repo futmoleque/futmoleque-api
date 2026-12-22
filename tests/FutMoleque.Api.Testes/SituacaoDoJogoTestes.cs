@@ -78,7 +78,7 @@ public class SituacaoDoJogoTestes(FabricaComRelogio fabrica) : TestesDeJogos(fab
     {
         relogio.Agora = DateTimeOffset.UtcNow;
         var organizador = await NovoJogador();
-        var domingo = Proximo(DayOfWeek.Sunday);
+        var domingo = PrimeiroDoMensal(DayOfWeek.Sunday);
         var mensal = await CriarMensal(organizador, Dados(domingo)); // 08:30 às 10:30
         var primeiro = NoFuso(domingo, "08:30");
 
@@ -110,6 +110,50 @@ public class SituacaoDoJogoTestes(FabricaComRelogio fabrica) : TestesDeJogos(fab
             organizador = await Andar(instante, organizador);
             Assert.Equal(SituacaoDoJogo.Cancelado, (await Ler<JogoResposta>(HttpMethod.Get, $"/jogos/{jogo.Id}", organizador)).Situacao);
         }
+    }
+
+    [Fact]
+    public async Task Mensal_criado_no_meio_do_horario_nao_gera_o_de_hoje_nem_bloqueia_o_avulso()
+    {
+        var domingo = Proximo(DayOfWeek.Sunday);
+        relogio.Agora = NoFuso(domingo, "09:00");
+        var organizador = await NovoJogador();
+        var mensal = await CriarMensal(organizador, Dados(domingo)); // 08:30 às 10:30
+        Assert.Equal(NoFuso(domingo.AddDays(7), "08:30"), mensal.ProximoJogo!.Inicio);
+
+        Assert.Equal(HttpStatusCode.Created, (await Avulso(domingo)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Avulso(domingo.AddDays(7))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Avulso(domingo.AddDays(7 * 8))).StatusCode); // ainda não gerado
+
+        Task<HttpResponseMessage> Avulso(DateOnly data) =>
+            Enviar(HttpMethod.Post, "/jogos", organizador, new AvulsoRequisicao(mensal.Id, Dados(data, "10:00", 60)));
+    }
+
+    [Fact]
+    public async Task Editar_o_mensal_nao_leva_para_o_passado_o_jogo_de_hoje_nem_o_remarcado()
+    {
+        var domingo = Proximo(DayOfWeek.Sunday);
+        relogio.Agora = NoFuso(domingo, "07:45");
+        var organizador = await NovoJogador();
+        var mensal = await CriarMensal(organizador, Dados(domingo));
+        var primeiro = (await JogosDoMensal(organizador, mensal.Id))[0].Id;
+
+        // Às 07:45, o horário novo (07:00) já passou hoje.
+        await Editar("07:00");
+        var jogos = await JogosDoMensal(organizador, mensal.Id);
+        Assert.Equal((primeiro, NoFuso(domingo, "08:30")), (jogos[0].Id, jogos[0].Inicio));
+        Assert.Equal(NoFuso(domingo.AddDays(7), "07:00"), jogos[1].Inicio);
+
+        // Remarcado para terça; na segunda, a data da regra (domingo) já passou.
+        await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{primeiro}", organizador, new JogoRequisicao(Dados(domingo.AddDays(2))));
+        organizador = await Andar(NoFuso(domingo.AddDays(1), "12:00"), organizador);
+        await Editar("07:30");
+        jogos = await JogosDoMensal(organizador, mensal.Id);
+        Assert.Equal((primeiro, NoFuso(domingo.AddDays(2), "08:30"), SituacaoDoJogo.Agendado), (jogos[0].Id, jogos[0].Inicio, jogos[0].Situacao));
+        Assert.Equal(NoFuso(domingo.AddDays(7), "07:30"), jogos[1].Inicio);
+
+        Task Editar(string horario) => Ler<MensalResposta>(HttpMethod.Put, $"/mensais/{mensal.Id}", organizador,
+            CorpoDoMensal(Dados(domingo), 100m, Horario(DayOfWeek.Sunday, horario, mensal.Horarios[0].Id)));
     }
 
     /// <summary>Acerta o relógio e devolve o jogador com um token emitido nessa hora (o JWT vale 1 hora).</summary>

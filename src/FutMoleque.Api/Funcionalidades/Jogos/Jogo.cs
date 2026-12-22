@@ -38,7 +38,6 @@ public class Jogo : ICaracteristicasDoJogo
     public SituacaoDoJogo Situacao { get; private set; } = SituacaoDoJogo.Agendado;
     /// <summary>Só no avulso solto: o código do convite (o avulso de um mensal usa o convite do mensal).</summary>
     public string? CodigoConvite { get; set; }
-    public DateTimeOffset CriadoEm { get; init; }
 
     /// <summary>Todas as linhas do jogo, inclusive as de quem um admin tirou; as regras e as respostas usam Ativos.</summary>
     public List<JogadorDoJogo> Jogadores { get; } = [];
@@ -96,7 +95,7 @@ public class Jogo : ICaracteristicasDoJogo
     /// <summary>O jogo do horário do mensal nessa data, com os membros convidados.</summary>
     public static Jogo DaSemana(Mensal mensal, MensalHorario horario, DateOnly data, DateTimeOffset agora)
     {
-        var jogo = new Jogo { MensalId = mensal.Id, MensalHorarioId = horario.Id, Tipo = TipoDeJogo.Mensal, Ocorrencia = data, Fuso = mensal.Fuso, CriadoEm = agora };
+        var jogo = new Jogo { MensalId = mensal.Id, MensalHorarioId = horario.Id, Tipo = TipoDeJogo.Mensal, Ocorrencia = data, Fuso = mensal.Fuso };
         jogo.SeguirMensal(mensal, horario);
         foreach (var membro in mensal.Membros)
             jogo.Convidar(membro.UsuarioId, membro.OrigemNoJogo, agora);
@@ -106,7 +105,7 @@ public class Jogo : ICaracteristicasDoJogo
     /// <summary>Avulso solto: quem cria é o organizador e o primeiro convidado.</summary>
     public static Jogo AvulsoSolto(DadosDoJogo dados, Guid organizadorId, string codigoConvite, DateTimeOffset agora)
     {
-        var jogo = new Jogo { Tipo = TipoDeJogo.Avulso, CodigoConvite = codigoConvite, CriadoEm = agora };
+        var jogo = new Jogo { Tipo = TipoDeJogo.Avulso, CodigoConvite = codigoConvite };
         jogo.Salvar(dados);
         jogo.Convidar(organizadorId, OrigemNoJogo.Organizador, agora);
         return jogo;
@@ -115,7 +114,7 @@ public class Jogo : ICaracteristicasDoJogo
     /// <summary>Avulso de um mensal: os membros do mensal são convidados (sem prioridade sobre ninguém).</summary>
     public static Jogo AvulsoDoMensal(Mensal mensal, DadosDoJogo dados, DateTimeOffset agora)
     {
-        var jogo = new Jogo { MensalId = mensal.Id, Mensal = mensal, Tipo = TipoDeJogo.Avulso, Fuso = mensal.Fuso, CriadoEm = agora };
+        var jogo = new Jogo { MensalId = mensal.Id, Mensal = mensal, Tipo = TipoDeJogo.Avulso, Fuso = mensal.Fuso };
         jogo.Salvar(dados);
         foreach (var membro in mensal.Membros)
             jogo.Convidar(membro.UsuarioId, membro.OrigemNoJogo, agora);

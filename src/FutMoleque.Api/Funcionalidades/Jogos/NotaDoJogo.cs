@@ -10,12 +10,6 @@ public class NotaDoJogo
     public Guid AvaliadorId { get; init; }
     public Guid AvaliadoId { get; init; }
     public int Estrelas { get; private set; }
-    /// <summary>Quando a nota foi dada (reenviada, passa a ser o momento do reenvio).</summary>
-    public DateTimeOffset CriadoEm { get; private set; }
 
-    public void Dar(int estrelas, DateTimeOffset agora)
-    {
-        Estrelas = estrelas;
-        CriadoEm = agora.ToUniversalTime();
-    }
+    public void Dar(int estrelas) => Estrelas = estrelas;
 }

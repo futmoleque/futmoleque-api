@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219200022_AdicionaAvaliacao";
+    public override string LastMigrationId => "20261222141259_AdicionaDatasDoRegistro";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -37,6 +37,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("bytea")
                     .HasColumnName("conteudo");
+
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<string>("Tipo")
                     .IsRequired()
@@ -88,6 +98,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .IsConcurrencyToken()
                     .HasColumnType("text")
                     .HasColumnName("carimbo_concorrencia");
+
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<DateOnly?>("DataNascimento")
                     .HasColumnType("date")
@@ -236,6 +256,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("usuario_id");
 
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
+
                 b.Property<DateTimeOffset>("EnviadaEm")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("enviada_em");
@@ -254,6 +284,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<int>("Id")
                     .HasColumnType("integer")
                     .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<string>("Nome")
                     .IsRequired()
@@ -318,9 +358,15 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("assistencias");
 
-                b.Property<DateTimeOffset>("AtualizadoEm")
+                b.Property<DateTimeOffset?>("DataAtualizacao")
                     .HasColumnType("timestamp with time zone")
-                    .HasColumnName("atualizado_em");
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<int>("Defesas")
                     .HasColumnType("integer")
@@ -360,6 +406,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("ConvidadoEm")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("convidado_em");
+
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<bool>("NaEspera")
                     .HasColumnType("boolean")
@@ -410,9 +466,15 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(8)")
                     .HasColumnName("codigo_convite");
 
-                b.Property<DateTimeOffset>("CriadoEm")
+                b.Property<DateTimeOffset?>("DataAtualizacao")
                     .HasColumnType("timestamp with time zone")
-                    .HasColumnName("criado_em");
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<DateTimeOffset?>("EncerradoEm")
                     .HasColumnType("timestamp with time zone")
@@ -526,6 +588,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("usuario_id");
 
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
+
                 b.Property<DateTimeOffset>("EntrouEm")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("entrou_em");
@@ -558,9 +630,15 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(8)")
                     .HasColumnName("codigo_convite");
 
-                b.Property<DateTimeOffset>("CriadoEm")
+                b.Property<DateTimeOffset?>("DataAtualizacao")
                     .HasColumnType("timestamp with time zone")
-                    .HasColumnName("criado_em");
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<DateOnly>("DataInicio")
                     .HasColumnType("date")
@@ -633,6 +711,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
+
                 b.Property<int>("DiaSemanaId")
                     .HasColumnType("integer")
                     .HasColumnName("dia_semana_id");
@@ -671,9 +759,15 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("avaliado_id");
 
-                b.Property<DateTimeOffset>("CriadoEm")
+                b.Property<DateTimeOffset?>("DataAtualizacao")
                     .HasColumnType("timestamp with time zone")
-                    .HasColumnName("criado_em");
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<int>("Estrelas")
                     .HasColumnType("integer")
@@ -700,6 +794,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
+
                 b.Property<int>("EstadoId")
                     .HasColumnType("integer")
                     .HasColumnName("estado_id");
@@ -724,6 +828,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<int>("Id")
                     .HasColumnType("integer")
                     .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<string>("Nome")
                     .IsRequired()
@@ -756,6 +870,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
+
                 b.Property<DateTimeOffset>("EnviadoEm")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("enviado_em");
@@ -777,6 +901,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnName("id");
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<string>("FriendlyName")
                     .HasColumnType("text")
@@ -809,6 +943,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("valor");
 
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
+
                 b.Property<Guid>("UserId")
                     .HasColumnType("uuid")
                     .HasColumnName("usuario_id");
@@ -831,6 +975,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<string>("ProviderKey")
                     .HasColumnType("text")
                     .HasColumnName("chave_provedor");
+
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<string>("ProviderDisplayName")
                     .HasColumnType("text")
@@ -862,6 +1016,16 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                 b.Property<string>("Name")
                     .HasColumnType("text")
                     .HasColumnName("nome");
+
+                b.Property<DateTimeOffset?>("DataAtualizacao")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_atualizacao");
+
+                b.Property<DateTimeOffset>("DataCriacao")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_criacao")
+                    .HasDefaultValueSql("now()");
 
                 b.Property<string>("Value")
                     .HasColumnType("text")

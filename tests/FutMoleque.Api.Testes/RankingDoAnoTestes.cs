@@ -34,11 +34,11 @@ public class RankingDoAnoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fab
         Relogio.Agora = jogo.Inicio.AddMinutes(-30);
         foreach (var (quem, _, _) in avaliacoes)
             await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{jogo.Id}/presenca", await TokenNovo(quem), new PresencaRequisicao(RespostaDePresenca.Vou));
-        Relogio.Agora = jogo.Fim.AddMinutes(5);
+        await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(5));
         foreach (var (quem, gols, notas) in avaliacoes)
             await Ler<AvaliacaoResposta>(HttpMethod.Put, $"/jogos/{jogo.Id}/avaliacao", await TokenNovo(quem), Corpo(Numeros(gols), notas));
         if (publicar)
-            await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", await TokenNovo(avaliacoes[0].Quem));
+            await Publicar(jogo.Id, await TokenNovo(avaliacoes[0].Quem));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class RankingDoAnoTestes(FabricaComRelogio fabrica) : TestesDaPartida(fab
         Assert.Equal(HttpStatusCode.NotFound, await Status(HttpMethod.Get, $"/mensais/{mensal.Id}/ranking", await TokenNovo(b)));
 
         // 24 h depois do fim, o 3º sai sozinho e entra na conta: A = (10 + 7 + 2) / 3 = 6,3.
-        a = (await Andar(jogos[1].Fim.AddHours(24), a))[0];
+        a = (await NaVotacao(jogos[1].Id, jogos[1].Fim.AddHours(24), a))[0];
         ranking = await Ranking(mensal.Id, a);
         Assert.Equal(3, ranking.Partidas);
         Assert.Equal(6.3m, ranking.Rankings.Nota.Single(l => l.UsuarioId == a.Id).Valor);

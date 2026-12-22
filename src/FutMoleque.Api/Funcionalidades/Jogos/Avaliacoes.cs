@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
-/// Avaliação da partida (Issue #58): do fim do jogo até 24 h depois, cada participante manda as próprias estatísticas e
-/// dá de 1 a 5 estrelas a cada um dos outros; um admin pode encerrar antes.
+/// Avaliação da partida (Issues #58 e #80): fechado o lançamento das estatísticas, a votação abre por 24 h; cada participante confere as
+/// próprias estatísticas e dá de 1 a 5 estrelas a cada um dos outros. Um admin pode finalizar antes, depois que todos votaram.
 /// Quem disse Vou e não foi sai pelo "Não fui"; a experiência do jogo avalia o organizador (Issue #70).
 /// Sigilo: a resposta só traz as notas e a experiência que quem pede deu; as dos outros nunca saem daqui, nem para admin.
 /// </summary>
@@ -72,7 +72,34 @@ public static class Avaliacoes
     private static IResult SoQuemJogou() =>
         TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Acesso negado", detail: "Só quem jogou a partida avalia.");
 
-    /// <summary>Só admin, com a avaliação aberta: ninguém mais manda notas (o ranking sai quando publicarem ou no prazo).</summary>
+    /// <summary>Só admin, no lançamento: as estatísticas estão prontas e a votação abre agora.</summary>
+    public static async Task<IResult> Abrir(Guid id, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
+    {
+        var eu = Logado.Id(logado);
+        if (await RotasDoJogo.BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
+            return TypedResults.NotFound();
+        if (!jogo.AdministradoPor(eu))
+            return Problemas.SoAdmin();
+        var agora = relogio.GetUtcNow();
+        switch (jogo.FaseDaAvaliacaoEm(agora))
+        {
+            case FaseDaAvaliacao.Aguardando when jogo.Cancelado:
+                return Problemas.Conflito("O jogo foi cancelado.");
+            case FaseDaAvaliacao.Aguardando:
+                return Problemas.Conflito("O jogo ainda não terminou: encerre a partida antes.");
+            case not FaseDaAvaliacao.Lancamento:
+                return Problemas.Conflito("A votação já abriu.");
+        }
+
+        jogo.AbrirVotacao(agora);
+        await db.SaveChangesAsync(cancelamento);
+        return TypedResults.Ok(await RespostaAsync(db, jogo, eu, agora, cancelamento));
+    }
+
+    /// <summary>
+    /// Só admin, com a votação aberta e todos os que têm conta votando: ninguém mais manda notas (o ranking sai quando publicarem ou no
+    /// prazo).
+    /// </summary>
     public static async Task<IResult> Encerrar(Guid id, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
     {
         var eu = Logado.Id(logado);
@@ -84,16 +111,26 @@ public static class Avaliacoes
         if (AvaliacaoFechada(jogo, agora) is { } fechada)
             return fechada;
 
+        if (await FaltaVotarAsync(db, jogo, cancelamento) is { } falta)
+            return falta;
+
         jogo.EncerrarAvaliacao(agora);
         await db.SaveChangesAsync(cancelamento);
         return TypedResults.Ok(await RespostaAsync(db, jogo, eu, agora, cancelamento));
     }
 
+    /// <summary>409 enquanto alguém com conta não votou: até lá, só o prazo fecha a votação.</summary>
+    internal static async Task<IResult?> FaltaVotarAsync(FutMolequeDb db, Jogo jogo, CancellationToken cancelamento) =>
+        RespostasDeJogos.TodosAvaliaram(jogo, await QuemAvaliou.DoJogoAsync(db, jogo, cancelamento))
+            ? null
+            : Problemas.Conflito("Ainda falta gente votar: dá para finalizar quando todos votarem. Sem isso, a votação fecha sozinha em 24 horas.");
+
     /// <summary>409 fora da fase aberta, com o motivo.</summary>
     private static IResult? AvaliacaoFechada(Jogo jogo, DateTimeOffset agora) => jogo.FaseDaAvaliacaoEm(agora) switch
     {
         FaseDaAvaliacao.Aguardando when jogo.Cancelado => Problemas.Conflito("O jogo foi cancelado."),
-        FaseDaAvaliacao.Aguardando => Problemas.Conflito("A avaliação abre no fim do jogo."),
+        FaseDaAvaliacao.Aguardando => Problemas.Conflito("A avaliação abre depois do fim do jogo."),
+        FaseDaAvaliacao.Lancamento => Problemas.Conflito("Os admins estão fechando as estatísticas: a votação ainda não abriu."),
         FaseDaAvaliacao.Encerrada => Problemas.Conflito("A avaliação foi encerrada."),
         FaseDaAvaliacao.Publicada => Problemas.Conflito(Problemas.RankingPublicado),
         _ => null,
@@ -214,7 +251,7 @@ public static class Avaliacoes
             RespostasDeJogos.QuemNaoAvaliou(participantes, avaliaram),
             minhaExperiencia,
             RespostasDeJogos.Avaliadores(jogo),
-            PodeEncerrar: avaliacao.Fase == FaseDaAvaliacao.Aberta && jogo.AdministradoPor(eu));
+            PodeEncerrar: avaliacao.Fase == FaseDaAvaliacao.Aberta && jogo.AdministradoPor(eu) && RespostasDeJogos.TodosAvaliaram(jogo, avaliaram));
     }
 
     private static async Task<Estatisticas> MinhasEstatisticasAsync(FutMolequeDb db, Guid jogoId, Guid eu, CancellationToken cancelamento) =>

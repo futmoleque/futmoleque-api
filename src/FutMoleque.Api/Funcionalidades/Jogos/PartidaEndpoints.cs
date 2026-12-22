@@ -168,7 +168,7 @@ public static class PartidaEndpoints
         jogos.MapPut("/{id:guid}/estatisticas/{usuarioId:guid}", Sumula.Lancar)
             .AddEndpointFilter<RefazerSeMudou>()
             .WithName("LancarEstatisticas")
-            .WithSummary("Só admin, do início do jogo até a publicação do ranking. Cada estatística de 0 a 30. Devolve a súmula.")
+            .WithSummary("Admin, para qualquer um, do início do jogo até o ranking sair; o jogador, só para si, com o jogo rolando e na votação. De 0 a 30.")
             .Produces<EstatisticaDoJogador[]>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -176,7 +176,8 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPost("/{id:guid}/estatisticas/finalizar", (Guid id) => TypedResults.StatusCode(StatusCodes.Status501NotImplemented))
+        jogos.MapPost("/{id:guid}/estatisticas/finalizar", Avaliacoes.Abrir)
+            .AddEndpointFilter<RefazerSeMudou>()
             .WithName("FinalizarEstatisticas")
             .WithSummary("Só admin, depois do fim do jogo: fecha o lançamento e abre a votação. Sem isso, ela abre sozinha 1 h 30 min depois do fim.")
             .Produces<AvaliacaoResposta>()
@@ -187,7 +188,7 @@ public static class PartidaEndpoints
 
         jogos.MapPost("/{id:guid}/encerrar", Sumula.Encerrar)
             .WithName("EncerrarPartida")
-            .WithSummary("Só admin, com o jogo em andamento. O fim passa a ser agora e a avaliação abre. 409 se não está em andamento.")
+            .WithSummary("Só admin, com o jogo em andamento. O fim passa a ser agora e o lançamento das estatísticas começa. 409 se não está em andamento.")
             .Produces<JogoResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -231,7 +232,7 @@ public static class PartidaEndpoints
 
         jogos.MapPost("/{id:guid}/avaliacao/encerrar", Avaliacoes.Encerrar)
             .WithName("EncerrarAvaliacao")
-            .WithSummary("Só admin, com a avaliação aberta. Ninguém mais manda notas; os admins seguem editando as estatísticas.")
+            .WithSummary("Só admin, com a votação aberta e todos os que têm conta votando (409 antes). Ninguém mais manda notas; os admins seguem editando as estatísticas.")
             .Produces<AvaliacaoResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -240,7 +241,7 @@ public static class PartidaEndpoints
 
         jogos.MapPost("/{id:guid}/ranking/publicar", Resultados.Publicar)
             .WithName("PublicarRanking")
-            .WithSummary("Só admin, depois do fim do jogo. Fecha a avaliação e trava notas e estatísticas. 409 antes do fim ou já publicado.")
+            .WithSummary("Só admin, com a votação encerrada ou com todos votando. Trava notas e estatísticas. 409 antes disso ou já publicado.")
             .Produces<ResultadoResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -249,7 +250,7 @@ public static class PartidaEndpoints
 
         jogos.MapGet("/{id:guid}/resultado", Resultados.Obter)
             .WithName("ObterResultado")
-            .WithSummary("Rankings, destaques e números da partida. 409 enquanto o ranking não saiu (sai sozinho 24 h depois do fim).")
+            .WithSummary("Rankings, destaques e números da partida. 409 enquanto o ranking não saiu (sai sozinho 24 h depois do início da votação).")
             .Produces<ResultadoResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)

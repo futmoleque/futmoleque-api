@@ -18,7 +18,7 @@ public class SigiloDasNotasTestes(FabricaComRelogio fabrica) : TestesDaPartida(f
         var (jogo, confirmados) = await AvulsoComConfirmados(4);
         var adminDeFora = await Convidado(jogo, RespostaDePresenca.NaoVou);
         await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{jogo.Id}/administradores", confirmados[0], new AdministradoresRequisicao([adminDeFora.Id]));
-        var tokens = await Andar(jogo.Fim.AddMinutes(10), [.. confirmados, adminDeFora]);
+        var tokens = await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(10), [.. confirmados, adminDeFora]);
         var (organizador, a, b, c) = (tokens[0], tokens[1], tokens[2], tokens[3]);
         adminDeFora = tokens[4];
         var rota = $"/jogos/{jogo.Id}";
@@ -39,7 +39,8 @@ public class SigiloDasNotasTestes(FabricaComRelogio fabrica) : TestesDaPartida(f
         Assert.Equal(HttpStatusCode.Forbidden, (await EnviarAvaliacao(jogo, adminDeFora, (a, 1))).StatusCode);
         antes.Add((b, await Corpo(HttpMethod.Get, $"{rota}/avaliacao", b)));
         antes.Add((c, await Corpo(HttpMethod.Get, $"{rota}/avaliacao", c)));
-        antes.Add((adminDeFora, await Corpo(HttpMethod.Post, $"{rota}/avaliacao/encerrar", adminDeFora)));
+        await Finalizar(jogo.Id, adminDeFora);
+        antes.Add((adminDeFora, await Corpo(HttpMethod.Get, $"{rota}/avaliacao", adminDeFora)));
 
         foreach (var (quem, corpo) in antes)
         {

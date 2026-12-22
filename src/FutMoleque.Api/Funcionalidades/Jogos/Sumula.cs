@@ -6,7 +6,8 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
 /// Súmula e encerrar partida (Issue #57). A súmula traz os confirmados com gols, assistências, defesas e desarmes;
-/// todos do jogo veem, só os admins lançam (do início do jogo em diante). Encerrar faz do momento atual o fim do jogo.
+/// todos do jogo veem. Os admins lançam para qualquer um, do início do jogo até o ranking sair; o jogador, só para si, com o jogo
+/// rolando e na votação (Issue #80). Encerrar faz do momento atual o fim do jogo.
 /// Quem não é do jogo recebe 404; quem é, mas não é admin, 403.
 /// </summary>
 public static class Sumula
@@ -27,10 +28,12 @@ public static class Sumula
         var eu = Logado.Id(logado);
         if (await RotasDoJogo.BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
             return TypedResults.NotFound();
-        if (!jogo.AdministradoPor(eu))
-            return Problemas.SoAdmin();
+        var souAdmin = jogo.AdministradoPor(eu);
+        if (!souAdmin && usuarioId != eu)
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status403Forbidden, title: "Acesso negado", detail: "Você só marca as suas estatísticas; as dos outros são com os admins.");
         var agora = relogio.GetUtcNow();
-        if (Problemas.SumulaFechada(jogo, agora) is { } fechada)
+        if ((souAdmin ? Problemas.SumulaFechada(jogo, agora) : Problemas.MinhaSumulaFechada(jogo, agora)) is { } fechada)
             return fechada;
         if (jogo.JogadorDe(usuarioId) is not { Confirmado: true })
             return Problemas.Campo("UsuarioId", "Só jogador confirmado no jogo tem estatísticas.");
@@ -46,7 +49,7 @@ public static class Sumula
         return TypedResults.Ok(await LinhasAsync(db, jogo, cancelamento));
     }
 
-    /// <summary>Só com o jogo em andamento: o fim passa a ser agora, a lista congela e a avaliação abre.</summary>
+    /// <summary>Só com o jogo em andamento: o fim passa a ser agora, a lista congela e os admins fecham as estatísticas.</summary>
     public static async Task<IResult> Encerrar(Guid id, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
     {
         var eu = Logado.Id(logado);

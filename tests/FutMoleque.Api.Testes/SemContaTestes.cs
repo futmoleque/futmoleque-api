@@ -35,7 +35,7 @@ public class SemContaTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica
         // Com o jogo rolando entra sem limite de vagas; depois do fim, a lista está fechada.
         var admin = (await Andar(jogo.Inicio.AddMinutes(5), confirmados[0]))[0];
         Assert.Null(SemConta(await Inserir(jogo.Id, admin, "Caio"), "Caio").PosicaoNaEspera);
-        admin = (await Andar(jogo.Fim.AddMinutes(1), admin))[0];
+        admin = (await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(1), admin))[0];
         Assert.Equal(HttpStatusCode.Conflict, await Status(HttpMethod.Post, $"/jogos/{jogo.Id}/sem-conta", admin, Pessoa("Davi")));
     }
 
@@ -156,7 +156,7 @@ public class SemContaTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica
         var (jogo, confirmados) = await AvulsoComConfirmados(2);
         var ze = SemConta(await Inserir(jogo.Id, confirmados[0], "Zé"), "Zé");
         var doZe = new JogadorDeTeste(ze.Id, ze.Nome, "");
-        confirmados = await Andar(jogo.Fim.AddMinutes(5), confirmados);
+        confirmados = await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(5), confirmados);
         var (a, b) = (confirmados[0], confirmados[1]);
         await Ler<EstatisticaDoJogador[]>(HttpMethod.Put, $"/jogos/{jogo.Id}/estatisticas/{ze.Id}", a, Numeros(gols: 4));
 
@@ -172,7 +172,7 @@ public class SemContaTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica
         var linha = (await Ler<EstatisticaDoJogador[]>(HttpMethod.Get, $"/jogos/{jogo.Id}/estatisticas", b)).Single(l => l.UsuarioId == ze.Id);
         Assert.Equal((4, true, false), (linha.Gols, linha.SemConta, linha.Avaliou));
 
-        var resultado = await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", a);
+        var resultado = await Publicar(jogo.Id, a);
         Assert.Equal((1, 2, 3), (resultado.Avaliacoes, resultado.Avaliadores, resultado.Participantes));
         Assert.Equal([b.Nome], resultado.QuemNaoAvaliou);
         Assert.Null(resultado.Rankings.Nota[0].CartaBase);
@@ -197,9 +197,9 @@ public class SemContaTestes(FabricaComRelogio fabrica) : TestesDaPartida(fabrica
             await Ler<JogoResposta>(HttpMethod.Put, $"/jogos/{jogo.Id}/jogadores/{admin.Id}/presenca", admin, new PresencaRequisicao(RespostaDePresenca.Vou));
             ze = SemConta(await Inserir(jogo.Id, admin, nome), "Zé").Id;
             await Ler<EstatisticaDoJogador[]>(HttpMethod.Put, $"/jogos/{jogo.Id}/estatisticas/{ze}", admin, Numeros(gols: 3));
-            admin = (await Andar(jogo.Fim.AddMinutes(5), admin))[0];
+            admin = (await NaVotacao(jogo.Id, jogo.Fim.AddMinutes(5), admin))[0];
             await Ler<AvaliacaoResposta>(HttpMethod.Put, $"/jogos/{jogo.Id}/avaliacao", admin, Corpo(Numeros(), (new JogadorDeTeste(ze.Value, "Zé", ""), estrelas)));
-            await Ler<ResultadoResposta>(HttpMethod.Post, $"/jogos/{jogo.Id}/ranking/publicar", admin);
+            await Publicar(jogo.Id, admin);
         }
 
         var ranking = await Ler<RankingDoAno>(HttpMethod.Get, $"/mensais/{mensal.Id}/ranking", admin);

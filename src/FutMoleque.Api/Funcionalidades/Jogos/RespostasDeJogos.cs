@@ -32,13 +32,16 @@ public static class RespostasDeJogos
         jogo.InicioNoFuso, jogo.FimEfetivoNoFuso, jogo.SituacaoEm(agora), jogo.Vagas, jogo.Confirmados, MinhaPresenca(jogo, eu),
         Avaliacao(jogo, agora), jaAvaliei, jogo.AdministradoPor(eu), jogo.ParticipouDe(eu));
 
-    /// <summary>Fase (regra em Jogo.FaseDaAvaliacaoEm), prazo e publicação no fuso do jogo. Prazo nulo antes do fim.</summary>
+    /// <summary>Fase (regra em Jogo.FaseDaAvaliacaoEm), abertura da votação, prazo e publicação no fuso do jogo. Prazo nulo antes da votação.</summary>
     public static AvaliacaoDoJogo Avaliacao(Jogo jogo, DateTimeOffset agora)
     {
         var fase = jogo.FaseDaAvaliacaoEm(agora);
         if (fase == FaseDaAvaliacao.Aguardando)
             return new AvaliacaoDoJogo(fase, null, null, null);
-        return new AvaliacaoDoJogo(fase, jogo.FimEfetivoNoFuso, NoFuso(jogo, jogo.PrazoDaAvaliacao), jogo.RankingSaiuEm(agora) is { } saiu ? NoFuso(jogo, saiu) : null);
+        return new AvaliacaoDoJogo(
+            fase, NoFuso(jogo, jogo.AberturaDaVotacao),
+            fase == FaseDaAvaliacao.Lancamento ? null : NoFuso(jogo, jogo.PrazoDaAvaliacao),
+            jogo.RankingSaiuEm(agora) is { } saiu ? NoFuso(jogo, saiu) : null);
     }
 
     private static DateTimeOffset NoFuso(Jogo jogo, DateTimeOffset instante) => TimeZoneInfo.ConvertTime(instante, jogo.FusoHorario);
@@ -49,6 +52,10 @@ public static class RespostasDeJogos
 
     /// <summary>Os participantes que podem avaliar: quem não tem conta só recebe nota. Precisa dos usuários carregados.</summary>
     public static int Avaliadores(Jogo jogo) => jogo.Participantes.Count(p => !p.Usuario.SemConta);
+
+    /// <summary>Todos os que têm conta já avaliaram (sem ninguém com conta, também): dá para finalizar a votação.</summary>
+    public static bool TodosAvaliaram(Jogo jogo, IReadOnlySet<Guid> avaliaram) =>
+        jogo.Participantes.All(p => p.Usuario.SemConta || avaliaram.Contains(p.UsuarioId));
 
     /// <summary>Nomes de exibição dos participantes com conta que ainda não avaliaram, na ordem recebida.</summary>
     public static string[] QuemNaoAvaliou(IEnumerable<JogadorDoJogo> participantes, IReadOnlySet<Guid> avaliaram) =>

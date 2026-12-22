@@ -53,7 +53,7 @@ public static class Resultados
     private static async Task<ResultadoResposta> RespostaAsync(FutMolequeDb db, Jogo jogo, Guid eu, DateTimeOffset agora, CancellationToken cancelamento)
     {
         var participantes = RespostasDeJogos.ParticipantesEmOrdem(jogo).ToList();
-        var jogadores = (await ParticipantesAsync(db, [jogo], cancelamento))[jogo.Id];
+        var jogadores = (await ParticipantesAsync(db, [jogo], agora, cancelamento))[jogo.Id];
         var avaliaram = await QuemAvaliou.DoJogoAsync(db, jogo, cancelamento);
         var rankings = Resultado.Rankings(jogadores);
         var meu = jogadores.FirstOrDefault(j => j.UsuarioId == eu);
@@ -66,23 +66,25 @@ public static class Resultados
     }
 
     /// <summary>
-    /// Os participantes de cada jogo (com os jogadores e usuários carregados), com as estatísticas e a nota da partida, em duas
-    /// consultas. Só contam as notas dadas por participantes.
+    /// Os participantes de cada jogo (com os jogadores e usuários carregados), com as estatísticas, a nota da partida e a
+    /// carta base de hoje, em três consultas. Só contam as notas dadas por participantes.
     /// </summary>
     internal static async Task<Dictionary<Guid, List<Resultado.Participante>>> ParticipantesAsync(
-        FutMolequeDb db, IReadOnlyCollection<Jogo> jogos, CancellationToken cancelamento)
+        FutMolequeDb db, IReadOnlyCollection<Jogo> jogos, DateTimeOffset agora, CancellationToken cancelamento)
     {
         var ids = jogos.Select(j => j.Id).ToList();
         var estatisticas = await db.EstatisticasDosJogos.AsNoTracking()
             .Where(e => ids.Contains(e.JogoId))
             .ToDictionaryAsync(e => (e.JogoId, e.UsuarioId), e => new Estatisticas(e.Gols, e.Assistencias, e.Defesas, e.Desarmes), cancelamento);
         var notas = await NotasDasPartidasAsync(db, db.NotasDosJogos.Where(n => ids.Contains(n.JogoId)), cancelamento);
+        var partidas = await PartidasJogadas.DosJogadoresAsync(
+            db, [.. jogos.SelectMany(j => j.Participantes).Select(p => p.UsuarioId).Distinct()], agora, cancelamento);
 
         return jogos.ToDictionary(j => j.Id, j => j.Participantes
             .Select(p => new Resultado.Participante(
                 p.UsuarioId, p.Usuario.NomeDeExibicao, p.Usuario.PosicaoPrincipal,
                 estatisticas.GetValueOrDefault((j.Id, p.UsuarioId)) ?? new Estatisticas(0, 0, 0, 0), notas.GetValueOrDefault((j.Id, p.UsuarioId)),
-                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm, p.Usuario.SemConta, p.Usuario.CartaBase))
+                p.Usuario.NomeCompleto, p.Usuario.FotoAtualizadaEm, p.Usuario.SemConta, p.Usuario.CartaBase(partidas.GetValueOrDefault(p.UsuarioId))))
             .ToList());
     }
 

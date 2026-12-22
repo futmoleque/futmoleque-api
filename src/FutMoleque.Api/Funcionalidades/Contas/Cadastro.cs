@@ -27,7 +27,7 @@ public static class Cadastro
             throw;
         }
 
-        return TypedResults.Created("/contas/perfil", usuario.ComoPerfil());
+        return TypedResults.Created("/contas/perfil", usuario.ComoPerfil(partidas: 0));
     }
 
     public static async Task<IResult> ConfirmarEmail(ConfirmarEmailRequisicao requisicao, UserManager<Usuario> usuarios)

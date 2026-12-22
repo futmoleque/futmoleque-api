@@ -16,7 +16,7 @@ public static class MeusTotais
     public static async Task<IResult> Obter(Guid? mensalId, ClaimsPrincipal logado, FutMolequeDb db, TimeProvider relogio, CancellationToken cancelamento)
     {
         var (eu, agora) = (Logado.Id(logado), relogio.GetUtcNow());
-        var jogos = CartasDoInicio.MeusJogos(db, eu).Where(j => (j.EncerradoEm ?? j.Fim) <= agora && (mensalId == null || j.MensalId == mensalId));
+        var jogos = CartasDoInicio.MeusJogos(db, eu).Where(Jogo.Terminado(agora)).Where(j => mensalId == null || j.MensalId == mensalId);
         var partidas = await jogos.CountAsync(cancelamento);
         var soma = await db.EstatisticasDosJogos
             .Where(e => e.UsuarioId == eu && jogos.Any(j => j.Id == e.JogoId))

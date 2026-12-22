@@ -47,7 +47,7 @@ public static class CartasDoInicio
             .Where(j => valeAte(j.Saiu) is not null)
             .OrderByDescending(j => j.Saiu)
             .ToList();
-        var participantes = await Resultados.ParticipantesAsync(db, [.. valendo.Select(j => j.Jogo)], cancelamento);
+        var participantes = await Resultados.ParticipantesAsync(db, [.. valendo.Select(j => j.Jogo)], agora, cancelamento);
 
         foreach (var (jogo, saiu) in valendo)
         {
@@ -112,7 +112,7 @@ public static class CartasDoInicio
         if (saidas.Contains(null))
             return null;
 
-        var partidas = (await Resultados.ParticipantesAsync(db, jogos, cancelamento)).Values;
+        var partidas = (await Resultados.ParticipantesAsync(db, jogos, agora, cancelamento)).Values;
         var mes = Resultado.DoAno(partidas);
         return Resultado.Rankings(mes).Nota.FirstOrDefault() is { } primeiro
             ? (mes.Single(p => p.UsuarioId == primeiro.UsuarioId), saidas.Append(ate).Max()!.Value)

@@ -26,7 +26,10 @@ public class Jogo : ICaracteristicasDoJogo
     public Intensidade? Intensidade { get; set; }
     public string Fuso { get; init; } = Mensal.FusoPadrao;
     public DateTimeOffset Inicio { get; private set; }
+    /// <summary>O fim marcado (início + duração). Para a situação e as listas vale o FimEfetivo.</summary>
     public DateTimeOffset Fim { get; private set; }
+    /// <summary>Quando um admin encerrou a partida (nulo se não encerrou): a partir daí esse é o fim do jogo.</summary>
+    public DateTimeOffset? EncerradoEm { get; private set; }
     /// <summary>No banco só agendado ou cancelado; a situação que vale (com emAndamento e finalizado) sai de SituacaoEm.</summary>
     public SituacaoDoJogo Situacao { get; private set; } = SituacaoDoJogo.Agendado;
     /// <summary>Só no avulso solto: o código do convite (o avulso de um mensal usa o convite do mensal).</summary>
@@ -46,12 +49,16 @@ public class Jogo : ICaracteristicasDoJogo
     public TimeZoneInfo FusoHorario => Agenda.FusoHorario(Fuso);
     public bool Cancelado => Situacao == SituacaoDoJogo.Cancelado;
 
-    /// <summary>Pelo relógio, sem tarefa agendada: agendado antes do início, emAndamento até o fim e finalizado depois.</summary>
+    /// <summary>O fim que vale: quando a partida foi encerrada, senão o fim marcado. Nas consultas: (j.EncerradoEm ?? j.Fim).</summary>
+    public DateTimeOffset FimEfetivo => EncerradoEm ?? Fim;
+
+    /// <summary>Pelo relógio, sem tarefa agendada: agendado antes do início, emAndamento até o fim efetivo e finalizado depois.</summary>
     public SituacaoDoJogo SituacaoEm(DateTimeOffset agora) =>
         Cancelado ? SituacaoDoJogo.Cancelado
         : agora < Inicio ? SituacaoDoJogo.Agendado
-        : agora < Fim ? SituacaoDoJogo.EmAndamento
+        : agora < FimEfetivo ? SituacaoDoJogo.EmAndamento
         : SituacaoDoJogo.Finalizado;
+    /// <summary>A duração marcada (a do formulário), mesmo que a partida tenha sido encerrada antes.</summary>
     public int DuracaoMinutos => (int)(Fim - Inicio).TotalMinutes;
 
     /// <summary>O jogo do horário do mensal nessa data, com os membros convidados.</summary>
@@ -96,6 +103,9 @@ public class Jogo : ICaracteristicasDoJogo
     }
 
     public void Cancelar() => Situacao = SituacaoDoJogo.Cancelado;
+
+    /// <summary>Um admin encerrou a partida (em andamento): o fim passa a ser agora e a avaliação abre.</summary>
+    public void Encerrar(DateTimeOffset agora) => EncerradoEm = agora.ToUniversalTime();
 
     /// <summary>O mensal foi editado: o jogo da semana passa a ter os dados e o horário novos.</summary>
     public void SeguirMensal(Mensal mensal, MensalHorario horario)
@@ -239,7 +249,8 @@ public class Jogo : ICaracteristicasDoJogo
 
     public Intervalo Intervalo => new(Inicio, Fim);
     public DateTimeOffset InicioNoFuso => TimeZoneInfo.ConvertTime(Inicio, FusoHorario);
-    public DateTimeOffset FimNoFuso => TimeZoneInfo.ConvertTime(Fim, FusoHorario);
+    public DateTimeOffset FimEfetivoNoFuso => TimeZoneInfo.ConvertTime(FimEfetivo, FusoHorario);
+    public DateTimeOffset? EncerradoEmNoFuso => EncerradoEm is { } encerrado ? TimeZoneInfo.ConvertTime(encerrado, FusoHorario) : null;
 }
 
 /// <summary>Convidado do jogo e a resposta dele (Vou / Não vou).</summary>

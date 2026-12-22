@@ -22,4 +22,15 @@ public static class Problemas
         SituacaoDoJogo.Finalizado => Conflito("O jogo já terminou: a lista de jogadores não muda mais."),
         _ => null,
     };
+
+    /// <summary>
+    /// As estatísticas abrem no início do jogo e seguem abertas depois do fim; cancelado ou antes do início, 409.
+    /// Issue #58: o ranking publicado também fecha (é aqui que entra essa trava).
+    /// </summary>
+    public static IResult? SumulaFechada(Jogo jogo, DateTimeOffset agora) => jogo.SituacaoEm(agora) switch
+    {
+        SituacaoDoJogo.Cancelado => Conflito("O jogo foi cancelado."),
+        SituacaoDoJogo.Agendado => Conflito("O jogo ainda não começou: as estatísticas abrem no início."),
+        _ => null,
+    };
 }

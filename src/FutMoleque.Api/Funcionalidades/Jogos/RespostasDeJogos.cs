@@ -25,15 +25,18 @@ public static class RespostasDeJogos
 
     public static JogoResumo Resumo(Jogo jogo, Guid eu, DateTimeOffset agora) => new(
         jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, jogo.Nome, jogo.Local,
-        jogo.InicioNoFuso, jogo.FimNoFuso, jogo.SituacaoEm(agora), jogo.Vagas, jogo.Confirmados, MinhaPresenca(jogo, eu),
+        jogo.InicioNoFuso, jogo.FimEfetivoNoFuso, jogo.SituacaoEm(agora), jogo.Vagas, jogo.Confirmados, MinhaPresenca(jogo, eu),
         Avaliacao(jogo, agora), JaAvaliei: false);
 
-    /// <summary>Fase da avaliação pelo relógio (provisório do contrato, Issue #55: sem encerrar nem publicar à mão até a #58).</summary>
+    /// <summary>
+    /// Fase da avaliação pelo relógio, a partir do fim efetivo (o encerramento da partida, senão o fim marcado).
+    /// Provisório até a Issue #58: sem encerrar a avaliação nem publicar o ranking à mão.
+    /// </summary>
     public static AvaliacaoDoJogo Avaliacao(Jogo jogo, DateTimeOffset agora)
     {
         if (jogo.SituacaoEm(agora) != SituacaoDoJogo.Finalizado)
             return new AvaliacaoDoJogo(FaseDaAvaliacao.Aguardando, null, null);
-        var terminaEm = jogo.FimNoFuso.AddHours(24);
+        var terminaEm = jogo.FimEfetivoNoFuso.AddHours(24);
         return agora < terminaEm
             ? new AvaliacaoDoJogo(FaseDaAvaliacao.Aberta, terminaEm, null)
             : new AvaliacaoDoJogo(FaseDaAvaliacao.Publicada, terminaEm, terminaEm);
@@ -44,8 +47,8 @@ public static class RespostasDeJogos
     {
         var souAdministrador = jogo.AdministradoPor(eu);
         return new JogoResposta(
-            jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, Dados(jogo), jogo.InicioNoFuso, jogo.FimNoFuso, jogo.SituacaoEm(agora),
-            jogo.OrganizadoPor(eu), souAdministrador, EncerradoEm: null, Avaliacao(jogo, agora),
+            jogo.Id, jogo.MensalId, jogo.Mensal?.Nome, jogo.Tipo, Dados(jogo), jogo.InicioNoFuso, jogo.FimEfetivoNoFuso, jogo.SituacaoEm(agora),
+            jogo.OrganizadoPor(eu), souAdministrador, jogo.EncerradoEmNoFuso, Avaliacao(jogo, agora),
             souAdministrador && jogo.MensalId is null ? jogo.CodigoConvite : null, MinhaPresenca(jogo, eu),
             [.. jogo.Ativos
                 .OrderBy(OrdemNaLista)

@@ -3,8 +3,9 @@
 Fonte da verdade: [`contrato/openapi.json`](../contrato/openapi.json), gerado a partir de
 `src/FutMoleque.Api/Funcionalidades/Jogos` (Issue #55). Regras no plano da partida (`docs/plano-partida.md` da pasta do projeto).
 Implementação: #56 (administradores, busca, adicionar e remover jogador), #57 (súmula e encerrar partida) e
-#58 (avaliação, ranking e resultado). A busca, os administradores e adicionar e remover jogador já funcionam (#56); as
-outras rotas novas validam o corpo e respondem 501 até a Issue delas.
+#58 (avaliação, ranking e resultado). A busca, os administradores e adicionar e remover jogador (#56), a súmula e
+encerrar partida (#57) já funcionam; as rotas da avaliação, do ranking e do resultado validam o corpo e respondem 501
+até a #58.
 
 Todas as rotas pedem o JWT. **Admin** = organizador ou administrador. No mensal os admins valem para o mensal e todos os
 jogos dele (inclusive os avulsos do mensal); no avulso solto, para o avulso. Quem não é do mensal ou do jogo recebe 404.
@@ -72,8 +73,13 @@ Erros seguem o Problem Details; validação traz `errors` por campo.
 - **Estatísticas** (`gols`, `assistencias`, `defesas`, `desarmes`): inteiros de 0 a 30. Admin lança do início do jogo até a
   publicação; o participante manda as próprias na avaliação. Vale a última gravação. A súmula traz os confirmados
   (`usuarioId`, `nome`, `posicao`, as quatro estatísticas, 0 sem lançamento, e `avaliou`), e todos do jogo a veem.
-  409: antes do início, jogo cancelado ou ranking publicado. 400: jogador que não está confirmado.
-- **Encerrar partida:** só em andamento. Grava `encerradoEm`; o fim passa a ser esse momento e a avaliação abre.
+  A súmula vem por nome (de exibição) e mostra quem está confirmado agora: quem sai da lista some dela (o lançamento
+  fica guardado e volta se ele voltar). 409: antes do início, jogo cancelado ou ranking publicado (#58). 400 em
+  `UsuarioId`: jogador que não está confirmado (ou nem é do jogo). Lançar devolve a súmula inteira.
+- **Encerrar partida:** só em andamento (409 agendado, finalizado, cancelado ou já encerrado). Grava `encerradoEm`; o fim
+  passa a ser esse momento: `situacao` finalizado, lista congelada (adicionar, remover e ajustar presença: 409), `fim`
+  = `encerradoEm` nas respostas, avaliação aberta até `encerradoEm` + 24 h. O jogo sai das próximas peladas e do próximo
+  jogo do mensal e entra nas últimas partidas. `dados.duracaoMinutos` segue com a duração marcada.
 
 ### Avaliação (`GET`, `PUT /jogos/{id}/avaliacao`)
 

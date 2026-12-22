@@ -39,7 +39,7 @@ public static class Mensais
 
         var proximos = (await db.Jogos.Include(j => j.Jogadores).Include(j => j.Mensal)
                 .Where(Jogo.SemRemocaoDe(eu))
-                .Where(j => j.MensalId != null && ids.Contains(j.MensalId.Value) && j.Situacao == SituacaoDoJogo.Agendado && j.Fim > agora)
+                .Where(j => j.MensalId != null && ids.Contains(j.MensalId.Value) && j.Situacao == SituacaoDoJogo.Agendado && (j.EncerradoEm ?? j.Fim) > agora)
                 .OrderBy(j => j.Inicio)
                 .ToListAsync(cancelamento))
             .GroupBy(j => j.MensalId!.Value)
@@ -97,8 +97,8 @@ public static class Mensais
         var doMensal = db.Jogos.Include(j => j.Jogadores).Include(j => j.Mensal)
             .Where(Jogo.SemRemocaoDe(eu))
             .Where(j => j.MensalId == mensal.Id && j.Situacao == SituacaoDoJogo.Agendado);
-        var proximo = await doMensal.Where(j => j.Fim > agora).OrderBy(j => j.Inicio).FirstOrDefaultAsync(cancelamento);
-        var ultimos = await doMensal.Where(j => j.Fim <= agora).OrderByDescending(j => j.Inicio).Take(UltimasPartidas).ToListAsync(cancelamento);
+        var proximo = await doMensal.Where(j => (j.EncerradoEm ?? j.Fim) > agora).OrderBy(j => j.Inicio).FirstOrDefaultAsync(cancelamento);
+        var ultimos = await doMensal.Where(j => (j.EncerradoEm ?? j.Fim) <= agora).OrderByDescending(j => j.Inicio).Take(UltimasPartidas).ToListAsync(cancelamento);
         return RespostasDeJogos.Mensal(mensal, eu, proximo, ultimos, agora);
     }
 }

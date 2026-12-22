@@ -5,7 +5,8 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
 /// Um jogo de um mensal não pode cruzar o horário (início até o fim) de outro jogo agendado do mesmo mensal,
-/// nem de um jogo ainda não gerado de qualquer horário do mensal (a conta sai da regra). Encostar pode; cancelado libera o horário.
+/// nem de um jogo ainda não gerado de qualquer horário do mensal (a conta sai da regra). Encostar pode; cancelado libera o horário,
+/// e a partida encerrada antes da hora libera o resto dele (vale o fim efetivo).
 /// </summary>
 public static class ConflitosDeHorario
 {
@@ -14,7 +15,8 @@ public static class ConflitosDeHorario
         var inicio = intervalo.Inicio.ToUniversalTime();
         var fim = intervalo.Fim.ToUniversalTime();
         var cruzaAgendado = await db.Jogos.AnyAsync(j =>
-            j.MensalId == mensal.Id && j.Id != jogoId && j.Situacao == SituacaoDoJogo.Agendado && j.Inicio < fim && inicio < j.Fim,
+            j.MensalId == mensal.Id && j.Id != jogoId && j.Situacao == SituacaoDoJogo.Agendado
+            && j.Inicio < fim && inicio < (j.EncerradoEm ?? j.Fim),
             cancelamento);
         if (cruzaAgendado)
             return true;

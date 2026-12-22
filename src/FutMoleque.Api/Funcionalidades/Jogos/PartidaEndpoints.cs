@@ -2,8 +2,8 @@ namespace FutMoleque.Api.Funcionalidades.Jogos;
 
 /// <summary>
 /// Contrato da partida (Issue #55): busca de jogadores, administradores, adicionar e remover jogador, súmula, avaliação
-/// e ranking. Busca e admins na Issue #56 (regra em BuscaDeJogadores e Administradores); súmula (#57) e avaliação e
-/// ranking (#58) respondem 501 até lá.
+/// e ranking. Busca e admins na Issue #56 (regra em BuscaDeJogadores e Administradores); súmula e encerrar partida na
+/// #57 (regra em Sumula); avaliação e ranking (#58) respondem 501 até lá.
 /// Admin = organizador ou administrador. Quem não é do mensal ou do jogo recebe 404, para não revelar que ele existe.
 /// </summary>
 public static class PartidaEndpoints
@@ -88,14 +88,14 @@ public static class PartidaEndpoints
 
     private static void MapPartidaDoJogo(RouteGroupBuilder jogos)
     {
-        jogos.MapGet("/{id:guid}/estatisticas", (Guid id) => NaoImplementado())
+        jogos.MapGet("/{id:guid}/estatisticas", Sumula.Obter)
             .WithName("ObterSumula")
             .WithSummary("A súmula: cada confirmado com gols, assistências, defesas e desarmes (todos do jogo veem).")
             .Produces<EstatisticaDoJogador[]>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        jogos.MapPut("/{id:guid}/estatisticas/{usuarioId:guid}", (Guid id, Guid usuarioId, EstatisticasRequisicao corpo) => NaoImplementado())
+        jogos.MapPut("/{id:guid}/estatisticas/{usuarioId:guid}", Sumula.Lancar)
             .WithName("LancarEstatisticas")
             .WithSummary("Só admin, do início do jogo até a publicação do ranking. Cada estatística de 0 a 30. Devolve a súmula.")
             .Produces<EstatisticaDoJogador[]>()
@@ -105,7 +105,7 @@ public static class PartidaEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        jogos.MapPost("/{id:guid}/encerrar", (Guid id) => NaoImplementado())
+        jogos.MapPost("/{id:guid}/encerrar", Sumula.Encerrar)
             .WithName("EncerrarPartida")
             .WithSummary("Só admin, com o jogo em andamento. O fim passa a ser agora e a avaliação abre. 409 se não está em andamento.")
             .Produces<JogoResposta>()
@@ -159,5 +159,5 @@ public static class PartidaEndpoints
     }
 
     private static IResult NaoImplementado() =>
-        TypedResults.Problem(statusCode: StatusCodes.Status501NotImplemented, title: "Rota ainda não implementada (Issues #57 e #58).");
+        TypedResults.Problem(statusCode: StatusCodes.Status501NotImplemented, title: "Rota ainda não implementada (Issue #58).");
 }

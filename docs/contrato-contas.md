@@ -74,7 +74,8 @@ ATUALIZAR_CONTRATO=1 dotnet test    # PowerShell: $env:ATUALIZAR_CONTRATO=1; dot
 ## Cartinha
 
 - Categoria pelas partidas jogadas: bronze ao começar, prata com 20 ou mais, ouro com 70 ou mais
-  (`CategoriasDaCartinha`). As partidas chegam no M4; até lá, `partidas` é 0 e toda cartinha é bronze.
+  (`CategoriasDaCartinha`). `partidas` conta todo jogo terminado em que a pessoa estava confirmada, mesmo antes
+  de o ranking sair (a mesma conta de `GET /jogos/meus-totais`), calculada na leitura: nada é gravado (Issue #89).
 - A foto fica na tabela `usuario_foto` (fora de `usuario`, para o perfil não carregar os bytes). Como a rota exige o
   Bearer, o front busca a imagem com `fetch` (não dá para usar a URL direto num `<img>`) e usa `fotoAtualizadaEm`
   como versão para buscar de novo depois de um envio.

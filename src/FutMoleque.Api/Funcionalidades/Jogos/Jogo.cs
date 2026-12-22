@@ -63,6 +63,10 @@ public class Jogo : ICaracteristicasDoJogo
         j => !j.Jogadores.Any(x => x.UsuarioId == usuarioId && x.RemovidoEm != null)
             && (j.Jogadores.Any(x => x.UsuarioId == usuarioId) || (j.Mensal != null && j.Mensal.Membros.Any(m => m.UsuarioId == usuarioId)));
 
+    /// <summary>Para as consultas: já acabou (encerrado por um admin ou pelo horário) e não foi cancelado.</summary>
+    public static Expression<Func<Jogo, bool>> Terminado(DateTimeOffset agora) =>
+        j => j.Situacao != SituacaoDoJogo.Cancelado && (j.EncerradoEm ?? j.Fim) <= agora;
+
     /// <summary>Para as consultas: a mesma regra de FaseDaAvaliacaoEm para a fase publicada (por um admin ou no prazo).</summary>
     public static Expression<Func<Jogo, bool>> ComRankingPublicado(DateTimeOffset agora)
     {

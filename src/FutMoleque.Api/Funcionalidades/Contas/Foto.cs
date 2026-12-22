@@ -37,7 +37,7 @@ public static class Foto
         salva.Tipo = tipo;
         usuario.FotoAtualizadaEm = relogio.GetUtcNow();
         await db.SaveChangesAsync(cancelamento);
-        return TypedResults.Ok(usuario.ComoPerfil());
+        return await Perfil.RespostaAsync(usuario, db, relogio);
     }
 
     public static Task<IResult> Obter(ClaimsPrincipal logado, FutMolequeDb db, HttpResponse resposta, CancellationToken cancelamento) =>

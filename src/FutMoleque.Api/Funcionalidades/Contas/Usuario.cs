@@ -47,11 +47,8 @@ public class Usuario : IdentityUser<Guid>
     /// <summary>Quando a foto da cartinha foi enviada pela última vez; null sem foto. Os bytes ficam em usuario_foto.</summary>
     public DateTimeOffset? FotoAtualizadaEm { get; set; }
 
-    /// <summary>Partidas jogadas, que definem a categoria da cartinha. As partidas chegam no M4; até lá, 0.</summary>
-    public int Partidas => 0;
-
-    /// <summary>A categoria da cartinha; quem não tem conta não tem carta.</summary>
-    public CategoriaDaCartinha? CartaBase => SemConta ? null : CategoriasDaCartinha.Para(Partidas);
+    /// <summary>A categoria da cartinha com essas partidas jogadas; quem não tem conta não tem carta.</summary>
+    public CategoriaDaCartinha? CartaBase(int partidas) => SemConta ? null : CategoriasDaCartinha.Para(partidas);
 
     /// <summary>Os 4 passos do cadastro completo: dados, pé, posições e atributos.</summary>
     public bool CadastroCompleto => TemDados && PeDominante is not null && PosicaoPrincipal is not null && TemAtributos;
@@ -137,7 +134,7 @@ public class Usuario : IdentityUser<Guid>
     }
 
     /// <summary>Perfil para a resposta. Precisa da cidade carregada com o estado. Os dados vêm assim que houver nome.</summary>
-    public PerfilResposta ComoPerfil() => new(
+    public PerfilResposta ComoPerfil(int partidas) => new(
         Id,
         Email!,
         CadastroCompleto,
@@ -145,5 +142,5 @@ public class Usuario : IdentityUser<Guid>
         PeDominante,
         PosicaoPrincipal is null ? null : new Posicoes(PosicaoPrincipal, PosicaoSecundaria),
         TemAtributos ? new Atributos(Velocidade, Chute, Passe, Drible, Defesa, Fisico, Folego) : null,
-        new Cartinha(CategoriasDaCartinha.Para(Partidas), Partidas, FotoAtualizadaEm));
+        new Cartinha(CategoriasDaCartinha.Para(partidas), partidas, FotoAtualizadaEm));
 }

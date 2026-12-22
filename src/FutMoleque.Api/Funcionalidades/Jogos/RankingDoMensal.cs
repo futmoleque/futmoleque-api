@@ -32,7 +32,7 @@ public static class RankingDoMensal
             .AsSplitQuery()
             .ToListAsync(cancelamento);
 
-        var partidas = (await Resultados.ParticipantesAsync(db, jogos, cancelamento)).Values.Where(p => p.Count > 0).ToList();
+        var partidas = (await Resultados.ParticipantesAsync(db, jogos, agora, cancelamento)).Values.Where(p => p.Count > 0).ToList();
         return TypedResults.Ok(new RankingDoAno(pedido, partidas.Count, Resultado.Rankings(Resultado.DoAno(partidas)), mes));
     }
 

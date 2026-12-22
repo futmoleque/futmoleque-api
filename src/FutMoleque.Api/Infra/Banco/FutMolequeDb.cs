@@ -32,6 +32,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             usuario.Property(u => u.Apelido).HasMaxLength(20);
             usuario.Property(u => u.ApelidoNormalizado).HasMaxLength(20);
             usuario.HasIndex(u => u.ApelidoNormalizado).IsUnique();
+            usuario.Property(u => u.NomeNormalizado).HasMaxLength(100).HasComputedColumnSql(NomeSemAcento, stored: true);
             usuario.Property(u => u.NomeNaCarta).HasConversion<string>().HasMaxLength(10);
             usuario.Property(u => u.Celular).HasMaxLength(11);
             usuario.HasOne(u => u.Cidade).WithMany().HasForeignKey(u => u.CidadeId).OnDelete(DeleteBehavior.Restrict);
@@ -91,6 +92,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             mensal.HasIndex(m => m.CodigoConvite).IsUnique();
             mensal.Ignore(m => m.FusoHorario);
             mensal.Ignore(m => m.HorariosEmOrdem);
+            mensal.Ignore(m => m.MembrosEmOrdem);
             mensal.Navigation(m => m.Horarios).AutoInclude();
         });
         modelo.Entity<DiaSemana>(dia =>
@@ -130,6 +132,7 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
             jogo.Property(j => j.CodigoConvite).HasMaxLength(8);
             jogo.HasIndex(j => j.CodigoConvite).IsUnique();
             jogo.Ignore(j => j.FusoHorario);
+            jogo.Ignore(j => j.Ativos);
             jogo.Ignore(j => j.Espera);
         });
         modelo.Entity<JogadorDoJogo>(jogador =>
@@ -152,4 +155,11 @@ public class FutMolequeDb(DbContextOptions<FutMolequeDb> opcoes)
         entidade.Property(e => e.Intensidade).HasConversion<string>().HasMaxLength(10);
         entidade.Property(e => e.PrecoAvulso).HasPrecision(6, 2);
     }
+
+    /// <summary>
+    /// O nome em maiúsculas e sem acento, para a busca: translate troca as letras acentuadas pela letra sem acento antes
+    /// do upper. Sem a extensão unaccent, que nem todo Postgres gerenciado tem.
+    /// </summary>
+    private const string NomeSemAcento =
+        "upper(translate(nome, 'áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ', 'aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN'))";
 }

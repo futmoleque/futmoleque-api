@@ -16,7 +16,7 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219184300_AdicionaNomeNaCarta";
+    public override string LastMigrationId => "20261219193853_AdicionaAdministradores";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -140,6 +140,13 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(10)
                     .HasColumnType("character varying(10)")
                     .HasColumnName("nome_na_carta");
+
+                b.Property<string>("NomeNormalizado")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("nome_normalizado")
+                    .HasComputedColumnSql("upper(translate(nome, 'áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ', 'aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN'))", true);
 
                 b.Property<string>("NormalizedEmail")
                     .HasMaxLength(256)
@@ -284,6 +291,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("usuario_id");
 
+                b.Property<bool>("Administrador")
+                    .HasColumnType("boolean")
+                    .HasColumnName("administrador");
+
                 b.Property<DateTimeOffset>("ConvidadoEm")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("convidado_em");
@@ -297,6 +308,10 @@ partial class FutMolequeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(15)
                     .HasColumnType("character varying(15)")
                     .HasColumnName("origem");
+
+                b.Property<DateTimeOffset?>("RemovidoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("removido_em");
 
                 b.Property<DateTimeOffset?>("RespondidoEm")
                     .HasColumnType("timestamp with time zone")

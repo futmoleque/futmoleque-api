@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Linq.Expressions;
+using System.Text;
 using FutMoleque.Api.Funcionalidades.Localidades;
 using Microsoft.AspNetCore.Identity;
 
@@ -9,6 +12,8 @@ public class Usuario : IdentityUser<Guid>
     public string? Apelido { get; set; }
     /// <summary>Apelido em maiúsculas e sem espaços nas pontas, com índice único: dois jogadores não têm o mesmo apelido.</summary>
     public string? ApelidoNormalizado { get; private set; }
+    /// <summary>Nome em maiúsculas e sem acento, para a busca de jogadores. Coluna calculada pelo banco a partir do nome.</summary>
+    public string? NomeNormalizado { get; private set; }
     /// <summary>O que a cartinha mostra: o apelido (padrão) ou o nome. Sem apelido, fica nome.</summary>
     public NomeNaCarta NomeNaCarta { get; private set; } = NomeNaCarta.Apelido;
     public DateOnly? DataNascimento { get; set; }
@@ -34,6 +39,10 @@ public class Usuario : IdentityUser<Guid>
 
     /// <summary>Os 4 passos do cadastro completo: dados, pé, posições e atributos.</summary>
     public bool CadastroCompleto => TemDados && PeDominante is not null && PosicaoPrincipal is not null && TemAtributos;
+
+    /// <summary>A mesma regra do CadastroCompleto, para filtrar no banco.</summary>
+    public static readonly Expression<Func<Usuario, bool>> ComCadastroCompleto =
+        u => u.CidadeId != null && u.PeDominante != null && u.PosicaoPrincipal != null && u.Velocidade != null;
 
     /// <summary>Os atributos são salvos juntos: com a velocidade, o passo 4 foi salvo.</summary>
     private bool TemAtributos => Velocidade is not null;
@@ -61,6 +70,14 @@ public class Usuario : IdentityUser<Guid>
 
     /// <summary>"Zé Moleque " e "zé moleque" são o mesmo apelido.</summary>
     public static string? NormalizarApelido(string? apelido) => string.IsNullOrWhiteSpace(apelido) ? null : apelido.Trim().ToUpperInvariant();
+
+    /// <summary>"João Ávila" vira "JOAO AVILA", como o banco calcula o NomeNormalizado: para comparar com ele.</summary>
+    public static string NormalizarParaBusca(string texto)
+    {
+        var semAcento = texto.Trim().Normalize(NormalizationForm.FormD)
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark);
+        return new string([.. semAcento]).Normalize(NormalizationForm.FormC).ToUpperInvariant();
+    }
 
     public void Salvar(PeDoJogador pe) => PeDominante = pe.PeDominante;
 

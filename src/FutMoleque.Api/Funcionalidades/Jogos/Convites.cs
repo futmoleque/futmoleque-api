@@ -16,8 +16,8 @@ public static class Convites
         var eu = Logado.Id(logado);
         if (await Mensais.BuscarAsync(db, id, eu, cancelamento) is not { } mensal)
             return TypedResults.NotFound();
-        if (mensal.MembroDe(eu)!.Papel != PapelNoMensal.Organizador)
-            return Problemas.SoOrganizador();
+        if (!mensal.AdministradoPor(eu))
+            return Problemas.SoAdmin();
 
         mensal.CodigoConvite = await CodigosDeConvite.NovoAsync(db, cancelamento);
         await db.SaveChangesAsync(cancelamento);
@@ -29,8 +29,8 @@ public static class Convites
         var eu = Logado.Id(logado);
         if (await RotasDoJogo.BuscarAsync(db, id, eu, cancelamento) is not { } jogo)
             return TypedResults.NotFound();
-        if (!jogo.OrganizadoPor(eu))
-            return Problemas.SoOrganizador();
+        if (!jogo.AdministradoPor(eu))
+            return Problemas.SoAdmin();
         if (jogo.MensalId is not null)
             return Problemas.Conflito("O jogo do mensal usa o convite do mensal.");
 
@@ -53,12 +53,12 @@ public static class Convites
                 horarios[0].DiaDaSemana, horarios[0].HorarioInicio, null, mensal.Membros.Count, mensal.MembroDe(eu) is not null, horarios));
         }
 
-        if (await AvulsoDoCodigoAsync(db, codigo, cancelamento) is { } jogo)
+        if (await AvulsoDoCodigoAsync(db, codigo, eu, cancelamento) is { } jogo)
         {
-            var organizador = jogo.Jogadores.First(j => j.Origem == OrigemNoJogo.Organizador);
+            var organizador = jogo.Ativos.First(j => j.Origem == OrigemNoJogo.Organizador);
             return TypedResults.Ok(new ConviteResposta(
                 codigo, TipoDeJogo.Avulso, jogo.Id, jogo.Nome, jogo.Local, organizador.Usuario.NomeDeExibicao,
-                null, null, jogo.InicioNoFuso, jogo.Jogadores.Count, jogo.JogadorDe(eu) is not null, null));
+                null, null, jogo.InicioNoFuso, jogo.Ativos.Count(), jogo.JogadorDe(eu) is not null, null));
         }
 
         return TypedResults.NotFound();
@@ -79,7 +79,7 @@ public static class Convites
                 await EntrarNoMensalAsync(db, mensal, usuario.Id, agora, cancelamento);
             aceito = new ConviteAceito(TipoDeJogo.Mensal, mensal.Id);
         }
-        else if (await AvulsoDoCodigoAsync(db, codigo, cancelamento) is { } jogo)
+        else if (await AvulsoDoCodigoAsync(db, codigo, usuario.Id, cancelamento) is { } jogo)
         {
             jogo.Convidar(usuario.Id, OrigemNoJogo.Convidado, agora);
             aceito = new ConviteAceito(TipoDeJogo.Avulso, jogo.Id);
@@ -99,7 +99,7 @@ public static class Convites
     }
 
     /// <summary>Vira mensalista e convidado dos jogos do mensal que ainda não começaram.</summary>
-    private static async Task EntrarNoMensalAsync(FutMolequeDb db, Mensal mensal, Guid usuarioId, DateTimeOffset agora, CancellationToken cancelamento)
+    internal static async Task EntrarNoMensalAsync(FutMolequeDb db, Mensal mensal, Guid usuarioId, DateTimeOffset agora, CancellationToken cancelamento)
     {
         var membro = new Membro { MensalId = mensal.Id, UsuarioId = usuarioId, Papel = PapelNoMensal.Mensalista, EntrouEm = agora };
         mensal.Membros.Add(membro);
@@ -114,7 +114,9 @@ public static class Convites
         db.Mensais.Include(m => m.Membros).ThenInclude(m => m.Usuario)
             .FirstOrDefaultAsync(m => m.CodigoConvite == codigo, cancelamento);
 
-    private static Task<Jogo?> AvulsoDoCodigoAsync(FutMolequeDb db, string codigo, CancellationToken cancelamento) =>
+    /// <summary>O avulso do código. Para quem um admin tirou do avulso, o convite não existe (404): só um admin o traz de volta.</summary>
+    private static Task<Jogo?> AvulsoDoCodigoAsync(FutMolequeDb db, string codigo, Guid eu, CancellationToken cancelamento) =>
         db.Jogos.Include(j => j.Jogadores).ThenInclude(j => j.Usuario)
+            .Where(Jogo.SemRemocaoDe(eu))
             .FirstOrDefaultAsync(j => j.CodigoConvite == codigo, cancelamento);
 }
